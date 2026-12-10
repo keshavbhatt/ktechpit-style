@@ -561,7 +561,7 @@ NoteBox::NoteBox(State state, const QString& text, const QString& action, QWidge
     m_outer->setContentsMargins(pad::control(), pad::row() - lift, pad::control(), pad::row() - lift);
     m_outer->setSpacing(gap::related());
     m_line->setSpacing(gap::items());
-    m_icon->setLineHeight(qRound(QFontMetrics(m_words->font()).height() * 1.1) + (2 * lift));
+    m_icon->setLineHeight(QFontMetrics(m_words->font()).height() + (2 * lift));
     m_words->setContentsMargins(0, lift, 0, lift);
     m_words->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_line->addWidget(m_icon, 0, Qt::AlignTop);

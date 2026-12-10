@@ -1030,6 +1030,15 @@ void openOverlay(QWidget* window, const QString& which)
         shortcutsSheet()->open(window);
     } else if (which == u"toast") {
         showToast(window, u"INV-0024 deleted"_s, u"Undo"_s, [window] { showToast(window, u"INV-0024 restored"_s); });
+    } else if (which == u"menu") {
+        auto* menu = new QMenu(window);
+        menu->setAttribute(Qt::WA_DeleteOnClose);
+        fillInvoiceMenu(menu, false);
+        menu->popup(window->mapToGlobal(QPoint(pad::page(), pad::page())));
+    } else if (which == u"list") {
+        if (auto* list = window->findChild<QComboBox*>()) {
+            list->showPopup();
+        }
     }
 }
 

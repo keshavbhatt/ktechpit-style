@@ -20,7 +20,7 @@ CALL = re.compile(
 NUMBER = re.compile(r"(?<![\w.])(\d+)(?![\w.])")
 SOURCES = {".cpp", ".h", ".hpp"}
 TEXTS = SOURCES | {".md", ".txt", ".cmake", ".py", ".sh", ".svg"}
-DASHES = ("—", "–")
+DASHES = ("\u2014", "\u2013")
 
 
 def arguments(text, start):

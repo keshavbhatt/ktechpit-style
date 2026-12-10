@@ -226,8 +226,9 @@ QStringList clippedText(const QWidget* root)
             continue;
         }
         if (const auto* button = qobject_cast<const QAbstractButton*>(widget)) {
+            // A rail item cuts its name by design and a switch wraps its label.
             if (!button->text().isEmpty() && button->sizeHint().width() > button->width() + 1 &&
-                button->objectName() != u"railItem") {
+                button->objectName() != u"railItem" && !button->hasHeightForWidth()) {
                 faults << nameOf(widget) + u" needs %1 px and has %2"_s.arg(button->sizeHint().width()).arg(button->width());
             }
         }

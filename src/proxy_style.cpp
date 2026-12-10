@@ -66,7 +66,8 @@ QSize menuItemSize(const QStyleOptionMenuItem& item, const QSize& contents, cons
         width += QFontMetrics(ui::font(Role::BodyStrong)).horizontalAdvance(words) -
                  QFontMetrics(ui::font(Role::Body)).horizontalAdvance(words) + 1;
     }
-    return {width, size::control() + gap::tight()};
+    // A menu is never narrower than 220 px, and its rows are as wide as it is.
+    return {std::max(width, scaled(220) - 2), size::control() + gap::tight()};
 }
 
 void drawMenuItem(const QStyleOptionMenuItem& item, QPainter* painter, const QWidget* widget)
@@ -300,8 +301,6 @@ public:
                 return menuItemSize(*item, contents, widget);
             }
             break;
-        case CT_Menu:
-            return {std::max(contents.width(), scaled(220)), contents.height()};
         case CT_PushButton:
             if (const auto* button = qobject_cast<const QPushButton*>(widget)) {
                 return paint::buttonSize(widget, button->text());

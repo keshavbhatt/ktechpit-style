@@ -62,6 +62,7 @@ struct Config
 void init(QApplication& app, const Config& config);
 /// Follows the desktop (the default), or holds light or dark. Native dialogs follow too.
 void setTheme(Theme theme);
+[[nodiscard]] Theme theme();
 [[nodiscard]] bool isDark();
 /// Changes the brand or the mood while the app runs (the gallery does; an app has one of each).
 void setConfig(const Config& config);

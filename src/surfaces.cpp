@@ -212,12 +212,21 @@ void EmptyState::resizeEvent(QResizeEvent* event)
     if (m_text->contentsMargins().left() != side) {
         m_text->setContentsMargins(side, 0, side, 0);
     }
+    // Buttons that do not fit side by side go one under the other.
+    int across = 0;
+    for (int i = 0; i < m_actionRow->count(); ++i) {
+        across += m_actionRow->itemAt(i)->sizeHint().width() + (i > 0 ? m_actionRow->spacing() : 0);
+    }
+    const QBoxLayout::Direction wanted = across > room ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight;
+    if (m_actionRow->direction() != wanted) {
+        m_actionRow->setDirection(wanted);
+    }
 }
 
 void EmptyState::addAction(QPushButton* action)
 {
     action->setParent(m_actions);
-    m_actionRow->addWidget(action);
+    m_actionRow->addWidget(action, 0, Qt::AlignHCenter);
     m_actions->show();
 }
 

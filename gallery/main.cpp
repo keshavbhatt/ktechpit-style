@@ -17,7 +17,7 @@ using namespace tk::ui;
 //   KSTYLE_DEBUG_WINDOW_SIZE=<w>x<h>     KSTYLE_DEBUG_GRAB=<png>, then quit
 //   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
 //   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
-//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|toast   an overlay, opened before the grab
+//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|toast|menu|list   an overlay or popup, opened before the grab
 //   KSTYLE_DEBUG_FAULTS=1                print what the guards find, exit 1 if anything
 int main(int argc, char* argv[])
 {
@@ -71,6 +71,12 @@ int main(int argc, char* argv[])
                 window.growToContent();
             }
             gallery::openOverlay(&window, qEnvironmentVariable("KSTYLE_DEBUG_OPEN"));
+        });
+        // A popup is a window of its own: grabbed to "<png>.popup.png".
+        QTimer::singleShot(700, &window, [grabPath] {
+            if (QWidget* popup = QApplication::activePopupWidget(); popup != nullptr && !grabPath.isEmpty()) {
+                popup->grab().save(grabPath + u".popup.png"_s);
+            }
         });
         QTimer::singleShot(900, &window, [&window, grabPath, faults] {
             int code = 0;

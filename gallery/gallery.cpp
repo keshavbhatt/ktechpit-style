@@ -106,14 +106,11 @@ QWidget* Gallery::buildBar()
         flow->addWidget(holder);
     };
 
-    auto* theme = new SegmentBox({u"System"_s, u"Light"_s, u"Dark"_s}, static_cast<int>(m_theme), nullptr, bar);
-    theme->setSmall(true);
-    theme->setAccessibleName(u"Theme"_s);
-    connect(theme, &SegmentBox::currentChanged, this, [this](int index) {
-        m_theme = static_cast<Theme>(index);
-        setTheme(m_theme);
-    });
-    group(u"Theme"_s, theme);
+    auto* themes = new SegmentBox({u"System"_s, u"Light"_s, u"Dark"_s}, static_cast<int>(theme()), nullptr, bar);
+    themes->setSmall(true);
+    themes->setAccessibleName(u"Theme"_s);
+    connect(themes, &SegmentBox::currentChanged, this, [](int index) { setTheme(static_cast<Theme>(index)); });
+    group(u"Theme"_s, themes);
 
     auto* mood = new SegmentBox({u"Refined"_s, u"Stage"_s}, config().mood == Mood::Stage ? 1 : 0, nullptr, bar);
     mood->setSmall(true);

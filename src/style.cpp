@@ -228,6 +228,11 @@ void setTheme(Theme theme)
     apply();
 }
 
+Theme theme()
+{
+    return state().theme;
+}
+
 bool isDark()
 {
     return state().dark;
