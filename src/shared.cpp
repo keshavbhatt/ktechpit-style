@@ -257,6 +257,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     body()->setSpacing(0);
     body()->addWidget(hairline());
     auto* panes = new QWidget;
+    m_panesBox = panes;
     panes->setFixedHeight(scaled(346));
     auto* across = new QHBoxLayout(panes);
     across->setContentsMargins(0, 0, 0, 0);
@@ -377,6 +378,11 @@ SettingsPage* SettingsSheet::addAppearancePage()
     connect(notifier(), &StyleNotifier::changed, themes, [themes] { themes->setCurrent(static_cast<int>(theme())); });
     connect(notifier(), &StyleNotifier::scaleChanged, sizes, [sizes, indexOf] { sizes->setCurrent(indexOf(textSize())); });
     return page;
+}
+
+void SettingsSheet::setPagesHeightPx(int px)
+{
+    m_panesBox->setFixedHeight(scaled(px));
 }
 
 int SettingsSheet::currentPage() const

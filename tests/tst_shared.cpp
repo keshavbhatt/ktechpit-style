@@ -178,6 +178,22 @@ private Q_SLOTS:
         sheet->finish(false);
     }
 
+    // An app with a tall page asks for taller pages: the sheet grows by as much, on every page.
+    void settingsPagesCanBeTaller()
+    {
+        SettingsSheet* usual = settings();
+        usual->open(m_window);
+        QTRY_VERIFY(usual->height() > 0);
+        const int before = usual->height();
+        usual->finish(false);
+        SettingsSheet* tall = settings();
+        tall->setPagesHeightPx(392);
+        tall->open(m_window);
+        QTRY_COMPARE(tall->height(), before + scaled(392) - scaled(346));
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+        tall->finish(false);
+    }
+
     void settingsFitsAndSaysChangesAreSaved()
     {
         SettingsSheet* sheet = settings();

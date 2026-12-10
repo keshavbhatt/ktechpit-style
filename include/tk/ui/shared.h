@@ -97,6 +97,9 @@ public:
     void setCurrentPage(int index);
     [[nodiscard]] int pageCount() const { return static_cast<int>(m_pages.size()); }
     [[nodiscard]] QLineEdit* searchField() const { return m_search; }
+    /// The height of the pages, in px at the base text size, for an app whose tallest page needs
+    /// more than the usual 346 (the sheet is then that much taller, on every page alike).
+    void setPagesHeightPx(int px);
 
 Q_SIGNALS:
     void currentPageChanged(int index);
@@ -115,6 +118,7 @@ private:
     QVBoxLayout* m_panes;
     EmptyState* m_none;
     QScrollArea* m_scroll;
+    QWidget* m_panesBox = nullptr;
     QList<Entry> m_pages;
     int m_current = -1;
 };
