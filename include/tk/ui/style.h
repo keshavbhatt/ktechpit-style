@@ -139,6 +139,7 @@ namespace pad {
 [[nodiscard]] int row();     ///< inside a row or menu item, left and right
 [[nodiscard]] int control(); ///< inside a button, left and right
 [[nodiscard]] int card();
+[[nodiscard]] int panel(); ///< a pane of a split view, a side panel
 [[nodiscard]] int sheet();
 [[nodiscard]] int page();
 } // namespace pad
@@ -165,6 +166,7 @@ inline constexpr int xs = 4;
 inline constexpr int control = 8;
 inline constexpr int sheet = 16;
 [[nodiscard]] int card();
+[[nodiscard]] int panel(); ///< a pane of a split view, a side panel
 /// A button or field `height` px tall: 8, or half the height where the mood draws pills.
 [[nodiscard]] qreal button(int height);
 [[nodiscard]] qreal field(int height);

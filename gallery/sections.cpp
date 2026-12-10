@@ -750,6 +750,11 @@ QWidget* cards()
         {u"Icon tiles: beside a name, the app's mark"_s,
          rowOf({new IconTile(u"file-text"_s, 36), new IconTile(u"receipt"_s, 56, true),
                 brandMark(u"Invoice Desk"_s, u"receipt"_s)})},
+        {u"A pane in the panel colour, its edge on a hairline"_s, [] {
+             auto* pane = new Pane(nullptr, Qt::LeftEdge);
+             pane->setFixedSize(scaled(220), scaled(72));
+             return pane;
+         }()},
     });
 }
 

@@ -54,6 +54,36 @@ void IconTile::paintEvent(QPaintEvent* /*event*/)
                  icons::pixmap(m_icon, m_brand ? t.accentText : t.muted, side, devicePixelRatioF(), large ? 1.75 : 2.0));
 }
 
+Pane::Pane(QWidget* parent, Qt::Edges edges, bool panelColour)
+    : QWidget(parent)
+    , m_edges(edges)
+    , m_panel(panelColour)
+{}
+
+Pane::~Pane() = default;
+
+void Pane::paintEvent(QPaintEvent* /*event*/)
+{
+    const Tokens& t = tokens();
+    QPainter p(this);
+    if (m_panel) {
+        p.fillRect(rect(), t.panel);
+    }
+    const QRect r = rect();
+    if (m_edges.testFlag(Qt::LeftEdge)) {
+        p.fillRect(QRect(r.left(), r.top(), 1, r.height()), t.border);
+    }
+    if (m_edges.testFlag(Qt::RightEdge)) {
+        p.fillRect(QRect(r.right(), r.top(), 1, r.height()), t.border);
+    }
+    if (m_edges.testFlag(Qt::TopEdge)) {
+        p.fillRect(QRect(r.left(), r.top(), r.width(), 1), t.border);
+    }
+    if (m_edges.testFlag(Qt::BottomEdge)) {
+        p.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), t.border);
+    }
+}
+
 QWidget* brandMark(const QString& appName, const QString& markIcon, QWidget* parent)
 {
     auto* mark = new QWidget(parent);

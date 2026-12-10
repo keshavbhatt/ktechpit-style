@@ -390,6 +390,7 @@ int list() { return scaled(8); }
 int row() { return scaled(12); }
 int control() { return scaled(14); }
 int card() { return scaled(20); }
+int panel() { return scaled(20); }
 int sheet() { return scaled(24); }
 int page() { return scaled(28); }
 } // namespace pad

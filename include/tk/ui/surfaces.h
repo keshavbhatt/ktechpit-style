@@ -52,6 +52,25 @@ private:
 /// left end of its toolbar.
 QWidget* brandMark(const QString& appName, const QString& markIcon, QWidget* parent = nullptr);
 
+/// A part of a window in the panel colour, beside the page colour: the side of a split view,
+/// the content beside a tool's options. `edges` draws a hairline along those sides.
+class Pane : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(Pane)
+
+public:
+    explicit Pane(QWidget* parent = nullptr, Qt::Edges edges = {}, bool panelColour = true);
+    ~Pane() override;
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    Qt::Edges m_edges;
+    bool m_panel;
+};
+
 /// A lighter shade than the page, with no outline and no shadow. A card never nests in a card:
 /// inside one, group with a label and space.
 class Card : public QFrame
