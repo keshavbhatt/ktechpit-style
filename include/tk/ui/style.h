@@ -77,8 +77,9 @@ void setConfig(const Config& config);
 [[nodiscard]] const Tokens& tokens();
 [[nodiscard]] QColor color(Tone tone);
 
-/// Tells when the theme, the brand, the mood or the desktop's font changed. Colours and fonts of
-/// the parts follow by themselves; spacing a window was built with is kept until it is rebuilt.
+/// Tells when the theme, the brand, the mood or the desktop's font changed. Colours, fonts,
+/// the gaps and margins of every layout and the fixed sizes of every part follow by themselves,
+/// so a window need not be rebuilt. `scaleChanged` is for code that keeps a size of its own.
 class StyleNotifier : public QObject
 {
     Q_OBJECT

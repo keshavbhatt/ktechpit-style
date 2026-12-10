@@ -5,7 +5,9 @@
 #include "paint.h"
 #include "tk/ui/text.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPainter>
@@ -23,6 +25,7 @@ namespace {
 constexpr int kFrameMs = 16;
 constexpr int kPassMs = 1400;
 constexpr int kTrackHeight = 4;
+constexpr int kSweepMs = 2600;
 
 } // namespace
 
@@ -47,14 +50,32 @@ void BusyRing::setTone(Tone tone)
 
 void BusyRing::setLineHeight(int height)
 {
-    m_line = height;
+    m_line = height / textScale();
+    m_words = nullptr;
     updateGeometry();
+}
+
+void BusyRing::setLineOf(const QWidget* words)
+{
+    m_words = words;
+    const_cast<QWidget*>(words)->installEventFilter(this);
+    updateGeometry();
+}
+
+bool BusyRing::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_words && event->type() == QEvent::FontChange) {
+        updateGeometry();
+    }
+    return false;
 }
 
 QSize BusyRing::sizeHint() const
 {
     const int side = m_large ? size::iconLarge() : size::icon();
-    return {side, std::max(side, m_line)};
+    const QWidget* words = m_words;
+    const int line = words != nullptr ? QFontMetrics(words->font()).height() : qRound(m_line * textScale());
+    return {side, std::max(side, line)};
 }
 
 void BusyRing::showEvent(QShowEvent* event)
@@ -113,6 +134,7 @@ public:
         , m_owner(owner)
     {
         setFixedHeight(kTrackHeight);
+        setProperty("kFixed", true);
     }
 
 protected:
@@ -127,6 +149,14 @@ protected:
             if (fraction > 0) {
                 paint::fillRounded(&p, QRectF(0, 0, whole.width() * std::min(fraction, 1.0), whole.height()), 2,
                                    t.accentStrong);
+            }
+            if (m_owner->hasSweep() && fraction < 1.0 && !internal::isStill()) {
+                const qreal band = whole.width() * 0.22;
+                const qreal pass = static_cast<qreal>(QDateTime::currentMSecsSinceEpoch() % kSweepMs) / kSweepMs;
+                QColor soft = t.accentStrong;
+                soft.setAlphaF(0.38F);
+                p.setClipRect(whole);
+                paint::fillRounded(&p, QRectF((pass * (whole.width() + band)) - band, 0, band, whole.height()), 2, soft);
             }
             return;
         }
@@ -148,6 +178,7 @@ private:
 
 ProgressLine::ProgressLine(const QString& words, QWidget* parent)
     : QWidget(parent)
+    , m_ring(new BusyRing(false, this))
     , m_words(label(words, Role::Body, Tone::Text, this))
     , m_count(new NumberLabel({}, Role::Body, this))
     , m_track(new Track(this))
@@ -160,7 +191,13 @@ ProgressLine::ProgressLine(const QString& words, QWidget* parent)
     auto* row = new QHBoxLayout;
     row->setSpacing(gap::items());
     m_words->setWordWrap(true);
-    row->addWidget(m_words, 1);
+    m_ring->setLineOf(m_words);
+    m_ring->hide();
+    auto* named = new QHBoxLayout;
+    named->setSpacing(gap::related());
+    named->addWidget(m_ring, 0, Qt::AlignTop);
+    named->addWidget(m_words, 1);
+    row->addLayout(named, 1);
     row->addWidget(m_count, 0, Qt::AlignBottom);
     column->addLayout(row);
     column->addWidget(m_track);
@@ -184,14 +221,47 @@ QString ProgressLine::words() const
 
 void ProgressLine::setCount(const QString& count)
 {
-    m_count->setText(count);
-    setAccessibleDescription(count);
+    m_countText = count;
+    showCount();
+}
+
+void ProgressLine::setRate(const QString& rate)
+{
+    m_rate = rate;
+    showCount();
+}
+
+void ProgressLine::showCount()
+{
+    QString both = m_countText;
+    if (!m_rate.isEmpty()) {
+        both += both.isEmpty() ? m_rate : u" \u00B7 "_s + m_rate;
+    }
+    m_count->setText(both);
+    setAccessibleDescription(both);
+}
+
+void ProgressLine::setRing(bool shown)
+{
+    m_ring->setVisible(shown);
+}
+
+void ProgressLine::setSweep(bool sweep)
+{
+    m_sweep = sweep;
+    run();
 }
 
 void ProgressLine::setFraction(qreal fraction)
 {
     m_fraction = fraction;
-    if (fraction < 0 && !internal::isStill()) {
+    run();
+}
+
+void ProgressLine::run()
+{
+    const bool moves = m_fraction < 0 || (m_sweep && m_fraction < 1.0);
+    if (moves && !internal::isStill()) {
         m_timer->start();
     } else {
         m_timer->stop();
@@ -200,5 +270,39 @@ void ProgressLine::setFraction(qreal fraction)
 }
 
 void ProgressLine::paintEvent(QPaintEvent* /*event*/) {}
+
+QString aboutDuration(qint64 seconds, bool startsSentence)
+{
+    constexpr qint64 kMinute = 60;
+    constexpr qint64 kHour = 60 * kMinute;
+    constexpr qint64 kDay = 24 * kHour;
+    const auto say = [](const char* text, qint64 n = -1) {
+        return QCoreApplication::translate("tk::ui", text, nullptr, static_cast<int>(n));
+    };
+    QString words;
+    if (seconds < 10) {
+        words = say("a few seconds");
+    } else if (seconds < 55) {
+        words = say("about %n seconds", ((seconds + 5) / 10) * 10);
+    } else if (seconds < 90) {
+        words = say("about a minute");
+    } else if (seconds < 10 * kMinute) {
+        words = say("about %n minutes", (seconds + (kMinute / 2)) / kMinute);
+    } else if (seconds < 55 * kMinute) {
+        words = say("about %n minutes", ((seconds + (150)) / (5 * kMinute)) * 5);
+    } else if (seconds < 90 * kMinute) {
+        words = say("about an hour");
+    } else if (seconds < 22 * kHour) {
+        words = say("about %n hours", (seconds + (kHour / 2)) / kHour);
+    } else if (seconds < 36 * kHour) {
+        words = say("about a day");
+    } else {
+        words = say("about %n days", (seconds + (kDay / 2)) / kDay);
+    }
+    if (startsSentence && !words.isEmpty()) {
+        words[0] = words.at(0).toUpper();
+    }
+    return words;
+}
 
 } // namespace tk::ui

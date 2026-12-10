@@ -42,6 +42,7 @@ SegmentBox::SegmentBox(const QStringList& names, int checked, QButtonGroup* grou
     m_group->setExclusive(true);
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(kTrackPad, kTrackPad, kTrackPad, kTrackPad);
+    setProperty("kFixed", true);
     row->setSpacing(gap::tight());
     for (qsizetype i = 0; i < names.size(); ++i) {
         auto* segment = new QPushButton(names.at(i), this);

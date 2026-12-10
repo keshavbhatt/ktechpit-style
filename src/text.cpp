@@ -484,9 +484,8 @@ StatusLine::StatusLine(State state, const QString& text, const QString& action, 
     row->setContentsMargins(0, 0, 0, 0);
     row->setSpacing(gap::related());
     setRole(m_words, Role::Small);
-    const int line = QFontMetrics(m_words->font()).height();
-    m_icon->setLineHeight(line);
-    m_ring->setLineHeight(line);
+    m_icon->setLineOf(m_words);
+    m_ring->setLineOf(m_words);
     m_ring->setTone(Tone::Muted);
     m_words->setWordWrap(true);
     m_words->setTextFormat(Qt::RichText);
@@ -557,11 +556,12 @@ NoteBox::NoteBox(State state, const QString& text, const QString& action, QWidge
     , m_outer(new QVBoxLayout(this))
     , m_line(new QHBoxLayout)
 {
-    const int lift = action.isEmpty() ? 0 : scaled(3);
+    const int room = action.isEmpty() ? 0 : 3;
+    const int lift = scaled(room);
     m_outer->setContentsMargins(pad::control(), pad::row() - lift, pad::control(), pad::row() - lift);
     m_outer->setSpacing(gap::related());
     m_line->setSpacing(gap::items());
-    m_icon->setLineHeight(QFontMetrics(m_words->font()).height() + (2 * lift));
+    m_icon->setLineOf(m_words, room);
     m_words->setContentsMargins(0, lift, 0, lift);
     m_words->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
     m_line->addWidget(m_icon, 0, Qt::AlignTop);

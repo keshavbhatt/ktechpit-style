@@ -30,5 +30,7 @@ bool liftPopup(QWidget* popup);
 void settleTip(QWidget* tip);
 /// Brings every layout and fixed size made at the old text scale to the new one.
 void rescaleLayouts(qreal from, qreal to);
+/// Has every layout ask its parts for their sizes again.
+void relayoutAll();
 
 } // namespace tk::ui::internal

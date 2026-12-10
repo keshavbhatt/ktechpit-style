@@ -18,6 +18,7 @@ using namespace tk::ui;
 //   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
 //   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
 //   KSTYLE_DEBUG_OPEN=form|confirm|sheet|toast|menu|list|tip   an overlay or popup, opened before the grab
+//   KSTYLE_DEBUG_LIVE_FONT_PT=<points>   change the text size once the window is up
 //   KSTYLE_DEBUG_FAULTS=1                print what the guards find, exit 1 if anything
 int main(int argc, char* argv[])
 {
@@ -64,6 +65,11 @@ int main(int argc, char* argv[])
     }
     window.resize(size);
     window.show();
+    if (const double pt = qEnvironmentVariable("KSTYLE_DEBUG_LIVE_FONT_PT").toDouble(); pt > 0.0) {
+        QFont live = QApplication::font();
+        live.setPointSizeF(pt);
+        QApplication::setFont(live);
+    }
 
     if (!grabPath.isEmpty() || faults) {
         QTimer::singleShot(300, &window, [&window] {

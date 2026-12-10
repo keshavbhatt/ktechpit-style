@@ -89,6 +89,20 @@ private:
     Sheet* m_sheet;
 };
 
+// The body's scroll area. Qt's own keeps the size its content first asked for; a sheet must be
+// as tall as its content is now.
+class BodyScroll : public QScrollArea
+{
+public:
+    using QScrollArea::QScrollArea;
+
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        const QWidget* content = widget();
+        return content != nullptr ? content->sizeHint() : QScrollArea::sizeHint();
+    }
+};
+
 int widthOf(SheetWidth width)
 {
     return width == SheetWidth::Large ? size::sheetLarge() : width == SheetWidth::Medium ? size::sheetMedium()
@@ -137,7 +151,7 @@ Sheet::Sheet(const QString& title, QWidget* parent, SheetWidth width)
     , m_column(new QVBoxLayout(this))
     , m_titleRow(new QHBoxLayout)
     , m_close(sheetCloseButton(this))
-    , m_scroll(new QScrollArea(this))
+    , m_scroll(new BodyScroll(this))
     , m_content(new QWidget)
     , m_body(new QVBoxLayout(m_content))
 {
@@ -180,6 +194,7 @@ void Sheet::ensureFoot()
     m_footLine = new StatusLine(State::Note, {}, {}, m_foot);
     m_footLine->setObjectName(u"footLine"_s);
     m_column->addWidget(m_foot);
+    m_foot->installEventFilter(this);
 }
 
 FootButtons Sheet::setFoot(const QString& primary, Kind kind)
@@ -261,6 +276,7 @@ QSize Sheet::minimumSizeHint() const
 void Sheet::place()
 {
     QWidget* scrim = m_scrim.data();
+    m_scroll->updateGeometry();
     if (scrim == nullptr) {
         updateGeometry();
         return;
@@ -352,7 +368,7 @@ void Sheet::finish(bool wasAccepted)
 
 bool Sheet::eventFilter(QObject* watched, QEvent* event)
 {
-    if ((watched == m_content && event->type() == QEvent::LayoutRequest) ||
+    if (((watched == m_content || watched == m_foot) && event->type() == QEvent::LayoutRequest) ||
         (watched == m_scrim && event->type() == QEvent::Resize)) {
         place();
     }

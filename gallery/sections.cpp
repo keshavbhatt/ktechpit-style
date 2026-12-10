@@ -8,6 +8,7 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLayout>
@@ -25,6 +26,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <functional>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -45,9 +47,10 @@ struct Spec
 class SpecLayout : public QLayout
 {
 public:
-    SpecLayout(QWidget* parent, int least)
+    // `least`: the least width of a column, asked for each time so it follows the text size.
+    SpecLayout(QWidget* parent, std::function<int()> least)
         : QLayout(parent)
-        , m_least(least)
+        , m_least(std::move(least))
     {
         setContentsMargins(0, 0, 0, 0);
     }
@@ -68,10 +71,10 @@ public:
     }
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
     [[nodiscard]] int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
-    [[nodiscard]] QSize sizeHint() const override { return {3 * m_least, heightForWidth(3 * m_least)}; }
+    [[nodiscard]] QSize sizeHint() const override { return {3 * m_least(), heightForWidth(3 * m_least())}; }
     [[nodiscard]] QSize minimumSize() const override
     {
-        int width = m_least;
+        int width = m_least();
         for (const QLayoutItem* item : m_items) {
             width = std::max(width, item->minimumSize().width());
         }
@@ -88,7 +91,7 @@ private:
     {
         const int across = gap::sections();
         const int down = scaled(20);
-        const int columns = std::max(1, (rect.width() + across) / (m_least + across));
+        const int columns = std::max(1, (rect.width() + across) / (m_least() + across));
         const int column = (rect.width() - ((columns - 1) * across)) / columns;
         int y = rect.top();
         int at = 0;
@@ -128,7 +131,7 @@ private:
 
     QList<QLayoutItem*> m_items;
     QList<bool> m_two;
-    int m_least;
+    std::function<int()> m_least;
 };
 
 // The area specimens are shown on: the page colour, or the card colour.
@@ -226,27 +229,41 @@ public:
     [[nodiscard]] bool hasHeightForWidth() const override { return true; }
     [[nodiscard]] int heightForWidth(int width) const override
     {
-        const int given = std::min(width, m_width);
+        const int given = std::min(width, wanted());
         return m_part->hasHeightForWidth() ? m_part->heightForWidth(given) : m_part->sizeHint().height();
     }
-    [[nodiscard]] QSize sizeHint() const override { return {m_width, heightForWidth(m_width)}; }
+    [[nodiscard]] QSize sizeHint() const override { return {wanted(), heightForWidth(wanted())}; }
     [[nodiscard]] QSize minimumSizeHint() const override { return {m_part->minimumSizeHint().width(), 0}; }
 
 protected:
-    void resizeEvent(QResizeEvent* /*event*/) override
+    void resizeEvent(QResizeEvent* /*event*/) override { place(); }
+    bool event(QEvent* event) override
     {
-        const int given = std::min(width(), m_width);
-        m_part->setGeometry(0, 0, given, heightForWidth(given));
+        // The part asks for another size: pass it on, since no layout does.
+        if (event->type() == QEvent::LayoutRequest) {
+            updateGeometry();
+            place();
+        }
+        return QWidget::event(event);
     }
 
 private:
+    void place()
+    {
+        const int given = std::min(width(), wanted());
+        m_part->setGeometry(0, 0, given, heightForWidth(given));
+    }
+
+    // The width asked for, or the part's own where none was.
+    [[nodiscard]] int wanted() const { return m_width > 0 ? scaled(m_width) : m_part->sizeHint().width(); }
+
     QWidget* m_part;
     int m_width;
 };
 
 QWidget* boxed(QWidget* part, int width)
 {
-    return new Boxed(part, scaled(width));
+    return new Boxed(part, width);
 }
 
 // Lays its parts side by side, or one under the other when there is no room.
@@ -269,7 +286,7 @@ protected:
     void resizeEvent(QResizeEvent* event) override
     {
         QWidget::resizeEvent(event);
-        const QBoxLayout::Direction wanted = width() >= m_room ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
+        const QBoxLayout::Direction wanted = width() >= scaled(m_room) ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
         if (m_box->direction() != wanted) {
             m_box->setDirection(wanted);
         }
@@ -285,7 +302,7 @@ QWidget* specs(const QList<Spec>& items, bool wide = true)
     auto* stage = new Stage;
     auto* outer = new QVBoxLayout(stage);
     outer->setContentsMargins(pad::sheet(), pad::sheet(), pad::sheet(), pad::sheet());
-    auto* grid = new SpecLayout(nullptr, scaled(wide ? 300 : 190));
+    auto* grid = new SpecLayout(nullptr, [wide] { return scaled(wide ? 300 : 190); });
     outer->addLayout(grid);
     for (const Spec& spec : items) {
         auto* cell = new QWidget(stage);
@@ -729,12 +746,24 @@ QWidget* progress()
     unknown->setFraction(-1.0);
     QPushButton* signing = btn(u"Sign in"_s, Kind::Primary);
     setBusy(signing, u"Signing in..."_s);
+    auto* slow = new ProgressLine(u"Downloading the Accurate model"_s);
+    slow->setCount(u"3.2 of 574 MB"_s);
+    slow->setRate(u"26 kB/s"_s);
+    slow->setFraction(3.2 / 574.0);
+    slow->setRing(true);
+    slow->setSweep(true);
+    constexpr qint64 kLeftKb = (574 * 1024) - 3277;
+    auto* why = statusLine(State::Note, u"Your connection is slow. This will take %1."_s.arg(aboutDuration(kLeftKb / 26)));
+    QPushButton* stop = btn(u"Cancel"_s);
+    stop->setToolTip(tipWithKey(u"Stop the download"_s, QKeySequence(Qt::Key_Escape)));
     return specs({
         {u"In a line"_s, busyLine(u"Reading page 3 of 23..."_s)},
         {u"In the middle of an empty area"_s, busyLine(u"Searching 4 dictionaries..."_s, true), true},
         {u"Bar: known amount, with Cancel"_s, column({known, cancel}), true},
         {u"Bar: amount not known"_s, unknown, true},
         {u"In a button"_s, signing},
+        {u"Slow work: a ring and a sweep show life, with the rate and the time in plain words"_s,
+         column({slow, why, stop}), true, true},
     });
 }
 
@@ -825,10 +854,8 @@ QWidget* menus()
 {
     QMenu* menu = inlineMenu();
     fillInvoiceMenu(menu, true);
-    const auto toast = [](const QString& text, const QString& action = {}, State state = State::Success) {
-        QWidget* host = withShadow(new Toast(text, action, state), radius::card());
-        host->setMaximumWidth(host->sizeHint().width());
-        return host;
+    const auto toast = [](const QString& text, const QString& action = {}, State state = State::Success) -> QWidget* {
+        return boxed(withShadow(new Toast(text, action, state), radius::card()), 0);
     };
     return specs({
         {u"Menu"_s, menu},
@@ -916,7 +943,7 @@ Sheet* shortcutsSheet()
 QWidget* sheets()
 {
     auto* holder = new QWidget;
-    auto* flow = new SpecLayout(holder, size::sheetSmall() + (2 * shadowReach()));
+    auto* flow = new SpecLayout(holder, [] { return size::sheetSmall() + (2 * shadowReach()); });
     const QList<std::pair<QString, Sheet*>> all = {
         {u"Confirm something that cannot be undone"_s, deleteSheet()},
         {u"A form, with a reason beside the grey button"_s, customerSheet()},
@@ -995,7 +1022,7 @@ QWidget* railAndToolbar()
     right->addWidget(bar);
     right->addWidget(tipSpecimen(u"Print"_s, u"Ctrl+P"_s), 0, Qt::AlignLeft);
     right->addStretch(1);
-    return staged(new BesideOrUnder(rails, tools, scaled(232 + 60 + 24 + 24 + 520)));
+    return staged(new BesideOrUnder(rails, tools, 232 + 60 + 24 + 24 + 520));
 }
 
 QWidget* live()

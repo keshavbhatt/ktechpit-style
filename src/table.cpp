@@ -208,10 +208,15 @@ void styleTable(QTableView* view)
     view->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     view->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     view->verticalHeader()->hide();
-    view->verticalHeader()->setMinimumSectionSize(scaled(24));
-    view->verticalHeader()->setDefaultSectionSize(size::row() + gap::tight());
+    const auto rows = [view] {
+        view->verticalHeader()->setMinimumSectionSize(scaled(24));
+        view->verticalHeader()->setDefaultSectionSize(size::row() + gap::tight());
+        view->horizontalHeader()->setMinimumSectionSize(scaled(48));
+    };
     auto* header = new TableHeader(view);
     view->setHorizontalHeader(header);
+    rows();
+    QObject::connect(notifier(), &StyleNotifier::scaleChanged, view, rows);
     view->setItemDelegate(new TableDelegate(view));
     view->viewport()->setMouseTracking(true);
     view->viewport()->installEventFilter(new RowHover(view));

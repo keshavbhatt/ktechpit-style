@@ -253,6 +253,7 @@ public:
     {
         if (auto* menu = qobject_cast<QMenu*>(widget)) {
             liftPopup(menu);
+            menu->setProperty("kFixed", true);
             menu->setContentsMargins(popupMargins(menu, paint::Lift::Floating));
             menu->removeEventFilter(this);
             menu->installEventFilter(this);

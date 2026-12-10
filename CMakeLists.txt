@@ -82,6 +82,7 @@ qt_add_library(ktechpit_style STATIC
     src/progress.cpp
     src/proxy_style.cpp
     src/rail.cpp
+    src/rescale.cpp
     src/sheet.cpp
     src/style.cpp
     src/surfaces.cpp

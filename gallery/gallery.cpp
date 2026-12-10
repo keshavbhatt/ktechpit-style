@@ -85,7 +85,6 @@ Gallery::Gallery(QWidget* parent)
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_column->addWidget(m_scroll, 1);
     rebuild();
-    connect(notifier(), &StyleNotifier::scaleChanged, this, &Gallery::rebuild, Qt::QueuedConnection);
 }
 
 Gallery::~Gallery() = default;

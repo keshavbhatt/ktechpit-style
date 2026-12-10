@@ -173,6 +173,7 @@ public:
         : QWidget(parent)
     {
         setFixedSize(7, 7);
+        setProperty("kFixed", true);
     }
 
 protected:

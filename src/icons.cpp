@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QHash>
 #include <QIconEngine>
+#include <QEvent>
 #include <QPainter>
 #include <QSvgRenderer>
 #include <QTemporaryDir>
@@ -126,11 +127,12 @@ QString tintedFile(const QString& name, const QColor& color)
 
 } // namespace icons
 
+// Sizes are kept as they would be at the base text size, so the icon follows the desktop's.
 Icon::Icon(const QString& name, Tone tone, int size, QWidget* parent)
     : QWidget(parent)
     , m_name(name)
     , m_tone(tone)
-    , m_size(size)
+    , m_size(size / textScale())
 {
     setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -152,13 +154,43 @@ void Icon::setTone(Tone tone)
 
 void Icon::setLineHeight(int height)
 {
-    m_line = height;
+    m_line = height / textScale();
+    m_words = nullptr;
     updateGeometry();
+}
+
+void Icon::setLineOf(const QWidget* words, int pad)
+{
+    m_words = words;
+    m_pad = pad;
+    const_cast<QWidget*>(words)->installEventFilter(this);
+    updateGeometry();
+}
+
+bool Icon::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_words && event->type() == QEvent::FontChange) {
+        updateGeometry();
+    }
+    return false;
+}
+
+int Icon::size() const
+{
+    return qRound(m_size * textScale());
+}
+
+int Icon::line() const
+{
+    if (const QWidget* words = m_words) {
+        return QFontMetrics(words->font()).height() + (2 * scaled(m_pad));
+    }
+    return qRound(m_line * textScale());
 }
 
 QSize Icon::sizeHint() const
 {
-    return {m_size, std::max(m_size, m_line)};
+    return {size(), std::max(size(), line())};
 }
 
 void Icon::paintEvent(QPaintEvent* /*event*/)
@@ -167,10 +199,11 @@ void Icon::paintEvent(QPaintEvent* /*event*/)
     if (!isEnabled()) {
         p.setOpacity(0.55);
     }
-    const qreal stroke = m_size >= size::iconLarge() ? 1.75 : 2.0;
+    const int side = size();
+    const qreal stroke = side >= size::iconLarge() ? 1.75 : 2.0;
     const QColor c = color(isEnabled() ? m_tone : Tone::Faint);
-    p.drawPixmap(QPointF((width() - m_size) / 2.0, (height() - m_size) / 2.0),
-                 icons::pixmap(m_name, c, m_size, devicePixelRatioF(), stroke));
+    p.drawPixmap(QPointF((width() - side) / 2.0, (height() - side) / 2.0),
+                 icons::pixmap(m_name, c, side, devicePixelRatioF(), stroke));
 }
 
 } // namespace tk::ui

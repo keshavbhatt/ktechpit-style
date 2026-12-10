@@ -45,6 +45,8 @@ public:
         , m_corner(corner)
     {
         setObjectName(u"shadowHost"_s);
+        // The shadow's room is in plain pixels, whatever the text size.
+        setProperty("kFixed", true);
         auto* box = new QVBoxLayout(this);
         box->setContentsMargins(shadowMargins());
         part->setParent(this);
@@ -157,10 +159,16 @@ Toast::Toast(const QString& text, const QString& action, State state, QWidget* p
     auto* words = label(text, Role::Body, Tone::Text, this);
     words->setObjectName(u"toastText"_s);
     words->setWordWrap(true);
-    const int lift = std::max(0, (line - words->fontMetrics().height()) / 2);
-    words->setContentsMargins(0, lift, 0, lift);
+    // The words stand in the middle of a small control's height, so they line up with the buttons.
+    const auto centre = [words] {
+        const int lift = std::max(0, (size::controlSmall() - words->fontMetrics().height()) / 2);
+        words->setContentsMargins(0, lift, 0, lift);
+    };
+    centre();
+    connect(notifier(), &StyleNotifier::scaleChanged, words, centre, Qt::QueuedConnection);
     words->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
-    row->addWidget(words, 1, Qt::AlignTop);
+    words->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    row->addWidget(words, 1);
     if (!action.isEmpty()) {
         m_action = button(action, Kind::Link, Size::Default, {}, this);
         setRole(m_action, Role::BodyStrong);

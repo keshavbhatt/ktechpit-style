@@ -154,6 +154,15 @@ void setBusy(QAbstractButton* button, const QString& busyText)
             timer->setObjectName(u"busyTimer"_s);
             timer->setInterval(kFrameMs);
             QObject::connect(timer, &QTimer::timeout, button, [button] { button->update(); });
+            // The width kept from the idle label is in that label's font: take it again.
+            QObject::connect(notifier(), &StyleNotifier::scaleChanged, timer, [button] {
+                if (button->property("busy").toBool()) {
+                    button->setProperty("busy", false);
+                    const int idle = paint::buttonSize(button, button->property("idleText").toString()).width();
+                    button->setProperty("busy", true);
+                    button->setMinimumWidth(idle);
+                }
+            }, Qt::QueuedConnection);
         }
         if (!internal::isStill()) {
             timer->start();

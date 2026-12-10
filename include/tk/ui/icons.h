@@ -7,6 +7,7 @@
 #include <QIcon>
 #include <QPixmap>
 #include <QString>
+#include <QPointer>
 #include <QWidget>
 
 namespace tk::ui {
@@ -43,17 +44,26 @@ public:
     /// Makes the widget `height` px tall with the icon in its middle: beside a block of words,
     /// pass the height of their first line and align both to the top.
     void setLineHeight(int height);
+    /// The same, following the font of `words` as it changes; `pad` px (at the base text size)
+    /// are added above and below, for words that have that much room of their own.
+    void setLineOf(const QWidget* words, int pad = 0);
     [[nodiscard]] QString icon() const { return m_name; }
     [[nodiscard]] QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    [[nodiscard]] int size() const;
+    [[nodiscard]] int line() const;
+
     QString m_name;
     Tone m_tone;
-    int m_size;
-    int m_line = 0;
+    qreal m_size;
+    qreal m_line = 0;
+    QPointer<const QWidget> m_words;
+    int m_pad = 0;
 };
 
 } // namespace tk::ui

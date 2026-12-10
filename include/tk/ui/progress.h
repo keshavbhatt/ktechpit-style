@@ -4,6 +4,7 @@
 #include "tk/ui/style.h"
 
 #include <QString>
+#include <QPointer>
 #include <QWidget>
 
 class QLabel;
@@ -25,18 +26,22 @@ public:
 
     void setTone(Tone tone);
     void setLineHeight(int height);
+    /// As tall as the first line of `words`, whatever their font becomes.
+    void setLineOf(const QWidget* words);
     [[nodiscard]] QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent* event) override;
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
     QTimer* m_timer;
     Tone m_tone = Tone::Accent;
     bool m_large;
-    int m_line = 0;
+    qreal m_line = 0;
+    QPointer<const QWidget> m_words;
 };
 
 /// A ring with its words: beside a line, or (`centered`) in the middle of an empty area with the
@@ -57,20 +62,41 @@ public:
     void setWords(const QString& words);
     /// "1 of 2 done": the count beside the words.
     void setCount(const QString& count);
+    /// How fast the work arrives ("24 kB/s", "3 pages a minute"), shown after the count. For
+    /// long jobs on a network or a slow disk; empty takes it away.
+    void setRate(const QString& rate);
     /// 0 to 1; a negative value means the amount is not known.
     void setFraction(qreal fraction);
     [[nodiscard]] qreal fraction() const { return m_fraction; }
     [[nodiscard]] QString words() const;
+    /// For a job whose done part grows too slowly to see: a ring turns before the words.
+    void setRing(bool shown);
+    /// For the same case: a soft band travels slowly along the track, over the real fill. Not
+    /// drawn while the desktop has animations turned off; the numbers show the life then.
+    void setSweep(bool sweep);
+    [[nodiscard]] bool hasSweep() const { return m_sweep; }
 
 protected:
     void paintEvent(QPaintEvent* event) override;
 
 private:
+    void showCount();
+    void run();
+
+    BusyRing* m_ring;
     QLabel* m_words;
     QLabel* m_count;
     QWidget* m_track;
     QTimer* m_timer;
+    QString m_countText;
+    QString m_rate;
     qreal m_fraction = 0.0;
+    bool m_sweep = false;
 };
+
+/// A wait in the words people use: "a few seconds", "about 40 seconds", "about a minute",
+/// "about 25 minutes", "about an hour", "about 6 hours", "about a day", "about 3 days". Never
+/// "380 min". `startsSentence` gives the capital: "About 6 hours".
+[[nodiscard]] QString aboutDuration(qint64 seconds, bool startsSentence = false);
 
 } // namespace tk::ui

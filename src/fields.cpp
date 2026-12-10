@@ -52,6 +52,7 @@ public:
     {
         setObjectName(u"adornments"_s);
         edit->installEventFilter(this);
+        connect(notifier(), &StyleNotifier::scaleChanged, this, [this] { place(); }, Qt::QueuedConnection);
     }
 
     static Adornments* of(QLineEdit* edit)
@@ -222,6 +223,7 @@ Field* Field::area(const QString& label, QWidget* parent)
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     QObject::connect(area->document()->documentLayout(), &QAbstractTextDocumentLayout::documentSizeChanged, area,
                      [area] { fitArea(area); });
+    QObject::connect(notifier(), &StyleNotifier::scaleChanged, area, [area] { fitArea(area); }, Qt::QueuedConnection);
     fitArea(area);
     return new Field(label, area, parent);
 }

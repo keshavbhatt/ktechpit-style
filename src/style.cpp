@@ -16,6 +16,7 @@
 #include <QRegularExpression>
 #include <QStyle>
 #include <QStyleHints>
+#include <QTimer>
 #include <QToolTip>
 #include <QWidget>
 
@@ -118,6 +119,7 @@ void rescale()
         QApplication::setFont(base);
     }
     const bool changed = !qFuzzyCompare(s.basePt, scale.basePt) || !qFuzzyCompare(s.k, scale.k);
+    const qreal before = s.k;
     s.basePt = scale.basePt;
     s.k = scale.k;
     QToolTip::setFont(ui::font(Role::Small));
@@ -128,11 +130,18 @@ void rescale()
             applyRoleFont(widget);
         }
     }
-    s.rescaling = false;
     if (changed && s.notifier != nullptr) {
+        // Windows already built keep up: first every layout and fixed size, then the style
+        // sheet, then the parts that work their sizes out from the font.
+        internal::rescaleLayouts(before, s.k);
         qApp->setStyleSheet(internal::buildSheet());
         Q_EMIT s.notifier->scaleChanged();
+        // Fonts and style rules reach some parts only when the event loop turns; sizes worked out
+        // before that are asked for once more.
+        QMetaObject::invokeMethod(s.notifier, [] { internal::relayoutAll(); }, Qt::QueuedConnection);
+        QTimer::singleShot(0, s.notifier, [] { internal::relayoutAll(); });
     }
+    s.rescaling = false;
 }
 
 class AppWatcher : public QObject
