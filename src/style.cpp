@@ -583,9 +583,9 @@ QFrame#hairline { background: {{border}}; border: 0; }
 
 QScrollArea { border: 0; background: transparent; }
 QScrollArea > QWidget > QWidget { background: transparent; }
-QScrollBar:vertical { width: <<10>>px; background: transparent; margin: 2px; }
-QScrollBar:horizontal { height: <<10>>px; background: transparent; margin: 2px; }
-QScrollBar::handle { background: {{outline}}; border-radius: <<3>>px; }
+QScrollBar:vertical { width: <<12>>px; background: transparent; margin: 0; }
+QScrollBar:horizontal { height: <<12>>px; background: transparent; margin: 0; }
+QScrollBar::handle { background: {{outline}}; margin: <<3>>px; border-radius: <<3>>px; }
 QScrollBar::handle:hover, QScrollBar::handle:pressed { background: {{muted}}; }
 QScrollBar::handle:vertical { min-height: <<32>>px; }
 QScrollBar::handle:horizontal { min-width: <<32>>px; }

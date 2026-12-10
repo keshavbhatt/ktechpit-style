@@ -18,6 +18,8 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QStyle>
+#include <QStyleOptionSlider>
 #include <QToolButton>
 
 #include <cmath>
@@ -373,6 +375,51 @@ QStringList dialogWindows()
     return faults;
 }
 
+QStringList scrollBarsOffTheEdge(const QWidget* root)
+{
+    QStringList faults;
+    const auto bars = root->findChildren<QScrollBar*>();
+    for (const QScrollBar* bar : bars) {
+        if (!shown(bar, root) || bar->maximum() <= bar->minimum()) {
+            continue;
+        }
+        QStyleOptionSlider opt;
+        opt.initFrom(bar);
+        opt.subControls = QStyle::SC_All;
+        opt.orientation = bar->orientation();
+        opt.minimum = bar->minimum();
+        opt.maximum = bar->maximum();
+        opt.sliderPosition = bar->sliderPosition();
+        opt.sliderValue = bar->value();
+        opt.singleStep = bar->singleStep();
+        opt.pageStep = bar->pageStep();
+        opt.upsideDown = bar->invertedAppearance();
+        if (bar->orientation() == Qt::Horizontal) {
+            opt.state |= QStyle::State_Horizontal;
+        }
+        const QRect handle = bar->style()->subControlRect(QStyle::CC_ScrollBar, &opt, QStyle::SC_ScrollBarSlider, bar);
+        const bool vertical = bar->orientation() == Qt::Vertical;
+        const int across = vertical ? bar->width() : bar->height();
+        for (int i = 0; i < across; ++i) {
+            const QPoint at = vertical ? QPoint(i, handle.center().y()) : QPoint(handle.center().x(), i);
+            if (bar->style()->hitTestComplexControl(QStyle::CC_ScrollBar, &opt, at, bar) != QStyle::SC_ScrollBarSlider) {
+                faults << nameOf(bar) + u" in "_s + nameOf(bar->parentWidget()) +
+                              u": the handle cannot be grabbed %1 px from the side"_s.arg(i);
+                break;
+            }
+        }
+        const QWidget* window = bar->window();
+        const QRect box(bar->mapTo(window, QPoint(0, 0)), bar->size());
+        const int shortBy = vertical ? (bar->layoutDirection() == Qt::RightToLeft ? box.left() : window->width() - 1 - box.right())
+                                     : window->height() - 1 - box.bottom();
+        if (shortBy > 0 && shortBy <= 6) {
+            faults << nameOf(bar) + u" in "_s + nameOf(bar->parentWidget()) +
+                          u" stops %1 px short of the window's edge"_s.arg(shortBy);
+        }
+    }
+    return faults;
+}
+
 QStringList allFaults(const QWidget* root)
 {
     QStringList faults;
@@ -392,6 +439,7 @@ QStringList allFaults(const QWidget* root)
     add(u"overflowWithoutBar"_s, overflowWithoutBar(root));
     add(u"overlaysWithoutClose"_s, overlaysWithoutClose(root));
     add(u"dialogWindows"_s, dialogWindows());
+    add(u"scrollBarsOffTheEdge"_s, scrollBarsOffTheEdge(root));
     return faults;
 }
 

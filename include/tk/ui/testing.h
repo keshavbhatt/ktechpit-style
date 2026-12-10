@@ -37,6 +37,10 @@ namespace tk::ui::testing {
 /// A dialog window that is open, other than the system's own for files and printing: questions,
 /// forms and messages belong in a sheet inside the window.
 [[nodiscard]] QStringList dialogWindows();
+/// A scroll bar whose handle cannot be grabbed on every pixel across its width, or that stops a
+/// few pixels short of the window's edge: with the window maximized, the pointer pushed against
+/// the screen's edge must land on the scroll bar.
+[[nodiscard]] QStringList scrollBarsOffTheEdge(const QWidget* root);
 /// Every guard above, each fault prefixed with its guard's name.
 [[nodiscard]] QStringList allFaults(const QWidget* root);
 

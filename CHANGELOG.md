@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- Scroll bars reach the edge of the window, so with the window maximized the pointer pushed
+  against the edge of the screen lands on them and can drag them.
 - Size of text and controls: a setting of 100%, 110%, 125% or 150% that makes everything in
   the app larger, on top of the size set on the desktop. It applies at once, with no restart.
 - A change of text size, from the desktop or from the app, now reaches windows that are
