@@ -26,6 +26,47 @@ namespace tk::ui {
 
 // ---- Card ----
 
+IconTile::IconTile(const QString& icon, int side, bool brand, QWidget* parent)
+    : QWidget(parent)
+    , m_icon(icon)
+    , m_brand(brand)
+{
+    setFixedSize(scaled(side), scaled(side));
+    setAttribute(Qt::WA_TransparentForMouseEvents);
+}
+
+IconTile::~IconTile() = default;
+
+void IconTile::setIcon(const QString& icon)
+{
+    m_icon = icon;
+    update();
+}
+
+void IconTile::paintEvent(QPaintEvent* /*event*/)
+{
+    const Tokens& t = tokens();
+    QPainter p(this);
+    const bool large = width() >= scaled(48);
+    paint::fillRounded(&p, QRectF(rect()), large ? radius::card() : radius::control, m_brand ? t.accentStrong : t.fill);
+    const int side = large ? size::iconLarge() : size::icon();
+    p.drawPixmap(QPointF((width() - side) / 2.0, (height() - side) / 2.0),
+                 icons::pixmap(m_icon, m_brand ? t.accentText : t.muted, side, devicePixelRatioF(), large ? 1.75 : 2.0));
+}
+
+QWidget* brandMark(const QString& appName, const QString& markIcon, QWidget* parent)
+{
+    auto* mark = new QWidget(parent);
+    auto* row = new QHBoxLayout(mark);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(gap::items());
+    row->addWidget(new IconTile(markIcon, 28, true, mark));
+    QLabel* name = label(appName, Role::Heading, Tone::Text, mark);
+    row->addWidget(name);
+    mark->setAccessibleName(appName);
+    return mark;
+}
+
 Card::Card(QWidget* parent)
     : QFrame(parent)
     , m_body(new QVBoxLayout(this))

@@ -11,6 +11,8 @@
   group of changes as a plain list.
 - About can carry a line under the app's name, who made it, and a Legal notices link.
 - A search field in a sheet's title row has the focus when the sheet opens.
+- Icon tiles, and the app's mark with its name for an app whose toolbar carries it in place
+  of a rail.
 
 - Scroll bars reach the edge of the window, so with the window maximized the pointer pushed
   against the edge of the screen lands on them and can drag them.

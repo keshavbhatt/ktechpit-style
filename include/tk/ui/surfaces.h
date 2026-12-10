@@ -25,6 +25,33 @@ namespace tk::ui {
 class ElidedLabel;
 class Paragraph;
 
+/// A rounded square with an icon in its middle: the app's mark in the app's colour (`brand`), or
+/// a quiet tile beside the name of a thing. Not a button.
+class IconTile : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(IconTile)
+
+public:
+    /// `side` in px at the base text size: 28 beside a toolbar's title, 36 in a row, 56 in About.
+    IconTile(const QString& icon, int side, bool brand = false, QWidget* parent = nullptr);
+    ~IconTile() override;
+
+    void setIcon(const QString& icon);
+    [[nodiscard]] QString icon() const { return m_icon; }
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+
+private:
+    QString m_icon;
+    bool m_brand;
+};
+
+/// The app's mark and its name, as at the top of the rail: for an app without a rail, at the
+/// left end of its toolbar.
+QWidget* brandMark(const QString& appName, const QString& markIcon, QWidget* parent = nullptr);
+
 /// A lighter shade than the page, with no outline and no shadow. A card never nests in a card:
 /// inside one, group with a label and space.
 class Card : public QFrame

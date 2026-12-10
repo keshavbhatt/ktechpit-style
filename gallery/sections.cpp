@@ -747,6 +747,9 @@ QWidget* cards()
         {u"Clickable, hover"_s, hover, true},
         {u"Chosen"_s, chosen, true},
         {u"Details of one thing"_s, boxed(details(), 300), true},
+        {u"Icon tiles: beside a name, the app's mark"_s,
+         rowOf({new IconTile(u"file-text"_s, 36), new IconTile(u"receipt"_s, 56, true),
+                brandMark(u"Invoice Desk"_s, u"receipt"_s)})},
     });
 }
 
