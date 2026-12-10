@@ -115,12 +115,13 @@ void rescale()
     const bool changed = !qFuzzyCompare(s.basePt, scale.basePt) || !qFuzzyCompare(s.k, scale.k);
     s.basePt = scale.basePt;
     s.k = scale.k;
-    QToolTip::setFont(font(Role::Small));
+    QToolTip::setFont(ui::font(Role::Small));
     const auto widgets = QApplication::allWidgets();
     for (QWidget* widget : widgets) {
         const QVariant role = widget->property("role");
         if (role.isValid()) {
-            widget->setFont(font(static_cast<Role>(role.toInt())));
+            const QFont f = font(static_cast<Role>(role.toInt()));
+            widget->setFont(widget->property("numeric").toBool() ? numeric(f) : f);
         }
     }
     s.rescaling = false;
@@ -399,7 +400,7 @@ QFont numeric(QFont font)
 void setRole(QWidget* widget, Role role)
 {
     widget->setProperty("role", static_cast<int>(role));
-    widget->setFont(font(role));
+    widget->setFont(widget->property("numeric").toBool() ? numeric(font(role)) : font(role));
     if (role == Role::Label) {
         setTone(widget, Tone::Muted);
     }

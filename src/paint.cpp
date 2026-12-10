@@ -81,7 +81,7 @@ Spec specOf(const QWidget* widget, const QString& text)
     s.text = shown(text);
     s.font = widget->font();
     if (s.segment()) {
-        s.font.setWeight(font(Role::BodyStrong).weight());
+        s.font.setWeight(ui::font(Role::BodyStrong).weight());
     }
     s.icon = size::icon();
     s.gap = gap::related();
@@ -233,7 +233,7 @@ void indicator(QPainter* painter, const QRectF& box, bool radio, Qt::CheckState 
 
 QFont proFont()
 {
-    QFont f = font(Role::Label);
+    QFont f = ui::font(Role::Label);
     f.setPointSizeF(f.pointSizeF() * 0.92);
     return f;
 }

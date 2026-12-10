@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: MIT
+#include "gallery.h"
+#include "sections.h"
+#include "tk/ui/testing.h"
+#include "tk/ui/ui.h"
+
+#include <QApplication>
+#include <QTextStream>
+#include <QTimer>
+
+using namespace Qt::StringLiterals;
+using namespace tk::ui;
+
+// Debug hooks, for grabs without a desktop:
+//   KSTYLE_DEBUG_THEME=light|dark        KSTYLE_DEBUG_MOOD=refined|stage
+//   KSTYLE_DEBUG_BRAND=<key>             KSTYLE_DEBUG_FONT_PT=<points>
+//   KSTYLE_DEBUG_WINDOW_SIZE=<w>x<h>     KSTYLE_DEBUG_GRAB=<png>, then quit
+//   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
+//   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
+//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|toast   an overlay, opened before the grab
+//   KSTYLE_DEBUG_FAULTS=1                print what the guards find, exit 1 if anything
+int main(int argc, char* argv[])
+{
+    QApplication app(argc, argv);
+    QApplication::setApplicationName(u"ktechpit-style-gallery"_s);
+    QApplication::setApplicationDisplayName(u"Style gallery"_s);
+
+    if (const double pt = qEnvironmentVariable("KSTYLE_DEBUG_FONT_PT").toDouble(); pt > 0.0) {
+        QFont f = QApplication::font();
+        f.setPointSizeF(pt);
+        QApplication::setFont(f);
+    }
+
+    Config config;
+    config.appName = u"Style gallery"_s;
+    config.brand = gallery::brands().first().brand;
+    const QString brand = qEnvironmentVariable("KSTYLE_DEBUG_BRAND");
+    for (const gallery::BrandChoice& choice : gallery::brands()) {
+        if (choice.key == brand) {
+            config.brand = choice.brand;
+        }
+    }
+    config.mood = qEnvironmentVariable("KSTYLE_DEBUG_MOOD") == u"stage" ? Mood::Stage : Mood::Refined;
+    init(app, config);
+
+    const QString theme = qEnvironmentVariable("KSTYLE_DEBUG_THEME");
+    if (theme == u"light") {
+        setTheme(Theme::Light);
+    } else if (theme == u"dark") {
+        setTheme(Theme::Dark);
+    }
+
+    const QString grabPath = qEnvironmentVariable("KSTYLE_DEBUG_GRAB");
+    const bool faults = qEnvironmentVariableIsSet("KSTYLE_DEBUG_FAULTS");
+    if (!grabPath.isEmpty() || faults) {
+        setAnimationsOff(true);
+    }
+
+    gallery::Gallery window;
+    QSize size(1280, 860);
+    const QStringList asked = qEnvironmentVariable("KSTYLE_DEBUG_WINDOW_SIZE").split(u'x');
+    if (asked.size() == 2 && asked.at(0).toInt() > 0 && asked.at(1).toInt() > 0) {
+        size = QSize(asked.at(0).toInt(), asked.at(1).toInt());
+    }
+    window.resize(size);
+    window.show();
+
+    if (!grabPath.isEmpty() || faults) {
+        QTimer::singleShot(300, &window, [&window] {
+            if (qEnvironmentVariableIsSet("KSTYLE_DEBUG_GRAB_FULL")) {
+                window.growToContent();
+            }
+            gallery::openOverlay(&window, qEnvironmentVariable("KSTYLE_DEBUG_OPEN"));
+        });
+        QTimer::singleShot(900, &window, [&window, grabPath, faults] {
+            int code = 0;
+            if (faults) {
+                const QStringList found = testing::allFaults(&window);
+                QTextStream out(stdout);
+                for (const QString& fault : found) {
+                    out << fault << '\n';
+                }
+                out << found.size() << " faults\n";
+                code = found.isEmpty() ? 0 : 1;
+            }
+            if (!grabPath.isEmpty() && !window.grab(grabPath, qEnvironmentVariableIsSet("KSTYLE_DEBUG_GRAB_SECTIONS"))) {
+                code = 2;
+            }
+            QApplication::exit(code);
+        });
+    }
+    return QApplication::exec();
+}

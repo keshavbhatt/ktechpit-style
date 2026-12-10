@@ -7,6 +7,7 @@
 #include <QAction>
 #include <QCheckBox>
 #include <QMenu>
+#include <QEvent>
 #include <QPainter>
 #include <QProxyStyle>
 #include <QPushButton>
@@ -117,13 +118,13 @@ void drawMenuItem(const QStyleOptionMenuItem& item, QPainter* painter, const QWi
     const QRect area(left, row.top(), right - left, row.height());
     constexpr int kFlags = Qt::AlignVCenter | Qt::TextHideMnemonic | Qt::TextSingleLine;
     if (!shortcut.isEmpty()) {
-        painter->setFont(font(Role::Small));
+        painter->setFont(ui::font(Role::Small));
         painter->setPen(t.faint);
         painter->drawText(area, kFlags | Qt::AlignRight, shortcut);
     }
     QFont f = item.font;
     if (checked) {
-        f.setWeight(font(Role::BodyStrong).weight());
+        f.setWeight(ui::font(Role::BodyStrong).weight());
     }
     painter->setFont(f);
     painter->setPen(fore);

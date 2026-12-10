@@ -6,6 +6,7 @@
 
 #include <QAccessible>
 #include <QAction>
+#include <QApplication>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -13,6 +14,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QShortcut>
+#include <QTextLayout>
 #include <QTextOption>
 #include <QTimer>
 #include <QToolButton>
@@ -257,7 +259,7 @@ public:
     [[nodiscard]] QSize sizeHint() const override
     {
         const QRect words = textBox();
-        const int key = m_key.isEmpty() ? 0 : gap::related() + QFontMetrics(font(Role::Small)).horizontalAdvance(m_key);
+        const int key = m_key.isEmpty() ? 0 : gap::related() + QFontMetrics(ui::font(Role::Small)).horizontalAdvance(m_key);
         return {words.width() + key + (2 * scaled(10)), words.height() + (2 * scaled(5))};
     }
 
@@ -269,7 +271,7 @@ protected:
         const QRectF box(rect());
         paint::fillRounded(&p, box, radius::control, t.elevated);
         paint::strokeRounded(&p, box, radius::control, t.border, 1.0);
-        p.setFont(font(Role::Small));
+        p.setFont(ui::font(Role::Small));
         p.setPen(t.text);
         const QRect words = textBox().translated(scaled(10), scaled(5));
         QTextOption wrap(Qt::AlignLeft | Qt::AlignTop);
@@ -285,22 +287,22 @@ protected:
 private:
     [[nodiscard]] QRect textBox() const
     {
-        const QFontMetrics fm(font(Role::Small));
+        const QFontMetrics fm(ui::font(Role::Small));
         const int widest = scaled(320) - (2 * scaled(10));
         if (fm.horizontalAdvance(m_text) <= widest) {
             return {0, 0, fm.horizontalAdvance(m_text) + 1, fm.height()};
         }
         QTextOption wrap;
         wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-        QTextLayout layout(m_text, font(Role::Small));
-        layout.setTextOption(wrap);
-        layout.beginLayout();
+        QTextLayout text(m_text, ui::font(Role::Small));
+        text.setTextOption(wrap);
+        text.beginLayout();
         int lines = 0;
-        for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+        for (QTextLine line = text.createLine(); line.isValid(); line = text.createLine()) {
             line.setLineWidth(widest);
             ++lines;
         }
-        layout.endLayout();
+        text.endLayout();
         return {0, 0, widest, lines * fm.lineSpacing()};
     }
 

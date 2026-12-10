@@ -245,22 +245,22 @@ void Switch::setProMark(bool shown)
 Switch::Lines Switch::lines(int width) const
 {
     Lines l;
-    const QFont body = font(Role::Body);
+    const QFont body = ui::font(Role::Body);
     const int pro = m_pro ? gap::related() + paint::proSize().width() : 0;
     l.textWidth = std::max(width - trackSize().width() - gap::items(), 1);
     l.firstLine = std::max(QFontMetrics(body).height(), trackSize().height());
     l.titleHeight = std::max(wrappedHeight(text(), body, l.textWidth - pro), l.firstLine);
-    l.noteHeight = wrappedHeight(m_note, font(Role::Small), l.textWidth);
+    l.noteHeight = wrappedHeight(m_note, ui::font(Role::Small), l.textWidth);
     l.height = l.titleHeight + (l.noteHeight > 0 ? gap::tight() + l.noteHeight : 0);
     return l;
 }
 
 QSize Switch::sizeHint() const
 {
-    const QFontMetrics body(font(Role::Body));
+    const QFontMetrics body(ui::font(Role::Body));
     int words = body.horizontalAdvance(text()) + (m_pro ? gap::related() + paint::proSize().width() : 0);
     if (!m_note.isEmpty()) {
-        words = std::max(words, std::min(QFontMetrics(font(Role::Small)).horizontalAdvance(m_note), scaled(260)));
+        words = std::max(words, std::min(QFontMetrics(ui::font(Role::Small)).horizontalAdvance(m_note), scaled(260)));
     }
     const int width = words + gap::items() + trackSize().width();
     return {width, lines(width).height};
@@ -340,7 +340,7 @@ void Switch::paintEvent(QPaintEvent* /*event*/)
     const bool hover = isEnabled() && (underMouse() || paint::forced(this) == u"hover");
     const int align = static_cast<int>((rtl ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignTop | Qt::TextWordWrap);
 
-    const QFont body = font(Role::Body);
+    const QFont body = ui::font(Role::Body);
     const QFontMetrics fm(body);
     p.setFont(body);
     p.setPen(isEnabled() ? t.text : t.faint);
@@ -354,7 +354,7 @@ void Switch::paintEvent(QPaintEvent* /*event*/)
         paint::proMark(&p, QRectF(x, (l.firstLine - mark.height()) / 2.0, mark.width(), mark.height()));
     }
     if (!m_note.isEmpty()) {
-        p.setFont(font(Role::Small));
+        p.setFont(ui::font(Role::Small));
         p.setPen(isEnabled() ? t.muted : t.faint);
         p.drawText(QRect(left, l.titleHeight + gap::tight(), l.textWidth, l.noteHeight), align, m_note);
     }
@@ -434,7 +434,7 @@ void Tabs::setTabUnavailable(int index, const QString& reason)
 
 QRect Tabs::tabRect(int index) const
 {
-    const QFontMetrics fm(font(Role::BodyStrong));
+    const QFontMetrics fm(ui::font(Role::BodyStrong));
     const int height = scaled(38);
     int x = 0;
     for (int i = 0; i < count(); ++i) {
@@ -495,7 +495,7 @@ void Tabs::paintEvent(QPaintEvent* /*event*/)
         const bool off = !tab.reason.isEmpty();
         const bool on = i == m_current;
         p.setOpacity(off ? 0.6 : 1.0);
-        p.setFont(font(on ? Role::BodyStrong : Role::Body));
+        p.setFont(ui::font(on ? Role::BodyStrong : Role::Body));
         p.setPen(off ? t.faint : on || i == hover ? t.text : t.muted);
         p.drawText(box, Qt::AlignVCenter | Qt::AlignLeft, tab.text);
         p.setOpacity(1.0);

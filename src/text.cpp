@@ -217,7 +217,8 @@ void Paragraph::setParagraph(const QString& text)
 NumberLabel::NumberLabel(const QString& text, Role role, QWidget* parent)
     : QLabel(text, parent)
 {
-    setFont(numeric(font(role)));
+    setProperty("numeric", true);
+    setRole(this, role);
 }
 
 NumberLabel::~NumberLabel() = default;
@@ -230,7 +231,7 @@ constexpr int kDot = 7;
 
 QFont badgeFont(BadgeKind kind)
 {
-    return kind == BadgeKind::Count ? numeric(font(Role::Label)) : font(Role::Label);
+    return kind == BadgeKind::Count ? numeric(ui::font(Role::Label)) : ui::font(Role::Label);
 }
 
 bool asWords(BadgeKind kind)
@@ -377,7 +378,7 @@ public:
     }
     [[nodiscard]] QSize sizeHint() const override
     {
-        const QFont f = font(Role::Small);
+        const QFont f = ui::font(Role::Small);
         return {QFontMetrics(f).horizontalAdvance(m_keys) + (2 * scaled(6)), qRound(QFontInfo(f).pixelSize() * 1.6)};
     }
 
@@ -389,7 +390,7 @@ protected:
         const QRectF box(rect());
         paint::strokeRounded(&p, box, radius::xs, t.track, 1.0);
         p.fillRect(QRectF(radius::xs - 1, box.bottom() - 2, box.width() - (2 * (radius::xs - 1)), 1), t.track);
-        p.setFont(font(Role::Small));
+        p.setFont(ui::font(Role::Small));
         p.setPen(t.muted);
         p.drawText(box.adjusted(0, 0, 0, -1), Qt::AlignCenter, m_keys);
     }

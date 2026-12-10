@@ -40,7 +40,7 @@ public:
 
     [[nodiscard]] QSize sizeHint() const override
     {
-        return {QHeaderView::sizeHint().width(), QFontMetrics(font(Role::Small)).height() + scaled(10) + 1 + headGap()};
+        return {QHeaderView::sizeHint().width(), QFontMetrics(ui::font(Role::Small)).height() + scaled(10) + 1 + headGap()};
     }
 
 protected:
@@ -48,7 +48,7 @@ protected:
     {
         const QString text = model() != nullptr ? model()->headerData(logicalIndex, Qt::Horizontal).toString() : QString();
         const int arrow = gap::small() + scaled(13);
-        return {QFontMetrics(font(Role::Small)).horizontalAdvance(text) + (2 * pad::row()) + arrow, sizeHint().height()};
+        return {QFontMetrics(ui::font(Role::Small)).horizontalAdvance(text) + (2 * pad::row()) + arrow, sizeHint().height()};
     }
 
     void paintSection(QPainter* painter, const QRect& rect, int logicalIndex) const override
@@ -57,7 +57,7 @@ protected:
         const QString text = model()->headerData(logicalIndex, Qt::Horizontal).toString();
         const QVariant aligned = model()->headerData(logicalIndex, Qt::Horizontal, Qt::TextAlignmentRole);
         const bool right = aligned.isValid() && (aligned.toInt() & Qt::AlignRight) != 0;
-        const QFont f = font(Role::Small);
+        const QFont f = ui::font(Role::Small);
         const QFontMetrics fm(f);
         const int line = rect.bottom() - headGap();
         painter->save();
@@ -133,7 +133,7 @@ public:
             painter->setFont(f);
             painter->setPen(index.data(table::MutedRole).toBool() ? t.muted : t.text);
             const bool right = isRight(index);
-            painter->drawText(area, Qt::AlignVCenter | (right ? Qt::AlignRight : Qt::AlignLeft) | Qt::TextSingleLine,
+            painter->drawText(area, static_cast<int>(Qt::AlignVCenter | (right ? Qt::AlignRight : Qt::AlignLeft)) | Qt::TextSingleLine,
                               right ? text : fm.elidedText(text, Qt::ElideRight, area.width()));
         }
         painter->restore();
@@ -162,7 +162,7 @@ private:
         return aligned.isValid() && (aligned.toInt() & Qt::AlignRight) != 0;
     }
 
-    static QFont cellFont(const QModelIndex& /*index*/) { return numeric(font(Role::Body)); }
+    static QFont cellFont(const QModelIndex& /*index*/) { return numeric(ui::font(Role::Body)); }
 
     QTableView* m_view;
 };

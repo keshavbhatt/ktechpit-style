@@ -54,7 +54,7 @@ public:
         if (m_folded) {
             return {scaled(40), scaled(36)};
         }
-        const int words = QFontMetrics(font(Role::BodyStrong)).horizontalAdvance(text());
+        const int words = QFontMetrics(ui::font(Role::BodyStrong)).horizontalAdvance(text());
         const int count = m_count.isEmpty() ? 0 : gap::related() + Badge::sizeFor(m_count, BadgeKind::Count).width();
         return {(2 * scaled(10)) + size::iconNav() + gap::items() + words + count, scaled(36)};
     }
@@ -105,7 +105,7 @@ protected:
                          BadgeKind::Count);
             words.adjust(rtl ? pill.width() + gap::related() : 0, 0, rtl ? 0 : -(pill.width() + gap::related()), 0);
         }
-        const QFont f = font(on ? Role::BodyStrong : Role::Body);
+        const QFont f = ui::font(on ? Role::BodyStrong : Role::Body);
         p.setFont(f);
         p.setPen(on || hover ? t.text : t.muted);
         p.drawText(words, static_cast<int>(Qt::AlignVCenter | (rtl ? Qt::AlignRight : Qt::AlignLeft)),
@@ -153,7 +153,7 @@ protected:
         if (m_folded) {
             return;
         }
-        const QFont f = font(Role::Heading);
+        const QFont f = ui::font(Role::Heading);
         p.setFont(f);
         p.setPen(t.text);
         const QRect words(x + tile + gap::items(), scaled(4), width() - x - tile - gap::items(), tile);

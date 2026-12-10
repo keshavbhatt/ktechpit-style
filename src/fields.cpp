@@ -54,7 +54,7 @@ public:
 
     static Adornments* of(QLineEdit* edit)
     {
-        auto* a = edit->findChild<Adornments*>(u"adornments"_s, Qt::FindDirectChildrenOnly);
+        auto* a = static_cast<Adornments*>(edit->findChild<QObject*>(u"adornments"_s, Qt::FindDirectChildrenOnly));
         return a != nullptr ? a : new Adornments(edit);
     }
 
@@ -315,7 +315,7 @@ QToolButton* fieldButton(const QString& icon, const QString& tooltip, const QKey
 void setUnit(QLineEdit* edit, const QString& unit)
 {
     edit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    edit->setFont(numeric(font(Role::Body)));
+    edit->setFont(numeric(ui::font(Role::Body)));
     auto* words = label(unit, Role::Body, Tone::Muted);
     words->setObjectName(u"fieldUnit"_s);
     words->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -398,7 +398,7 @@ public:
 
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& /*option*/, const QModelIndex& index) const override
     {
-        const QFontMetrics fm(font(Role::BodyStrong));
+        const QFontMetrics fm(ui::font(Role::BodyStrong));
         const int width = (2 * pad::row()) + size::icon() + gap::items() +
                           fm.horizontalAdvance(index.data(Qt::DisplayRole).toString());
         return {width, size::control() + gap::tight()};

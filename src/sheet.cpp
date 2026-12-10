@@ -272,9 +272,9 @@ void Sheet::place()
 
 void Sheet::open(QWidget* window)
 {
-    const auto open = window->findChildren<Scrim*>(u"sheetScrim"_s, Qt::FindDirectChildrenOnly);
-    for (Scrim* other : open) {
-        other->sheet()->finish(false);
+    const auto open = window->findChildren<QWidget*>(u"sheetScrim"_s, Qt::FindDirectChildrenOnly);
+    for (QWidget* other : open) {
+        static_cast<Scrim*>(other)->sheet()->finish(false);
     }
     m_opener = QApplication::focusWidget();
     auto* scrim = new Scrim(window, this);

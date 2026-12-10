@@ -29,7 +29,7 @@ QByteArray tintedSvg(const QString& name, const QColor& color, qreal stroke)
     QByteArray svg = file.readAll();
     svg.replace("currentColor", color.name(QColor::HexRgb).toLatin1());
     if (!qFuzzyCompare(stroke, 2.0)) {
-        svg.replace("stroke-width=\"2\"", "stroke-width=\"" + QByteArray::number(stroke) + "\"");
+        svg.replace("stroke-width=\"2\"", QByteArray("stroke-width=\"" + QByteArray::number(stroke) + "\""));
     }
     return svg;
 }

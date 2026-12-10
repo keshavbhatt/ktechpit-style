@@ -43,7 +43,7 @@ protected:
             p.drawPixmap(QPointF((width() - side) / 2.0, (height() - side) / 2.0),
                          icons::pixmap(m_content, fore, side, devicePixelRatioF()));
         } else {
-            p.setFont(font(Role::Label));
+            p.setFont(ui::font(Role::Label));
             p.setPen(fore);
             p.drawText(rect(), Qt::AlignCenter, m_content);
         }
