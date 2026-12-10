@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include "tk/ui/text.h"
+
+#include <QFrame>
+#include <QString>
+
+class QBoxLayout;
+class QHBoxLayout;
+class QLabel;
+class QTableView;
+class QVBoxLayout;
+
+namespace tk::ui {
+
+class Badge;
+class BusyRing;
+class Icon;
+
+/// A row of a list. Left to right: an optional drag handle, a leading icon, tile or thumbnail,
+/// the name with an optional second line, then a quiet value, an amount, a badge and the row's
+/// actions. Rows have no lines between them: a hover shade and room do the work.
+class ListRow : public QFrame
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(ListRow)
+
+public:
+    explicit ListRow(const QString& title, QWidget* parent = nullptr);
+    ~ListRow() override;
+
+    void setTitle(const QString& title);
+    [[nodiscard]] QString title() const;
+    /// Cuts the name in the middle so the end and the extension stay: for file names.
+    void setFileName(bool fileName);
+    void setLeadingIcon(const QString& icon);
+    /// A 36 px tile with an icon, or one or two letters.
+    void setTile(const QString& iconOrLetters);
+    /// A page thumbnail's place, with an icon until the picture is there.
+    void setThumb(const QString& icon);
+    /// The second line. A message (`wraps`) wraps and the row grows; anything else is cut at the
+    /// end with a tooltip.
+    void setNote(const QString& note, State state = State::Note, bool wraps = false);
+    void setMeta(const QString& meta);
+    void setAmount(const QString& amount);
+    void setBadge(const QString& text, BadgeKind kind);
+    /// Adds one of the row's actions at its right end: a small flat icon button, or a small
+    /// button that is the way on for a row in trouble (Unlock, Try Repair).
+    void addAction(QWidget* action);
+    /// Shows the drag handle. Only where the order changes the result, and only with two rows or
+    /// more; give the row Move up and Move down actions too, for the keyboard.
+    void setGrip(bool grip);
+    [[nodiscard]] QWidget* gripHandle() const;
+
+    void setSelected(bool selected);
+    [[nodiscard]] bool isSelected() const { return m_selected; }
+    /// The second line says what is happening and a ring turns at the right; empty ends it.
+    void setBusy(const QString& words);
+    /// Draws the name and icon faint and gives the reason at the right; empty makes it usable.
+    void setUnavailable(const QString& reason);
+    /// Makes the whole row act on click, Enter and Space.
+    void setClickable(bool clickable);
+
+    [[nodiscard]] ElidedLabel* titleLabel() const { return m_title; }
+    [[nodiscard]] QLabel* noteLabel() const { return m_note; }
+    [[nodiscard]] QWidget* leading() const { return m_lead; }
+
+Q_SIGNALS:
+    void clicked();
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    void enterEvent(QEnterEvent* event) override;
+    void leaveEvent(QEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
+
+private:
+    void setLead(QWidget* lead);
+    void restyle();
+
+    QHBoxLayout* m_row;
+    QVBoxLayout* m_text;
+    QHBoxLayout* m_actions;
+    ElidedLabel* m_title;
+    QLabel* m_note = nullptr;
+    QWidget* m_lead = nullptr;
+    QWidget* m_grip = nullptr;
+    BusyRing* m_ring;
+    QLabel* m_meta;
+    QLabel* m_amount;
+    Badge* m_badge = nullptr;
+    QString m_idleNote;
+    State m_noteState = State::Note;
+    bool m_noteWraps = false;
+    bool m_selected = false;
+    bool m_hover = false;
+    bool m_pressed = false;
+    bool m_clickable = false;
+    bool m_unavailable = false;
+};
+
+/// A column for the rows of one list, a hair apart.
+QVBoxLayout* listColumn(QWidget* parent = nullptr);
+
+namespace table {
+/// Extra roles a model may give a cell.
+enum Role
+{
+    BadgeRole = Qt::UserRole + 4200, ///< int(BadgeKind): the cell's text is drawn as a badge
+    MutedRole,                       ///< bool: the cell's text is drawn muted
+};
+} // namespace table
+
+/// Dresses a table: no grid, small muted headings on one hairline, rows 40 px high that stand a
+/// hair apart with rounded highlights, text cut at the end with a tooltip, right-aligned cells
+/// in fixed-width digits, the sorted column's arrow after its heading. Takes over the header
+/// and the delegate.
+void styleTable(QTableView* view);
+
+} // namespace tk::ui

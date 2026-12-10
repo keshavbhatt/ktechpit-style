@@ -1,0 +1,400 @@
+// SPDX-License-Identifier: MIT
+#include "paint.h"
+#include "tk/ui/overlays.h"
+
+#include <QApplication>
+#include <QComboBox>
+#include <QGraphicsOpacityEffect>
+#include <QHBoxLayout>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QMouseEvent>
+#include <QPainter>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QVariantAnimation>
+
+#include <algorithm>
+
+using namespace Qt::StringLiterals;
+
+namespace tk::ui {
+
+namespace {
+
+constexpr int kFadeMs = 140;
+
+// The dimmed layer between the window and its sheet. A click on it closes the sheet, and Tab
+// goes round inside the sheet.
+class Scrim : public QWidget
+{
+public:
+    Scrim(QWidget* window, Sheet* sheet)
+        : QWidget(window)
+        , m_sheet(sheet)
+    {
+        setObjectName(u"sheetScrim"_s);
+        setGeometry(window->rect());
+        window->installEventFilter(this);
+    }
+
+    [[nodiscard]] Sheet* sheet() const { return m_sheet; }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == parentWidget() && event->type() == QEvent::Resize) {
+            setGeometry(parentWidget()->rect());
+        }
+        return false;
+    }
+
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        QPainter p(this);
+        p.fillRect(rect(), tokens().scrim);
+        paintShadow(&p, QRectF(m_sheet->geometry()), radius::sheet);
+    }
+
+    void mousePressEvent(QMouseEvent* event) override
+    {
+        if (!m_sheet->geometry().contains(event->pos())) {
+            m_sheet->requestClose();
+        }
+    }
+
+    bool focusNextPrevChild(bool next) override
+    {
+        QList<QWidget*> stops;
+        const auto all = m_sheet->findChildren<QWidget*>();
+        for (QWidget* w : all) {
+            if (w->isVisibleTo(m_sheet) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) != 0 &&
+                w->focusProxy() == nullptr) {
+                stops.append(w);
+            }
+        }
+        if (stops.isEmpty()) {
+            return true;
+        }
+        const qsizetype at = stops.indexOf(QApplication::focusWidget());
+        const qsizetype to = at < 0 ? 0 : (at + (next ? 1 : stops.size() - 1)) % stops.size();
+        stops.at(to)->setFocus(next ? Qt::TabFocusReason : Qt::BacktabFocusReason);
+        return true;
+    }
+
+private:
+    Sheet* m_sheet;
+};
+
+int widthOf(SheetWidth width)
+{
+    return width == SheetWidth::Large ? size::sheetLarge() : width == SheetWidth::Medium ? size::sheetMedium()
+                                                                                          : size::sheetSmall();
+}
+
+} // namespace
+
+FootButtons footButtons(QWidget* parent, const QString& primary, const QList<QWidget*>& leading, bool withCancel,
+                        Kind kind)
+{
+    FootButtons foot{new QHBoxLayout, nullptr, nullptr};
+    foot.row->setSpacing(gap::related());
+    foot.row->setContentsMargins(0, 0, 0, 0);
+    for (qsizetype i = 0; i < leading.size(); ++i) {
+        leading.at(i)->setParent(parent);
+        foot.row->addWidget(leading.at(i), i == 0 ? 1 : 0);
+    }
+    if (leading.isEmpty()) {
+        foot.row->addStretch(1);
+    }
+    if (withCancel) {
+        foot.cancel = button(QCoreApplication::translate("tk::ui", "Cancel"), Kind::Default, Size::Default, {}, parent);
+        foot.cancel->setObjectName(u"footCancel"_s);
+        foot.row->addWidget(foot.cancel);
+    }
+    foot.primary = button(primary, kind, Size::Default, {}, parent);
+    foot.primary->setObjectName(u"footPrimary"_s);
+    foot.row->addWidget(foot.primary);
+    return foot;
+}
+
+QToolButton* sheetCloseButton(Sheet* sheet)
+{
+    QToolButton* close = iconButton(u"x"_s, QCoreApplication::translate("tk::ui", "Close"), {}, Kind::Flat, Size::Default,
+                                    sheet);
+    close->setObjectName(u"sheetClose"_s);
+    close->setToolTip(tipWithKey(QCoreApplication::translate("tk::ui", "Close"), QKeySequence(Qt::Key_Escape)));
+    QObject::connect(close, &QToolButton::clicked, sheet, &Sheet::requestClose);
+    return close;
+}
+
+Sheet::Sheet(const QString& title, QWidget* parent, SheetWidth width)
+    : QFrame(parent)
+    , m_width(width)
+    , m_column(new QVBoxLayout(this))
+    , m_titleRow(new QHBoxLayout)
+    , m_close(sheetCloseButton(this))
+    , m_scroll(new QScrollArea(this))
+    , m_content(new QWidget)
+    , m_body(new QVBoxLayout(m_content))
+{
+    setObjectName(u"sheet"_s);
+    setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    setAccessibleName(title);
+    m_column->setContentsMargins(1, 1, 1, 1);
+    m_column->setSpacing(0);
+    m_titleRow->setContentsMargins(pad::sheet(), scaled(18), scaled(16), 0);
+    m_titleRow->setSpacing(gap::items());
+    auto* heading = new ElidedLabel(title, this);
+    heading->setObjectName(u"sheetTitle"_s);
+    setRole(heading, Role::Heading);
+    m_titleRow->addWidget(heading, 1);
+    m_titleRow->addWidget(m_close);
+    m_column->addLayout(m_titleRow);
+    m_body->setContentsMargins(pad::sheet(), gap::groups(), pad::sheet(), pad::sheet());
+    m_body->setSpacing(gap::groups());
+    m_scroll->setWidgetResizable(true);
+    m_scroll->setFrameShape(QFrame::NoFrame);
+    m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_scroll->setWidget(m_content);
+    m_scroll->setFocusPolicy(Qt::NoFocus);
+    m_column->addWidget(m_scroll, 1);
+    m_content->installEventFilter(this);
+}
+
+Sheet::~Sheet() = default;
+
+void Sheet::ensureFoot()
+{
+    if (m_foot != nullptr) {
+        return;
+    }
+    m_foot = new QWidget(this);
+    auto* column = new QVBoxLayout(m_foot);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(hairline(m_foot));
+    m_footLine = new StatusLine(State::Note, {}, {}, m_foot);
+    m_footLine->setObjectName(u"footLine"_s);
+    m_column->addWidget(m_foot);
+}
+
+FootButtons Sheet::setFoot(const QString& primary, Kind kind)
+{
+    ensureFoot();
+    m_destructive = kind == Kind::Destructive;
+    FootButtons foot = footButtons(m_foot, primary, {m_footLine}, true, kind);
+    foot.row->setContentsMargins(pad::sheet(), scaled(14), pad::sheet(), scaled(14));
+    static_cast<QVBoxLayout*>(m_foot->layout())->addLayout(foot.row);
+    m_footRow = foot.row;
+    m_primary = foot.primary;
+    m_cancel = foot.cancel;
+    connect(m_cancel, &QPushButton::clicked, this, [this] { finish(false); });
+    setFootLine(State::Note, {});
+    return foot;
+}
+
+QPushButton* Sheet::setCloseFoot(const QString& note)
+{
+    ensureFoot();
+    FootButtons foot = footButtons(m_foot, QCoreApplication::translate("tk::ui", "Close"), {m_footLine}, false,
+                                   Kind::Default);
+    foot.row->setContentsMargins(pad::sheet(), scaled(14), pad::sheet(), scaled(14));
+    static_cast<QVBoxLayout*>(m_foot->layout())->addLayout(foot.row);
+    m_footRow = foot.row;
+    m_cancel = foot.primary;
+    m_cancel->setObjectName(u"footClose"_s);
+    connect(m_cancel, &QPushButton::clicked, this, [this] { finish(false); });
+    setFootLine(State::Note, note);
+    return m_cancel;
+}
+
+void Sheet::setFootLine(State state, const QString& text)
+{
+    ensureFoot();
+    m_footLine->setState(state);
+    m_footLine->setText(text);
+    QSizePolicy policy = m_footLine->sizePolicy();
+    policy.setRetainSizeWhenHidden(true);
+    m_footLine->setSizePolicy(policy);
+    m_footLine->setVisible(!text.isEmpty());
+    if (m_primary != nullptr) {
+        m_primary->setAccessibleDescription(text);
+    }
+}
+
+void Sheet::setCloseGuard(std::function<bool()> mayClose)
+{
+    m_mayClose = std::move(mayClose);
+}
+
+int Sheet::heightFor(int width) const
+{
+    const int inner = width - 2;
+    const int title = m_titleRow->sizeHint().height();
+    const QLayout* body = m_content->layout();
+    const int content = body->hasHeightForWidth() ? body->totalHeightForWidth(inner) : body->sizeHint().height();
+    const int foot = m_foot != nullptr ? (m_foot->layout()->hasHeightForWidth()
+                                              ? m_foot->layout()->totalHeightForWidth(inner)
+                                              : m_foot->sizeHint().height())
+                                       : 0;
+    return title + content + foot + 2;
+}
+
+QSize Sheet::sizeHint() const
+{
+    int width = widthOf(m_width);
+    if (m_scrim != nullptr) {
+        width = std::min(width, m_scrim->width() - (2 * pad::page()));
+    }
+    return {width, heightFor(width)};
+}
+
+QSize Sheet::minimumSizeHint() const
+{
+    return sizeHint();
+}
+
+void Sheet::place()
+{
+    if (m_scrim == nullptr) {
+        updateGeometry();
+        return;
+    }
+    QSize s = sizeHint();
+    s.setHeight(std::min(s.height(), m_scrim->height() - (2 * pad::page())));
+    setGeometry((m_scrim->width() - s.width()) / 2, (m_scrim->height() - s.height()) / 2, s.width(), s.height());
+    m_scrim->update();
+}
+
+void Sheet::open(QWidget* window)
+{
+    const auto open = window->findChildren<Scrim*>(u"sheetScrim"_s, Qt::FindDirectChildrenOnly);
+    for (Scrim* other : open) {
+        other->sheet()->finish(false);
+    }
+    m_opener = QApplication::focusWidget();
+    auto* scrim = new Scrim(window, this);
+    m_scrim = scrim;
+    setParent(scrim);
+    scrim->installEventFilter(this);
+    place();
+    show();
+    scrim->show();
+    scrim->raise();
+
+    QWidget* first = nullptr;
+    if (!m_destructive) {
+        const auto inputs = m_content->findChildren<QWidget*>();
+        for (QWidget* w : inputs) {
+            const bool input = qobject_cast<QLineEdit*>(w) != nullptr || qobject_cast<QPlainTextEdit*>(w) != nullptr ||
+                               qobject_cast<QComboBox*>(w) != nullptr;
+            if (input && w->isEnabled() && w->isVisibleTo(this)) {
+                first = w;
+                break;
+            }
+        }
+    }
+    if (first == nullptr) {
+        first = m_cancel != nullptr ? static_cast<QWidget*>(m_cancel) : m_close;
+    }
+    first->setFocus(Qt::OtherFocusReason);
+
+    if (const int ms = duration(kFadeMs); ms > 0) {
+        auto* effect = new QGraphicsOpacityEffect(scrim);
+        effect->setOpacity(0.0);
+        scrim->setGraphicsEffect(effect);
+        auto* fade = new QVariantAnimation(scrim);
+        fade->setDuration(ms);
+        fade->setStartValue(0.0);
+        fade->setEndValue(1.0);
+        fade->setEasingCurve(QEasingCurve::OutCubic);
+        connect(fade, &QVariantAnimation::valueChanged, effect, [effect](const QVariant& v) { effect->setOpacity(v.toReal()); });
+        connect(fade, &QVariantAnimation::finished, scrim, [scrim] { scrim->setGraphicsEffect(nullptr); });
+        fade->start(QAbstractAnimation::DeleteWhenStopped);
+    }
+}
+
+void Sheet::requestClose()
+{
+    if (m_mayClose && !m_mayClose()) {
+        return;
+    }
+    finish(false);
+}
+
+void Sheet::finish(bool wasAccepted)
+{
+    QPointer<QWidget> scrim = m_scrim;
+    m_scrim = nullptr;
+    if (scrim) {
+        scrim->hide();
+    } else {
+        hide();
+    }
+    if (m_opener) {
+        m_opener->setFocus(Qt::OtherFocusReason);
+    }
+    if (wasAccepted) {
+        Q_EMIT accepted();
+    } else {
+        Q_EMIT rejected();
+    }
+    Q_EMIT closed();
+    if (scrim) {
+        scrim->deleteLater();
+    }
+}
+
+bool Sheet::eventFilter(QObject* watched, QEvent* event)
+{
+    if ((watched == m_content && event->type() == QEvent::LayoutRequest) ||
+        (watched == m_scrim && event->type() == QEvent::Resize)) {
+        place();
+    }
+    return QFrame::eventFilter(watched, event);
+}
+
+void Sheet::keyPressEvent(QKeyEvent* event)
+{
+    if (event->key() == Qt::Key_Escape) {
+        requestClose();
+        return;
+    }
+    if ((event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) && m_primary != nullptr &&
+        m_primary->isEnabled() && !m_destructive) {
+        m_primary->click();
+        return;
+    }
+    QFrame::keyPressEvent(event);
+}
+
+void Sheet::paintEvent(QPaintEvent* /*event*/)
+{
+    const Tokens& t = tokens();
+    QPainter p(this);
+    const QRectF box(rect());
+    paint::fillRounded(&p, box, radius::sheet, t.elevated);
+    paint::strokeRounded(&p, box, radius::sheet, t.border, 1.0);
+}
+
+Sheet* confirmDestructive(QWidget* window, const QString& question, const QString& detail, const QString& action,
+                          std::function<void()> onConfirm)
+{
+    auto* sheet = new Sheet(question, nullptr, SheetWidth::Small);
+    sheet->body()->addWidget(new Paragraph(detail, sheet));
+    const FootButtons foot = sheet->setFoot(action, Kind::Destructive);
+    QObject::connect(foot.primary, &QPushButton::clicked, sheet, [sheet, confirm = std::move(onConfirm)] {
+        sheet->finish(true);
+        if (confirm) {
+            confirm();
+        }
+    });
+    sheet->open(window);
+    return sheet;
+}
+
+} // namespace tk::ui

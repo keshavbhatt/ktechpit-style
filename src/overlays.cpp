@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: MIT
+#include "tk/ui/overlays.h"
+
+#include "paint.h"
+#include "tk/ui/icons.h"
+
+#include <QAccessible>
+#include <QAction>
+#include <QEvent>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QMenu>
+#include <QPainter>
+#include <QPushButton>
+#include <QShortcut>
+#include <QTextOption>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QVariantAnimation>
+#include <QWidgetAction>
+
+#include <algorithm>
+
+using namespace Qt::StringLiterals;
+
+namespace tk::ui {
+
+namespace {
+
+constexpr int kToastMs = 4000;
+constexpr int kToastWithActionMs = 8000;
+constexpr int kToastSlideMs = 160;
+constexpr int kToastRise = 8;
+
+class ShadowHost : public QWidget
+{
+public:
+    ShadowHost(QWidget* part, qreal corner, QWidget* parent)
+        : QWidget(parent)
+        , m_part(part)
+        , m_corner(corner)
+    {
+        setObjectName(u"shadowHost"_s);
+        auto* box = new QVBoxLayout(this);
+        const int reach = shadowReach();
+        box->setContentsMargins(reach, reach - 6, reach, reach + 6);
+        part->setParent(this);
+        box->addWidget(part);
+    }
+
+    [[nodiscard]] QWidget* part() const { return m_part; }
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        QPainter p(this);
+        paintShadow(&p, QRectF(m_part->geometry()), m_corner);
+    }
+
+private:
+    QWidget* m_part;
+    qreal m_corner;
+};
+
+// Carries a toast at the bottom centre of its window until it has been read.
+class ToastHost : public ShadowHost
+{
+public:
+    ToastHost(Toast* toast, QWidget* window)
+        : ShadowHost(toast, radius::card(), window)
+        , m_toast(toast)
+        , m_timer(new QTimer(this))
+    {
+        setObjectName(u"toastHost"_s);
+        window->installEventFilter(this);
+        m_timer->setSingleShot(true);
+        connect(m_timer, &QTimer::timeout, this, [this] {
+            if (underMouse() || isAncestorOf(QApplication::focusWidget())) {
+                m_timer->start(1000);
+                return;
+            }
+            deleteLater();
+        });
+        m_timer->start(toast->actionButton() != nullptr ? kToastWithActionMs : kToastMs);
+        connect(toast, &Toast::dismissed, this, &QObject::deleteLater);
+        connect(toast, &Toast::actionTriggered, this, &QObject::deleteLater);
+        auto* reach = new QShortcut(QKeySequence(Qt::Key_F6), this);
+        reach->setContext(Qt::WindowShortcut);
+        connect(reach, &QShortcut::activated, toast, [toast] {
+            QWidget* target = toast->actionButton() != nullptr ? static_cast<QWidget*>(toast->actionButton())
+                                                               : toast->dismissButton();
+            target->setFocus(Qt::ShortcutFocusReason);
+        });
+        place(0);
+        show();
+        raise();
+        if (const int ms = duration(kToastSlideMs); ms > 0) {
+            auto* slide = new QVariantAnimation(this);
+            slide->setDuration(ms);
+            slide->setStartValue(kToastRise);
+            slide->setEndValue(0);
+            slide->setEasingCurve(QEasingCurve::OutCubic);
+            connect(slide, &QVariantAnimation::valueChanged, this, [this](const QVariant& v) { place(v.toInt()); });
+            slide->start(QAbstractAnimation::DeleteWhenStopped);
+        }
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == parentWidget() && event->type() == QEvent::Resize) {
+            place(0);
+        }
+        return false;
+    }
+
+private:
+    void place(int lower)
+    {
+        const QWidget* window = parentWidget();
+        const int reach = shadowReach();
+        const int widest = std::min(scaled(520), window->width() - (2 * pad::page())) + (2 * reach);
+        const int width = std::min(sizeHint().width(), widest);
+        const int height = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width) : sizeHint().height();
+        setGeometry((window->width() - width) / 2, window->height() - pad::page() - height + reach + 6 + lower, width,
+                    height);
+    }
+
+    Toast* m_toast;
+    QTimer* m_timer;
+};
+
+} // namespace
+
+// ---- Toast ----
+
+Toast::Toast(const QString& text, const QString& action, State state, QWidget* parent)
+    : QFrame(parent)
+    , m_text(text)
+    , m_dismiss(iconButton(u"x"_s, tr("Dismiss"), {}, Kind::Flat, Size::Small, this))
+{
+    setObjectName(u"toast"_s);
+    setAccessibleName(text);
+    const bool failed = state == State::Error;
+    auto* row = new QHBoxLayout(this);
+    row->setContentsMargins(scaled(16), pad::list(), pad::list(), pad::list());
+    row->setSpacing(gap::items());
+    const int line = size::controlSmall();
+    auto* icon = new Icon(failed ? u"circle-alert"_s : u"circle-check"_s, failed ? Tone::Danger : Tone::Success,
+                          size::icon(), this);
+    icon->setLineHeight(line);
+    row->addWidget(icon, 0, Qt::AlignTop);
+    auto* words = label(text, Role::Body, Tone::Text, this);
+    words->setObjectName(u"toastText"_s);
+    words->setWordWrap(true);
+    const int lift = std::max(0, (line - words->fontMetrics().height()) / 2);
+    words->setContentsMargins(0, lift, 0, lift);
+    words->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Minimum);
+    row->addWidget(words, 1, Qt::AlignTop);
+    if (!action.isEmpty()) {
+        m_action = button(action, Kind::Link, Size::Default, {}, this);
+        setRole(m_action, Role::BodyStrong);
+        m_action->setMinimumHeight(line);
+        row->addWidget(m_action, 0, Qt::AlignTop);
+        connect(m_action, &QPushButton::clicked, this, &Toast::actionTriggered);
+    }
+    row->addWidget(m_dismiss, 0, Qt::AlignTop);
+    connect(m_dismiss, &QToolButton::clicked, this, &Toast::dismissed);
+}
+
+Toast::~Toast() = default;
+
+void Toast::paintEvent(QPaintEvent* /*event*/)
+{
+    const Tokens& t = tokens();
+    QPainter p(this);
+    const QRectF box(rect());
+    paint::fillRounded(&p, box, radius::card(), t.elevated);
+    paint::strokeRounded(&p, box, radius::card(), t.border, 1.0);
+}
+
+Toast* showToast(QWidget* window, const QString& text, const QString& action, std::function<void()> onAction,
+                 State state)
+{
+    const auto old = window->findChildren<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+    for (QWidget* host : old) {
+        host->hide();
+        host->deleteLater();
+    }
+    auto* toast = new Toast(text, action, state);
+    if (onAction) {
+        QObject::connect(toast, &Toast::actionTriggered, toast, [run = std::move(onAction)] { run(); });
+    }
+    auto* host = new ToastHost(toast, window);
+    if (toast->actionButton() != nullptr && action == QCoreApplication::translate("tk::ui", "Undo")) {
+        auto* undo = new QShortcut(QKeySequence::Undo, host);
+        QObject::connect(undo, &QShortcut::activated, toast->actionButton(), &QPushButton::click);
+    }
+    QAccessibleAnnouncementEvent announcement(toast, text);
+    QAccessible::updateAccessibility(&announcement);
+    return toast;
+}
+
+// ---- menus ----
+
+void addMenuHeading(QMenu* menu, const QString& text)
+{
+    auto* heading = label(text, Role::Label, Tone::Muted, menu);
+    heading->setObjectName(u"menuHeading"_s);
+    heading->setContentsMargins(gap::small() + pad::row(), scaled(8), pad::row(), scaled(4));
+    auto* item = new QWidgetAction(menu);
+    item->setDefaultWidget(heading);
+    item->setEnabled(false);
+    menu->addAction(item);
+}
+
+QAction* addMenuItem(QMenu* menu, const QString& icon, const QString& text, const QKeySequence& key)
+{
+    QAction* item = menu->addAction(icons::themed(icon, Tone::Muted), text);
+    item->setShortcut(key);
+    item->setShortcutVisibleInContextMenu(true);
+    return item;
+}
+
+QAction* addDangerItem(QMenu* menu, const QString& icon, const QString& text, const QKeySequence& key)
+{
+    QAction* item = menu->addAction(icons::themed(icon, Tone::Danger), text);
+    item->setShortcut(key);
+    item->setShortcutVisibleInContextMenu(true);
+    item->setProperty("danger", true);
+    return item;
+}
+
+void setProMark(QAction* action, bool shown)
+{
+    action->setProperty("pro", shown);
+}
+
+// ---- specimens ----
+
+namespace {
+
+class TipSpecimen : public QWidget
+{
+public:
+    TipSpecimen(QString text, QString key, QWidget* parent)
+        : QWidget(parent)
+        , m_text(std::move(text))
+        , m_key(std::move(key))
+    {
+        setObjectName(u"tipSpecimen"_s);
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        setAccessibleName(m_text);
+    }
+
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        const QRect words = textBox();
+        const int key = m_key.isEmpty() ? 0 : gap::related() + QFontMetrics(font(Role::Small)).horizontalAdvance(m_key);
+        return {words.width() + key + (2 * scaled(10)), words.height() + (2 * scaled(5))};
+    }
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        const Tokens& t = tokens();
+        QPainter p(this);
+        const QRectF box(rect());
+        paint::fillRounded(&p, box, radius::control, t.elevated);
+        paint::strokeRounded(&p, box, radius::control, t.border, 1.0);
+        p.setFont(font(Role::Small));
+        p.setPen(t.text);
+        const QRect words = textBox().translated(scaled(10), scaled(5));
+        QTextOption wrap(Qt::AlignLeft | Qt::AlignTop);
+        wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        p.drawText(QRectF(words), m_text, wrap);
+        if (!m_key.isEmpty()) {
+            p.setPen(t.muted);
+            p.drawText(QRect(words.right() + 1 + gap::related(), words.top(), width(), words.height()),
+                       Qt::AlignLeft | Qt::AlignVCenter, m_key);
+        }
+    }
+
+private:
+    [[nodiscard]] QRect textBox() const
+    {
+        const QFontMetrics fm(font(Role::Small));
+        const int widest = scaled(320) - (2 * scaled(10));
+        if (fm.horizontalAdvance(m_text) <= widest) {
+            return {0, 0, fm.horizontalAdvance(m_text) + 1, fm.height()};
+        }
+        QTextOption wrap;
+        wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        QTextLayout layout(m_text, font(Role::Small));
+        layout.setTextOption(wrap);
+        layout.beginLayout();
+        int lines = 0;
+        for (QTextLine line = layout.createLine(); line.isValid(); line = layout.createLine()) {
+            line.setLineWidth(widest);
+            ++lines;
+        }
+        layout.endLayout();
+        return {0, 0, widest, lines * fm.lineSpacing()};
+    }
+
+    QString m_text;
+    QString m_key;
+};
+
+} // namespace
+
+QWidget* tipSpecimen(const QString& text, const QString& key, QWidget* parent)
+{
+    return new TipSpecimen(text, key, parent);
+}
+
+QWidget* withShadow(QWidget* part, qreal corner, QWidget* parent)
+{
+    return new ShadowHost(part, corner, parent);
+}
+
+} // namespace tk::ui
