@@ -25,6 +25,7 @@ endfunction()
 kstyle_add_test(tst_contrast tst_contrast.cpp)
 kstyle_add_test(tst_accent tst_accent.cpp)
 kstyle_add_test(tst_text_roles tst_text_roles.cpp)
+kstyle_add_test(tst_shared tst_shared.cpp)
 
 if(KSTYLE_BUILD_GALLERY)
     kstyle_add_test(tst_guards

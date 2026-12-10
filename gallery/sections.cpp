@@ -14,6 +14,8 @@
 #include <QLayout>
 #include <QLineEdit>
 #include <QMenu>
+#include <QUrl>
+#include <QMimeData>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -32,6 +34,8 @@ using namespace Qt::StringLiterals;
 using namespace tk::ui;
 
 namespace gallery {
+
+void openOverlay(QWidget* window, const QString& which);
 
 namespace {
 
@@ -1025,6 +1029,210 @@ QWidget* railAndToolbar()
     return staged(new BesideOrUnder(rails, tools, 232 + 60 + 24 + 24 + 520));
 }
 
+// ---- the sheets every app shares ----
+
+void say(QWidget* from, const QString& text)
+{
+    showToast(from->window(), text);
+}
+
+SettingsSheet* settingsSheet()
+{
+    auto* sheet = new SettingsSheet;
+    SettingsPage* general = sheet->addPage(u"settings"_s, u"General"_s);
+    SettingsSection* start = general->addSection(u"Start"_s);
+    const auto wire = [sheet](Switch* toggle) {
+        QObject::connect(toggle, &Switch::toggled, sheet, [sheet, toggle](bool on) {
+            say(sheet, u"\"%1\" is now %2"_s.arg(toggle->text(), on ? u"on"_s : u"off"_s));
+        });
+        return toggle;
+    };
+    wire(start->addSwitch(u"Start with the computer"_s));
+    Switch* tray = start->addSwitch(u"Keep running in the tray when the window is closed"_s, u"Reminders still arrive."_s);
+    tray->setChecked(true);
+    wire(tray);
+    SettingsSection* region = general->addSection(u"Language and region"_s);
+    region->addFields({Field::combo(u"Language"_s, {u"Same as the desktop (English)"_s, u"English"_s, u"Deutsch"_s}),
+                       Field::combo(u"Dates"_s, {u"12 Dec 2026"_s, u"12/12/2026"_s, u"2026-12-12"_s})});
+
+    SettingsPage* look = sheet->addPage(u"sun"_s, u"Appearance"_s);
+    SettingsSection* theme = look->addSection(u"Theme"_s);
+    auto* themes = new SegmentBox({u"Same as the desktop"_s, u"Light"_s, u"Dark"_s}, static_cast<int>(tk::ui::theme()),
+                                  nullptr, theme);
+    themes->setAccessibleName(u"Theme"_s);
+    QObject::connect(themes, &SegmentBox::currentChanged, sheet, [](int index) { setTheme(static_cast<Theme>(index)); });
+    theme->addRow(themes, u"Theme light dark desktop"_s);
+
+    SettingsPage* keys = sheet->addPage(u"keyboard"_s, u"Shortcuts"_s);
+    SettingsSection* common = keys->addSection(u"Everywhere"_s);
+    for (const auto& [name, key] : QList<std::pair<QString, QString>>{
+             {u"New invoice"_s, u"Ctrl+N"_s}, {u"Search"_s, u"Ctrl+K"_s}, {u"Settings"_s, u"Ctrl+,"_s}}) {
+        auto* row = new ListRow(name);
+        row->addAction(keyCaps(key, row));
+        common->addRow(row, name + u' ' + key);
+    }
+
+    SettingsPage* backup = sheet->addPage(u"save"_s, u"Backup"_s);
+    SettingsSection* copies = backup->addSection(u"Copies"_s);
+    Switch* nightly = copies->addSwitch(u"Back up every night"_s, u"The last 7 copies are kept."_s);
+    nightly->setChecked(true);
+    wire(nightly);
+    auto* where = new PathLine(u"/home/maria/Backups/Invoice Desk"_s);
+    QObject::connect(where, &PathLine::showInFolderRequested, sheet, [sheet] { say(sheet, u"The folder would open"_s); });
+    copies->addRow(where, u"Backup folder"_s);
+
+    SettingsPage* help = sheet->addPage(u"life-buoy"_s, u"Help and about"_s);
+    SettingsSection* more = help->addSection(u"Help"_s);
+    QPushButton* about = btn(u"About Invoice Desk"_s);
+    more->addRow(about, u"About version"_s);
+    return sheet;
+}
+
+WhatsNewSheet* whatsNewSheet()
+{
+    return new WhatsNewSheet({
+        {u"2.4"_s,
+         {{u"sparkles"_s, u"Quotations become invoices in one step"_s,
+           u"Open an accepted quotation and choose Make invoice."_s},
+          {u"search"_s, u"Search finds amounts"_s, u"Type 1350 to find every document for that total."_s},
+          {u"bug"_s, u"Fixed"_s, u"The due date no longer moves when the invoice date is edited."_s}}},
+        {u"2.3"_s,
+         {{u"printer"_s, u"Print several invoices at once"_s, u"Select them in the list and choose Print."_s},
+          {u"bug"_s, u"Fixed"_s, u"Long customer names no longer push the total off the page."_s}}},
+    });
+}
+
+ReportSheet* reportSheet()
+{
+    auto* sheet = new ReportSheet({{u"Invoice Desk 2.4.0 · snap · Qt 6.11"_s,
+                                    u"KDE Plasma 6.5 · Wayland · 1.25x · en_GB"_s},
+                                   u"nothing from your invoices"_s});
+    sheet->textArea()->setPlainText(
+        u"I pressed Send on INV-0024 and nothing happened. I expected the email window to open."_s);
+    QObject::connect(sheet, &ReportSheet::openPageRequested, sheet, [sheet] {
+        QWidget* window = sheet->window();
+        sheet->finish(true);
+        showToast(window, u"The report page would open in the browser"_s);
+    });
+    return sheet;
+}
+
+AboutSheet* aboutSheet()
+{
+    AboutInfo info;
+    info.appName = u"Invoice Desk"_s;
+    info.version = u"2.4.0"_s;
+    info.mark = u"receipt"_s;
+    info.versionDetails = u"Invoice Desk 2.4.0 · snap · KDE Plasma 6.5 · Wayland"_s;
+    info.links = {{u"external-link"_s, u"Product page"_s, QUrl(u"https://example.com/invoice-desk"_s)},
+                  {u"external-link"_s, u"Source code"_s, QUrl(u"https://example.com/invoice-desk/source"_s)},
+                  {u"heart"_s, u"Donate"_s, QUrl(u"https://example.com/donate"_s)}};
+    info.moreApps = {{u"layers"_s, u"PDF Sumo"_s, u"Every PDF job, offline"_s, QUrl(u"https://example.com/pdf-sumo"_s)},
+                     {u"book-open"_s, u"Omnidict"_s, u"Offline dictionary"_s, QUrl(u"https://example.com/omnidict"_s)}};
+    auto* sheet = new AboutSheet(info);
+    QObject::connect(sheet, &AboutSheet::linkActivated, sheet,
+                     [sheet](const QUrl& url) { say(sheet, u"%1 would open in the browser"_s.arg(url.toDisplayString())); });
+    const auto go = [sheet](const QString& which) {
+        return [sheet, which] {
+            QWidget* window = sheet->window();
+            if (sheet->isOpen()) {
+                openOverlay(window, which);
+            } else {
+                say(sheet, u"That sheet would open"_s);
+            }
+        };
+    };
+    QObject::connect(sheet, &AboutSheet::whatsNewRequested, sheet, go(u"whatsnew"_s));
+    QObject::connect(sheet, &AboutSheet::reportRequested, sheet, go(u"report"_s));
+    QObject::connect(sheet, &AboutSheet::shortcutsRequested, sheet, go(u"sheet"_s));
+    return sheet;
+}
+
+QWidget* sheetSpecimens(const QList<std::pair<QString, Sheet*>>& all, int least)
+{
+    auto* holder = new QWidget;
+    auto* flow = new SpecLayout(holder, [least] { return scaled(least) + (2 * shadowReach()); });
+    for (const auto& [caption, sheet] : all) {
+        auto* cell = new QWidget(holder);
+        auto* box = new QVBoxLayout(cell);
+        box->setContentsMargins(0, 0, 0, 0);
+        box->setSpacing(0);
+        box->addWidget(label(caption, Role::Small, Tone::Faint, cell));
+        box->addWidget(withShadow(sheet, radius::sheet), 0, Qt::AlignLeft);
+        box->addStretch(1);
+        flow->addSpec(cell, false);
+    }
+    return holder;
+}
+
+QWidget* sharedSheets()
+{
+    auto* holder = new QWidget;
+    auto* column = new QVBoxLayout(holder);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(gap::sections());
+    column->addWidget(sheetSpecimens(
+        {{u"Settings: pages at the side, changes apply at once, so the one button is Close"_s, settingsSheet()}}, 720));
+    column->addWidget(sheetSpecimens({{u"What's new: older versions in the list at the top"_s, whatsNewSheet()},
+                                      {u"Report a problem: shows exactly what is sent"_s, reportSheet()},
+                                      {u"About"_s, aboutSheet()}},
+                                     480));
+    return staged(holder);
+}
+
+// A small stand-in for a window, to show the drop panel over.
+QWidget* dropSpecimen(const QString& caption, bool held, const DropVerdict& verdict)
+{
+    auto* cell = new QWidget;
+    auto* box = new QVBoxLayout(cell);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(gap::related());
+    box->addWidget(label(caption, Role::Small, Tone::Faint, cell));
+    auto* window = new Card(cell);
+    auto* empty = new EmptyState(u"file-text"_s, u"No files yet"_s, u"Add PDFs, or drop them anywhere on the window."_s);
+    QPushButton* add = btn(u"Add files"_s, Kind::Primary, u"plus"_s);
+    empty->addAction(add);
+    window->body()->addWidget(empty);
+    auto* drop = new DropArea(window, [](const QMimeData* data) {
+        const QList<QUrl> urls = data->urls();
+        const auto pdfs = std::count_if(urls.begin(), urls.end(),
+                                        [](const QUrl& url) { return url.path().endsWith(u".pdf", Qt::CaseInsensitive); });
+        if (pdfs == 0) {
+            return DropVerdict{false, u"These files cannot be added"_s, u"PDF Sumo takes PDF files."_s};
+        }
+        const auto others = urls.size() - pdfs;
+        return DropVerdict{true, pdfs == 1 ? u"Drop to add 1 PDF"_s : u"Drop to add %1 PDFs"_s.arg(pdfs),
+                           others == 0   ? QString()
+                           : others == 1 ? u"1 other file is not a PDF and will be left out."_s
+                                         : u"%1 other files are not PDFs and will be left out."_s.arg(others)};
+    });
+    QObject::connect(drop, &DropArea::dropped, window, [window](const QMimeData* data) {
+        showToast(window->window(), u"%1 files would be added"_s.arg(data->urls().size()));
+    });
+    QObject::connect(drop, &DropArea::refused, window,
+                     [window] { showToast(window->window(), u"Nothing was added: none of these is a PDF"_s, {}, {}, State::Error); });
+    if (held) {
+        drop->showVerdict(verdict);
+    }
+    box->addWidget(window);
+    return cell;
+}
+
+QWidget* dropping()
+{
+    auto* holder = new QWidget;
+    auto* flow = new SpecLayout(holder, [] { return scaled(340); });
+    flow->addSpec(dropSpecimen(u"Nothing held over it: nothing shows. Try dropping files"_s, false, {}), false);
+    flow->addSpec(dropSpecimen(u"Files held over it: what letting go will do"_s, true,
+                               {true, u"Drop to add 2 PDFs"_s, u"1 other file is not a PDF and will be left out."_s}),
+                  false);
+    flow->addSpec(dropSpecimen(u"Files it cannot take: says so, and what it takes"_s, true,
+                               {false, u"These files cannot be added"_s, u"PDF Sumo takes PDF files."_s}),
+                  false);
+    return staged(holder);
+}
+
+
 QWidget* live()
 {
     const auto opener = [](const QString& text, const QString& which) {
@@ -1043,6 +1251,10 @@ QWidget* live()
         {u"A sheet that only shows something"_s, opener(u"Keyboard shortcuts"_s, u"sheet"_s)},
         {u"A toast with Undo"_s, opener(u"Delete an invoice"_s, u"toast"_s)},
         {u"A menu"_s, menuButton},
+        {u"Settings"_s, opener(u"Settings"_s, u"settings"_s)},
+        {u"What's new"_s, opener(u"What's new"_s, u"whatsnew"_s)},
+        {u"About"_s, opener(u"About Invoice Desk"_s, u"about"_s)},
+        {u"Report a problem"_s, opener(u"Report a problem..."_s, u"report"_s)},
     });
 }
 
@@ -1056,6 +1268,23 @@ void openOverlay(QWidget* window, const QString& which)
         deleteSheet()->open(window);
     } else if (which == u"sheet") {
         shortcutsSheet()->open(window);
+    } else if (which == u"settings") {
+        settingsSheet()->open(window);
+    } else if (which == u"whatsnew") {
+        whatsNewSheet()->open(window);
+    } else if (which == u"about") {
+        aboutSheet()->open(window);
+    } else if (which == u"report") {
+        reportSheet()->open(window);
+    } else if (which == u"drop" || which == u"droprefuse") {
+        auto* drop = window->findChild<DropArea*>(u"galleryDrop"_s, Qt::FindDirectChildrenOnly);
+        if (drop == nullptr) {
+            drop = new DropArea(window, {});
+            drop->setObjectName(u"galleryDrop"_s);
+        }
+        drop->showVerdict(which == u"drop" ? DropVerdict{true, u"Drop to add 2 PDFs"_s,
+                                                         u"1 other file is not a PDF and will be left out."_s}
+                                           : DropVerdict{false, u"These files cannot be added"_s, u"PDF Sumo takes PDF files."_s});
     } else if (which == u"toast") {
         showToast(window, u"INV-0024 deleted"_s, u"Undo"_s, [window] { showToast(window, u"INV-0024 restored"_s); });
     } else if (which == u"menu") {
@@ -1131,6 +1360,14 @@ QList<Section> buildSections(QWidget* /*parent*/)
          u"A sheet has its title, a Close button with a name at the top right, and its buttons at the bottom: a note "
          "at the left, Cancel, then the main button at the far right. Esc and a click outside close it too."_s,
          sheets()},
+        {u"shared"_s, u"The sheets every app shares"_s,
+         u"Settings, What's new, About and Report a problem look and read the same in every app. Each is filled "
+         "with the app's own content."_s,
+         sharedSheets()},
+        {u"drop"_s, u"Dropping files"_s,
+         u"The whole window is the target. While files are held over it the window says what letting go will do, "
+         "or that it cannot take them; letting go outside leaves nothing behind."_s,
+         dropping()},
         {u"rail"_s, u"Side rail and toolbar"_s,
          u"The rail holds the app's places; it folds to icons in a narrow window, with the names in tooltips. A "
          "toolbar holds the actions of the page; every icon button has a tooltip with its key."_s,

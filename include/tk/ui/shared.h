@@ -1,0 +1,282 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include "tk/ui/choices.h"
+#include "tk/ui/fields.h"
+#include "tk/ui/overlays.h"
+
+#include <QKeySequence>
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <QUrl>
+
+#include <functional>
+
+class QComboBox;
+class QLineEdit;
+class QMimeData;
+class QPlainTextEdit;
+class QScrollArea;
+class QStackedWidget;
+
+// The sheets every app has, already laid out and worded. An app gives each its content.
+namespace tk::ui {
+
+class EmptyState;
+class ListRow;
+
+/// A group of settings under its label.
+class SettingsSection : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(SettingsSection)
+
+public:
+    explicit SettingsSection(const QString& label, QWidget* parent = nullptr);
+    ~SettingsSection() override;
+
+    /// A setting that is on or off, with what it does as an optional second line.
+    Switch* addSwitch(const QString& text, const QString& note = {});
+    /// Up to two fields side by side.
+    void addFields(const QList<Field*>& fields);
+    /// Any other row. `words` is what the search finds it by.
+    void addRow(QWidget* row, const QString& words);
+    /// Shows the rows that hold `needle` and hides the others; returns how many show.
+    int filter(const QString& needle);
+
+private:
+    struct Row
+    {
+        QWidget* widget;
+        QString words;
+    };
+    QVBoxLayout* m_column;
+    QList<Row> m_rows;
+};
+
+/// One page of Settings: sections, top to bottom.
+class SettingsPage : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(SettingsPage)
+
+public:
+    explicit SettingsPage(QWidget* parent = nullptr);
+    ~SettingsPage() override;
+
+    SettingsSection* addSection(const QString& label);
+    [[nodiscard]] QList<SettingsSection*> sections() const { return m_sections; }
+
+private:
+    QVBoxLayout* m_column;
+    QList<SettingsSection*> m_sections;
+};
+
+/// Settings: the pages in a list at the left, the page at the right, a search over all of them.
+/// Changes apply as they are made, so the app connects each control itself and the sheet has one
+/// button, Close, with a line saying so.
+class SettingsSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(SettingsSheet)
+
+public:
+    explicit SettingsSheet(QWidget* parent = nullptr);
+    ~SettingsSheet() override;
+
+    SettingsPage* addPage(const QString& icon, const QString& name);
+    [[nodiscard]] int currentPage() const;
+    void setCurrentPage(int index);
+    [[nodiscard]] int pageCount() const { return static_cast<int>(m_pages.size()); }
+    [[nodiscard]] QLineEdit* searchField() const { return m_search; }
+
+Q_SIGNALS:
+    void currentPageChanged(int index);
+
+private:
+    struct Entry
+    {
+        ListRow* row;
+        SettingsPage* page;
+    };
+    void search(const QString& needle);
+
+    QLineEdit* m_search;
+    QVBoxLayout* m_list;
+    QStackedWidget* m_stack;
+    EmptyState* m_none;
+    QScrollArea* m_scroll;
+    QList<Entry> m_pages;
+    int m_current = -1;
+};
+
+/// One thing a version brought: an icon, a line in Semibold, and a line that explains it.
+struct NewsItem
+{
+    QString icon;
+    QString title;
+    QString text;
+};
+
+/// A version and what it brought. Fixes go last, as one item titled "Fixed".
+struct Release
+{
+    QString version; ///< "2.4"
+    QList<NewsItem> items;
+};
+
+/// What's new: the newest version's items, with a list in the title row to read older ones.
+class WhatsNewSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(WhatsNewSheet)
+
+public:
+    /// `releases`: newest first.
+    explicit WhatsNewSheet(const QList<Release>& releases, QWidget* parent = nullptr);
+    ~WhatsNewSheet() override;
+
+    [[nodiscard]] QComboBox* versionList() const { return m_versions; }
+    void setCurrentRelease(int index);
+
+private:
+    QList<Release> m_releases;
+    QComboBox* m_versions;
+    QVBoxLayout* m_items;
+};
+
+/// A button of the About sheet that goes somewhere: the product page, the source, Donate.
+struct AboutLink
+{
+    QString icon;
+    QString text;
+    QUrl url;
+};
+
+/// Another Ktechpit app, for the strip at the foot of About.
+struct OtherApp
+{
+    QString icon;
+    QString name;
+    QString line;
+    QUrl url;
+};
+
+struct AboutInfo
+{
+    QString appName;
+    QString version;
+    QString mark; ///< the app's icon, as in its rail
+    /// What the Copy button beside the version puts on the clipboard: version, packaging and
+    /// platform, for a problem report.
+    QString versionDetails;
+    QList<AboutLink> links;
+    QList<OtherApp> moreApps;
+    QKeySequence shortcutsKey = QKeySequence(Qt::CTRL | Qt::Key_Slash);
+};
+
+/// About: the app's tile, name and version, its links, the rows that open What's new, Report a
+/// problem and Keyboard shortcuts, and the other Ktechpit apps. The sheet only tells what was
+/// asked for; the app opens the sheet or the address.
+class AboutSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(AboutSheet)
+
+public:
+    explicit AboutSheet(const AboutInfo& info, QWidget* parent = nullptr);
+    ~AboutSheet() override;
+
+Q_SIGNALS:
+    void whatsNewRequested();
+    void reportRequested();
+    void shortcutsRequested();
+    void linkActivated(const QUrl& url);
+
+private:
+    AboutInfo m_info;
+};
+
+struct ReportInfo
+{
+    /// The lines sent with a report, shown exactly as sent.
+    QStringList details;
+    /// What is never sent, in the user's words for their data: "nothing from your invoices".
+    QString leftOut;
+};
+
+/// The lines most reports need: the app and its version with how it was installed, then the
+/// desktop, the display scale and the language.
+[[nodiscard]] QStringList reportDetails(const QString& appAndVersion);
+
+/// Report a problem: one field for what happened, then a box showing exactly what goes with the
+/// report. Nothing is sent by the sheet: the main button hands the report to the app, which
+/// opens its report page.
+class ReportSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(ReportSheet)
+
+public:
+    explicit ReportSheet(const ReportInfo& info, QWidget* parent = nullptr);
+    ~ReportSheet() override;
+
+    [[nodiscard]] QPlainTextEdit* textArea() const { return m_text; }
+    /// What the user wrote, then the details.
+    [[nodiscard]] QString report() const;
+
+Q_SIGNALS:
+    void openPageRequested(const QString& report);
+
+private:
+    ReportInfo m_info;
+    QPlainTextEdit* m_text;
+};
+
+/// What a window says about files held over it.
+struct DropVerdict
+{
+    bool takes = true;
+    QString title; ///< "Drop to add 2 PDFs", or why not: "These files cannot be added"
+    QString note;  ///< what will be left out, or what the app does take
+};
+
+/// The whole window as a drop target. While files are held over the window a panel covers it
+/// and says what letting go will do, or that these files cannot be taken; letting go outside or
+/// pressing Esc leaves nothing behind. Nothing shows while nothing is held over it.
+class DropArea : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(DropArea)
+
+public:
+    /// `judge` looks at what is held over the window and says what dropping it would do.
+    DropArea(QWidget* window, std::function<DropVerdict(const QMimeData*)> judge);
+    ~DropArea() override;
+
+    /// Shows the panel with `verdict` without a drag, for a gallery; `clear` hides it again.
+    void showVerdict(const DropVerdict& verdict);
+    void clear();
+    [[nodiscard]] bool isShown() const { return m_shown; }
+    [[nodiscard]] DropVerdict verdict() const { return m_verdict; }
+
+Q_SIGNALS:
+    /// Files the window takes were let go over it.
+    void dropped(const QMimeData* data);
+    /// Files it cannot take were let go over it: say what was left out, in a toast.
+    void refused(const QMimeData* data);
+
+protected:
+    void paintEvent(QPaintEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    void place();
+
+    std::function<DropVerdict(const QMimeData*)> m_judge;
+    DropVerdict m_verdict;
+    bool m_shown = false;
+};
+
+} // namespace tk::ui

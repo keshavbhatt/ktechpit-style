@@ -242,6 +242,12 @@ void ListRow::setClickable(bool clickable)
     setFocusPolicy(clickable ? Qt::StrongFocus : Qt::NoFocus);
 }
 
+void ListRow::setFilled(bool filled)
+{
+    m_filled = filled;
+    update();
+}
+
 void ListRow::restyle()
 {
     const bool strong = m_selected || m_note != nullptr;
@@ -260,6 +266,9 @@ void ListRow::paintEvent(QPaintEvent* /*event*/)
     const Tokens& t = tokens();
     const QString frozen = paint::forced(this);
     QPainter p(this);
+    if (m_filled) {
+        paint::fillRounded(&p, QRectF(rect()), radius::control, t.fill);
+    }
     QColor back(Qt::transparent);
     if (m_selected) {
         back = t.accentSoft;

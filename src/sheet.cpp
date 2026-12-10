@@ -259,9 +259,15 @@ int Sheet::heightFor(int width) const
     return title + content + foot + 2;
 }
 
+void Sheet::setWidthPx(int px)
+{
+    m_widthPx = px;
+    place();
+}
+
 QSize Sheet::sizeHint() const
 {
-    int width = widthOf(m_width);
+    int width = m_widthPx > 0 ? scaled(m_widthPx) : widthOf(m_width);
     if (const QWidget* scrim = m_scrim.data(); scrim != nullptr) {
         width = std::min(width, scrim->width() - (2 * pad::page()));
     }

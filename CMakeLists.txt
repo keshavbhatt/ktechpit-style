@@ -59,6 +59,7 @@ set(KSTYLE_HEADERS
     include/tk/ui/lists.h
     include/tk/ui/overlays.h
     include/tk/ui/progress.h
+    include/tk/ui/shared.h
     include/tk/ui/style.h
     include/tk/ui/surfaces.h
     include/tk/ui/text.h
@@ -83,6 +84,7 @@ qt_add_library(ktechpit_style STATIC
     src/proxy_style.cpp
     src/rail.cpp
     src/rescale.cpp
+    src/shared.cpp
     src/sheet.cpp
     src/style.cpp
     src/surfaces.cpp

@@ -53,6 +53,8 @@ public:
     void setGrip(bool grip);
     [[nodiscard]] QWidget* gripHandle() const;
 
+    /// Gives the row a quiet fill of its own, for a row that stands alone as a tile.
+    void setFilled(bool filled);
     void setSelected(bool selected);
     [[nodiscard]] bool isSelected() const { return m_selected; }
     /// The second line says what is happening and a ring turns at the right; empty ends it.
@@ -96,6 +98,7 @@ private:
     State m_noteState = State::Note;
     bool m_noteWraps = false;
     bool m_selected = false;
+    bool m_filled = false;
     bool m_hover = false;
     bool m_pressed = false;
     bool m_clickable = false;

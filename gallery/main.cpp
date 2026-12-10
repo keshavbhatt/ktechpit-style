@@ -17,7 +17,7 @@ using namespace tk::ui;
 //   KSTYLE_DEBUG_WINDOW_SIZE=<w>x<h>     KSTYLE_DEBUG_GRAB=<png>, then quit
 //   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
 //   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
-//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|toast|menu|list|tip   an overlay or popup, opened before the grab
+//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|settings|whatsnew|about|report|drop|droprefuse|toast|menu|list|tip  an overlay or popup, opened before the grab
 //   KSTYLE_DEBUG_LIVE_FONT_PT=<points>   change the text size once the window is up
 //   KSTYLE_DEBUG_FAULTS=1                print what the guards find, exit 1 if anything
 int main(int argc, char* argv[])

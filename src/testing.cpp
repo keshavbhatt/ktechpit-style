@@ -98,7 +98,8 @@ bool floats(const QWidget* widget)
     static const QStringList names = {u"focusRing"_s, u"sheetScrim"_s, u"toastHost"_s, u"qt_scrollarea_viewport"_s,
                                       u"qt_scrollarea_hcontainer"_s, u"qt_scrollarea_vcontainer"_s};
     return names.contains(widget->objectName()) || qobject_cast<const QScrollBar*>(widget) != nullptr ||
-           qobject_cast<const QMenu*>(widget) != nullptr || widget->isWindow();
+           qobject_cast<const QMenu*>(widget) != nullptr || qobject_cast<const DropArea*>(widget) != nullptr ||
+           widget->isWindow();
 }
 
 bool ownsItsChildren(const QWidget* parent)
@@ -274,7 +275,9 @@ QStringList touchingNeighbours(const QWidget* root)
         for (qsizetype i = 0; i + 1 < rows.size(); ++i) {
             const QRect upper = rows.at(i)->geometry();
             const QRect lower = rows.at(i + 1)->geometry();
-            if (shown(rows.at(i), root) && shown(rows.at(i + 1), root) && lower.top() - upper.bottom() - 1 < 1) {
+            const bool stacked = upper.left() <= lower.right() && lower.left() <= upper.right();
+            if (stacked && shown(rows.at(i), root) && shown(rows.at(i + 1), root) &&
+                lower.top() - upper.bottom() - 1 < 1) {
                 faults << nameOf(rows.at(i)) + u" touches "_s + nameOf(rows.at(i + 1));
             }
         }

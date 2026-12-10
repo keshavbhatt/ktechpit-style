@@ -53,6 +53,9 @@ public:
     explicit Sheet(const QString& title, QWidget* parent = nullptr, SheetWidth width = SheetWidth::Small);
     ~Sheet() override;
 
+    /// A width of the sheet's own, in px at the base text size, for content that needs it.
+    void setWidthPx(int px);
+
     /// Where the sheet's parts go, a group's gap apart. It scrolls when the window is too short;
     /// the title row and the foot do not.
     [[nodiscard]] QVBoxLayout* body() const { return m_body; }
@@ -104,6 +107,7 @@ private:
     [[nodiscard]] int heightFor(int width) const;
 
     SheetWidth m_width;
+    int m_widthPx = 0;
     QVBoxLayout* m_column;
     QHBoxLayout* m_titleRow;
     QToolButton* m_close;
