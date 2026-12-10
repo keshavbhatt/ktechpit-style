@@ -89,6 +89,12 @@ int main(int argc, char* argv[])
             }
             gallery::openOverlay(&window, qEnvironmentVariable("KSTYLE_DEBUG_OPEN"));
         });
+        // Once more when everything has settled: a late change of size needs the room too.
+        QTimer::singleShot(1200, &window, [&window] {
+            if (qEnvironmentVariableIsSet("KSTYLE_DEBUG_GRAB_FULL")) {
+                window.growToContent();
+            }
+        });
         // A popup is a window of its own: grabbed to "<png>.popup.png".
         QTimer::singleShot(700, &window, [grabPath] {
             QWidget* popup = QApplication::activePopupWidget();
@@ -102,7 +108,7 @@ int main(int argc, char* argv[])
                 popup->grab().save(grabPath + u".popup.png"_s);
             }
         });
-        QTimer::singleShot(900, &window, [&window, grabPath, faults] {
+        QTimer::singleShot(1700, &window, [&window, grabPath, faults] {
             int code = 0;
             if (faults) {
                 const QStringList found = testing::allFaults(&window);

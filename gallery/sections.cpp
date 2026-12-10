@@ -1167,6 +1167,10 @@ QWidget* sharedSheets()
     column->setSpacing(gap::sections());
     column->addWidget(sheetSpecimens(
         {{u"Settings: pages at the side, changes apply at once, so the one button is Close"_s, settingsSheet()}}, 720));
+    SettingsSheet* appearance = settingsSheet();
+    appearance->setCurrentPage(1);
+    column->addWidget(sheetSpecimens(
+        {{u"Settings, Appearance: the size of text and controls applies at once. Try it"_s, appearance}}, 720));
     column->addWidget(sheetSpecimens({{u"What's new: older versions in the list at the top"_s, whatsNewSheet()},
                                       {u"Report a problem: shows exactly what is sent"_s, reportSheet()},
                                       {u"About"_s, aboutSheet()}},
