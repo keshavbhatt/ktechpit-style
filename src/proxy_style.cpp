@@ -6,9 +6,12 @@
 #include "tk/ui/style.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QCheckBox>
 #include <QMenu>
 #include <QEvent>
+#include <QLabel>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QProxyStyle>
 #include <QPushButton>
@@ -145,34 +148,77 @@ void drawMenuItem(const QStyleOptionMenuItem& item, QPainter* painter, const QWi
     painter->restore();
 }
 
-void placeSubmenu(QMenu* menu)
+QRect menuBox(const QMenu* menu)
 {
-    const QMenu* parent = nullptr;
+    return menu->rect().marginsRemoved(popupMargins(menu, paint::Lift::Floating));
+}
+
+const QMenu* openParentOf(const QMenu* menu)
+{
     const auto owners = menu->menuAction()->associatedObjects();
     for (QObject* owner : owners) {
         if (const auto* m = qobject_cast<const QMenu*>(owner); m != nullptr && m != menu && m->isVisible()) {
-            parent = m;
+            return m;
         }
     }
-    if (parent == nullptr || !menu->isWindow()) {
+    return nullptr;
+}
+
+// Qt places a menu's window; what the user sees is the box inside its shadow, so that goes where
+// the window was put. A submenu stands beside its parent's box, level with the item it came from.
+void placeMenu(QMenu* menu)
+{
+    if (!menu->isWindow()) {
         return;
     }
-    const QRect outer = parent->geometry();
-    QRect placed = menu->geometry();
-    if (placed.left() > outer.right() || placed.right() < outer.left()) {
+    const QMargins shadow = popupMargins(menu, paint::Lift::Floating);
+    const QMenu* parent = openParentOf(menu);
+    if (parent == nullptr) {
+        if (!shadow.isNull()) {
+            menu->move(menu->pos() - QPoint(shadow.left(), shadow.top()));
+        }
         return;
     }
-    if (placed.center().x() < outer.center().x()) {
-        placed.moveRight(outer.left() - kSubmenuGap - 1);
+    const QRect outer = menuBox(parent).translated(parent->pos());
+    QRect box = menuBox(menu).translated(menu->pos());
+    if (box.center().x() < outer.center().x()) {
+        box.moveRight(outer.left() - kSubmenuGap - 1);
     } else {
-        placed.moveLeft(outer.right() + kSubmenuGap + 1);
+        box.moveLeft(outer.right() + kSubmenuGap + 1);
     }
-    menu->move(placed.topLeft());
+    const QList<QAction*> items = menu->actions();
+    if (parent->activeAction() != nullptr && !items.isEmpty() && !shadow.isNull()) {
+        const int itemTop = parent->mapToGlobal(parent->actionGeometry(parent->activeAction()).topLeft()).y();
+        box.moveTop(itemTop - (menu->actionGeometry(items.first()).top() - shadow.top()));
+    }
+    menu->move(box.topLeft() - QPoint(shadow.left(), shadow.top()));
+}
+
+void closeMenus()
+{
+    while (auto* open = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+        open->close();
+    }
 }
 
 bool isOurToolButton(const QWidget* widget)
 {
     return widget != nullptr && widget->property("kind").isValid();
+}
+
+// The box of a menu or tooltip: on its shadow with rounded corners where the desktop can show
+// that, a plain rectangle with a hairline where it cannot.
+void floatingBox(QPainter* painter, const QRect& whole, const QWidget* popup, qreal corner, paint::Lift lift)
+{
+    const Tokens& t = tokens();
+    const bool floats = popup == nullptr || !popup->isWindow() || isLifted(popup);
+    const QRectF box(whole.marginsRemoved(popupMargins(popup, lift)));
+    if (isLifted(popup)) {
+        paint::shadow(painter, box, corner, lift);
+    }
+    const qreal r = floats ? corner : 0.0;
+    paint::fillRounded(painter, box, r, t.elevated);
+    paint::strokeRounded(painter, box, r, t.border, 1.0);
 }
 
 class KStyle : public QProxyStyle
@@ -205,11 +251,20 @@ public:
 
     void polish(QWidget* widget) override
     {
-        if (qobject_cast<QMenu*>(widget) != nullptr) {
-            widget->setAttribute(Qt::WA_TranslucentBackground);
-            widget->installEventFilter(this);
+        if (auto* menu = qobject_cast<QMenu*>(widget)) {
+            liftPopup(menu);
+            menu->setContentsMargins(popupMargins(menu, paint::Lift::Floating));
+            menu->removeEventFilter(this);
+            menu->installEventFilter(this);
         } else if (widget->inherits("QTipLabel")) {
-            widget->setAttribute(Qt::WA_TranslucentBackground);
+            // The pointer may be over a tip's shadow: it must not take the mouse from what is under it.
+            widget->setAttribute(Qt::WA_TransparentForMouseEvents);
+            liftPopup(widget);
+            const QMargins shadow = popupMargins(widget, paint::Lift::Tip);
+            const int side = scaled(10) - scaled(5);
+            widget->setContentsMargins(shadow + QMargins(side, 0, side, 0));
+            widget->removeEventFilter(this);
+            widget->installEventFilter(this);
         }
         QProxyStyle::polish(widget);
     }
@@ -217,10 +272,17 @@ public:
 
     bool eventFilter(QObject* watched, QEvent* event) override
     {
-        if (event->type() == QEvent::Show) {
-            if (auto* menu = qobject_cast<QMenu*>(watched)) {
-                placeSubmenu(menu);
+        if (auto* menu = qobject_cast<QMenu*>(watched)) {
+            if (event->type() == QEvent::Show) {
+                placeMenu(menu);
+            } else if (event->type() == QEvent::MouseButtonPress && isLifted(menu) &&
+                       !menuBox(menu).contains(static_cast<QMouseEvent*>(event)->position().toPoint())) {
+                // A press on the shadow is a press outside the menu.
+                closeMenus();
+                return true;
             }
+        } else if (event->type() == QEvent::Show || event->type() == QEvent::Move) {
+            settleTip(static_cast<QWidget*>(watched));
         }
         return QProxyStyle::eventFilter(watched, event);
     }
@@ -228,24 +290,19 @@ public:
     void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
                        const QWidget* widget) const override
     {
-        const Tokens& t = tokens();
         switch (element) {
         case PE_FrameFocusRect:
             return;
         case PE_PanelMenu:
-            paint::fillRounded(painter, QRectF(widget != nullptr ? widget->rect() : option->rect), radius::card(),
-                               t.elevated);
+            floatingBox(painter, widget != nullptr ? widget->rect() : option->rect, widget, radius::card(),
+                        paint::Lift::Floating);
             return;
         case PE_FrameMenu:
-            paint::strokeRounded(painter, QRectF(widget != nullptr ? widget->rect() : option->rect), radius::card(),
-                                 t.border, 1.0);
+            // Qt clips the frame to the window's edge, which is the shadow's: the panel draws it.
             return;
-        case PE_PanelTipLabel: {
-            const QRectF box(option->rect);
-            paint::fillRounded(painter, box, radius::control, t.elevated);
-            paint::strokeRounded(painter, box, radius::control, t.border, 1.0);
+        case PE_PanelTipLabel:
+            floatingBox(painter, option->rect, widget, radius::control, paint::Lift::Tip);
             return;
-        }
         case PE_IndicatorCheckBox:
         case PE_IndicatorRadioButton: {
             const QString frozen = paint::forced(widget);
@@ -349,7 +406,7 @@ public:
         case PM_LayoutBottomMargin:
             return gap::groups();
         case PM_ToolTipLabelFrameWidth:
-            return scaled(6);
+            return scaled(5) - 1;
         case PM_ScrollView_ScrollBarSpacing:
             return 0;
         default:

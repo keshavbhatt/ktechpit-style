@@ -35,7 +35,6 @@ constexpr int kToastMs = 4000;
 constexpr int kToastWithActionMs = 8000;
 constexpr int kToastSlideMs = 160;
 constexpr int kToastRise = 8;
-constexpr int kShadowDrop = 6;
 
 class ShadowHost : public QWidget
 {
@@ -47,9 +46,7 @@ public:
     {
         setObjectName(u"shadowHost"_s);
         auto* box = new QVBoxLayout(this);
-        const int reach = shadowReach();
-        const int drop = kShadowDrop;
-        box->setContentsMargins(reach, reach - drop, reach, reach + drop);
+        box->setContentsMargins(shadowMargins());
         part->setParent(this);
         box->addWidget(part);
     }
@@ -124,12 +121,13 @@ private:
     void place(int lower)
     {
         const QWidget* window = parentWidget();
-        const int reach = shadowReach();
-        const int widest = window->width() - (2 * pad::page()) + (2 * reach);
-        const int width = std::min(m_toast->sizeHint().width() + (2 * reach), widest);
+        const QMargins shadow = shadowMargins();
+        const int sides = shadow.left() + shadow.right();
+        const int widest = window->width() - (2 * pad::page()) + sides;
+        const int width = std::min(m_toast->sizeHint().width() + sides, widest);
         const int height = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width) : sizeHint().height();
-        setGeometry((window->width() - width) / 2, window->height() - pad::page() - height + reach + kShadowDrop + lower, width,
-                    height);
+        setGeometry((window->width() - width) / 2, window->height() - pad::page() - height + shadow.bottom() + lower,
+                    width, height);
     }
 
     Toast* m_toast;

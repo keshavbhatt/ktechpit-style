@@ -4,6 +4,7 @@
 #include "tk/ui/style.h"
 
 #include <QFont>
+#include <QMargins>
 #include <QRectF>
 #include <QSize>
 #include <QString>
@@ -38,5 +39,16 @@ void button(QPainter* painter, const QStyleOption* option, const QWidget* button
 void fillRounded(QPainter* painter, const QRectF& box, qreal corner, const QColor& colour);
 /// An inside edge `width` px wide.
 void strokeRounded(QPainter* painter, const QRectF& box, qreal corner, const QColor& colour, qreal width);
+
+/// How high a floating part stands: a menu, list popup, toast or sheet, or a tooltip.
+enum class Lift
+{
+    Floating,
+    Tip,
+};
+/// The room a part's shadow needs around it.
+[[nodiscard]] QMargins shadowMargins(Lift lift);
+/// The drop shadow of a floating part around `box`. Paint the part over it.
+void shadow(QPainter* painter, const QRectF& box, qreal corner, Lift lift);
 
 } // namespace tk::ui::paint

@@ -21,6 +21,7 @@
 #include <QStyle>
 #include <QTableView>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -1035,6 +1036,8 @@ void openOverlay(QWidget* window, const QString& which)
         menu->setAttribute(Qt::WA_DeleteOnClose);
         fillInvoiceMenu(menu, false);
         menu->popup(window->mapToGlobal(QPoint(pad::page(), pad::page())));
+    } else if (which == u"tip") {
+        QToolTip::showText(window->mapToGlobal(QPoint(pad::page(), pad::page())), tipWithKey(u"Print"_s, QKeySequence(Qt::CTRL | Qt::Key_P)), window);
     } else if (which == u"list") {
         if (auto* list = window->findChild<QComboBox*>()) {
             list->showPopup();

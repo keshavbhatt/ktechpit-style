@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 project(ktechpit_style
-    VERSION 0.1.0
+    VERSION 0.2.0
     DESCRIPTION "The shared look and behaviour of Ktechpit's Qt desktop apps"
     LANGUAGES CXX
 )
@@ -78,6 +78,7 @@ qt_add_library(ktechpit_style STATIC
     src/overlays.cpp
     src/paint.cpp
     src/paint.h
+    src/popups.cpp
     src/progress.cpp
     src/proxy_style.cpp
     src/rail.cpp
@@ -94,6 +95,17 @@ target_include_directories(ktechpit_style PUBLIC include PRIVATE src)
 target_compile_definitions(ktechpit_style PRIVATE ${KSTYLE_DEFINITIONS})
 target_link_libraries(ktechpit_style PUBLIC Qt6::Widgets PRIVATE Qt6::Svg)
 kstyle_set_warnings(ktechpit_style)
+
+# On X11 a window can only have see-through parts while a compositor runs; asking needs libxcb.
+if(UNIX AND NOT APPLE)
+    find_path(KSTYLE_XCB_INCLUDE_DIR xcb/xcb.h)
+    find_library(KSTYLE_XCB_LIBRARY xcb)
+    if(KSTYLE_XCB_INCLUDE_DIR AND KSTYLE_XCB_LIBRARY)
+        target_compile_definitions(ktechpit_style PRIVATE KSTYLE_HAVE_XCB)
+        target_include_directories(ktechpit_style SYSTEM PRIVATE ${KSTYLE_XCB_INCLUDE_DIR})
+        target_link_libraries(ktechpit_style PRIVATE ${KSTYLE_XCB_LIBRARY})
+    endif()
+endif()
 
 file(GLOB KSTYLE_ICONS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/*.svg)
 qt_add_resources(ktechpit_style tk_icons

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "tk/ui/fields.h"
 
+#include "internal.h"
 #include "paint.h"
 #include "tk/ui/buttons.h"
 #include "tk/ui/icons.h"
@@ -13,6 +14,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
 #include <QPointer>
@@ -434,21 +436,58 @@ private:
     QComboBox* m_combo;
 };
 
-class PopupWidth : public QObject
+// The list's popup: at least as wide as its field and its longest choice, and floating on a
+// shadow where the desktop can show one. Qt sizes and places the window for the list alone, so
+// the shadow's room is added around that once it is known, and taken away again on hide.
+class ListPopup : public QObject
 {
 public:
-    explicit PopupWidth(QComboBox* combo)
+    ListPopup(QComboBox* combo, QWidget* popup)
         : QObject(combo)
         , m_combo(combo)
-    {}
+    {
+        if (internal::liftPopup(popup)) {
+            popup->setWindowFlag(Qt::FramelessWindowHint);
+        } else {
+            combo->view()->setProperty("square", true);
+        }
+        popup->installEventFilter(this);
+    }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override
     {
-        if (event->type() == QEvent::Show) {
-            auto* popup = static_cast<QWidget*>(watched);
+        auto* popup = static_cast<QWidget*>(watched);
+        const QMargins shadow = internal::popupMargins(popup, paint::Lift::Floating);
+        switch (event->type()) {
+        case QEvent::Show: {
             const int rows = m_combo->view()->sizeHintForColumn(0) + (2 * scaled(4)) + 2;
             popup->setMinimumWidth(std::max(m_combo->width(), rows));
+            const QRect list = popup->geometry();
+            popup->setMinimumWidth(list.width() + shadow.left() + shadow.right());
+            popup->setContentsMargins(shadow);
+            popup->setGeometry(list.marginsAdded(shadow));
+            break;
+        }
+        case QEvent::Hide:
+            popup->setContentsMargins(QMargins());
+            popup->setMinimumWidth(0);
+            break;
+        case QEvent::Paint:
+            if (!shadow.isNull()) {
+                QPainter p(popup);
+                paint::shadow(&p, QRectF(popup->rect().marginsRemoved(shadow)), radius::card(), paint::Lift::Floating);
+            }
+            break;
+        case QEvent::MouseButtonPress:
+            if (!shadow.isNull() &&
+                !popup->rect().marginsRemoved(shadow).contains(static_cast<QMouseEvent*>(event)->position().toPoint())) {
+                m_combo->hidePopup();
+                return true;
+            }
+            break;
+        default:
+            break;
         }
         return false;
     }
@@ -498,10 +537,7 @@ void styleComboPopup(QComboBox* combo)
     combo->view()->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     QWidget* popup = combo->view()->window();
     if (popup != nullptr && popup != combo->window()) {
-        popup->setWindowFlag(Qt::FramelessWindowHint);
-        popup->setWindowFlag(Qt::NoDropShadowWindowHint);
-        popup->setAttribute(Qt::WA_TranslucentBackground);
-        popup->installEventFilter(new PopupWidth(combo));
+        new ListPopup(combo, popup);
     }
 }
 

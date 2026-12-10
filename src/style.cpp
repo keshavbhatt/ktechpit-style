@@ -2,6 +2,7 @@
 #include "tk/ui/style.h"
 
 #include "internal.h"
+#include "paint.h"
 #include "tk/ui/icons.h"
 
 #include <QApplication>
@@ -33,7 +34,7 @@ constexpr qreal kSmallFloorPt = 9.0;
 
 struct State
 {
-    Config config{{QColor(0x1C, 0x71, 0xD8), QColor(0x62, 0xA0, 0xEA), {}}, Mood::Refined, {}};
+    Config config{{QColor(0x1C, 0x71, 0xD8), QColor(0x62, 0xA0, 0xEA), {}}, Mood::Refined, {}, {}};
     Tokens tokens = tokensFor(config.brand, config.mood, false);
     Theme theme = Theme::System;
     bool dark = false;
@@ -482,23 +483,12 @@ int shadowReach()
 
 void paintShadow(QPainter* painter, const QRectF& box, qreal corner)
 {
-    const bool dark = state().dark;
-    const QColor base = dark ? QColor(0, 0, 0) : QColor(16, 24, 40);
-    const double peak = dark ? 0.16 : 0.055;
-    const int reach = shadowReach();
-    painter->save();
-    painter->setRenderHint(QPainter::Antialiasing);
-    painter->setBrush(Qt::NoBrush);
-    for (int i = 0; i < reach; ++i) {
-        const double fall = 1.0 - (static_cast<double>(i) / reach);
-        QColor c = base;
-        c.setAlphaF(static_cast<float>(peak * fall * fall));
-        painter->setPen(QPen(c, 1.0));
-        const double drop = 6.0 * (1.0 - fall);
-        painter->drawRoundedRect(box.adjusted(-i - 0.5, -i - 0.5 + drop, i + 0.5, i + 0.5 + drop), corner + i,
-                                 corner + i);
-    }
-    painter->restore();
+    paint::shadow(painter, box, corner, paint::Lift::Floating);
+}
+
+QMargins shadowMargins()
+{
+    return paint::shadowMargins(paint::Lift::Floating);
 }
 
 void paintWash(QPainter* painter, const QWidget* page)
@@ -584,6 +574,7 @@ QComboBox QAbstractItemView {
     background: {{elevated}}; color: {{text}}; border: 1px solid {{border}}; border-radius: [[cardRadius]]px;
     padding: <<4>>px; outline: 0;
 }
+QComboBox QAbstractItemView[square="true"] { border-radius: 0; }
 QTableView { background: transparent; border: 0; outline: 0; }
 )"_s;
 

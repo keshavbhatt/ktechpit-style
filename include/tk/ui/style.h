@@ -4,8 +4,11 @@
 #include "tk/ui/tokens.h"
 
 #include <QFont>
+#include <QMargins>
 #include <QObject>
 #include <QString>
+
+#include <optional>
 
 class QApplication;
 class QPainter;
@@ -54,6 +57,10 @@ struct Config
     Brand brand;
     Mood mood = Mood::Refined;
     QString appName;
+    /// Whether menus, tooltips and list popups float on a drop shadow, which needs windows with
+    /// see-through parts. Unset: decided from the desktop; where it cannot show such windows
+    /// they keep a plain hairline edge.
+    std::optional<bool> popupShadows;
 };
 
 /// Sets the look up: Fusion under a thin style of our own, the palette, the style sheet, the
@@ -169,7 +176,9 @@ void setAnimationsOff(bool off);
 
 /// The soft shadow of a floating part (a sheet, a toast) around `box`.
 void paintShadow(QPainter* painter, const QRectF& box, qreal corner);
-/// How far that shadow reaches past the box.
+/// The room that shadow needs around the box: more below than above, since it falls downwards.
+[[nodiscard]] QMargins shadowMargins();
+/// How far the shadow reaches at the sides.
 [[nodiscard]] int shadowReach();
 /// The wash behind a page title in the Stage mood; nothing in Refined.
 void paintWash(QPainter* painter, const QWidget* page);
