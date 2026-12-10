@@ -229,6 +229,23 @@ Toast* showToast(QWidget* window, const QString& text, const QString& action, st
 
 // ---- menus ----
 
+void popUnder(QMenu* menu, QWidget* button)
+{
+    menu->ensurePolished();
+    // The menu's own box, without the room its shadow takes around it.
+    const QMargins shadow = menu->contentsMargins();
+    const int width = menu->sizeHint().width() - shadow.left() - shadow.right();
+    const bool rtl = button->layoutDirection() == Qt::RightToLeft;
+    menu->popup(button->mapToGlobal(QPoint(rtl ? 0 : button->width() - width, button->height() + 2)));
+    // The menu knows its width only once shown: line its box up with the button's edge.
+    const QRect box = menu->geometry().marginsRemoved(menu->contentsMargins());
+    const int edge = button->mapToGlobal(QPoint(rtl ? 0 : button->width() - 1, 0)).x();
+    const int shift = rtl ? edge - box.left() : edge - box.right();
+    if (shift != 0) {
+        menu->move(menu->pos() + QPoint(shift, 0));
+    }
+}
+
 void addMenuHeading(QMenu* menu, const QString& text)
 {
     auto* heading = label(text, Role::Label, Tone::Muted, menu);

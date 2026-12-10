@@ -11,6 +11,8 @@
   group of changes as a plain list.
 - About can carry a line under the app's name, who made it, and a Legal notices link.
 - A search field in a sheet's title row has the focus when the sheet opens.
+- A menu can open under its button with their right edges in line, for a menu button at the
+  end of a bar.
 - Icon tiles, and the app's mark with its name for an app whose toolbar carries it in place
   of a rail.
 

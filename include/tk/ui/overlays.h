@@ -176,6 +176,10 @@ private:
 Toast* showToast(QWidget* window, const QString& text, const QString& action = {}, std::function<void()> onAction = {},
                  State state = State::Success);
 
+/// Opens `menu` under `button`, their right edges in line (left edges in a right-to-left
+/// layout): for a menu button at the end of a bar.
+void popUnder(QMenu* menu, QWidget* button);
+
 /// A heading inside a menu, small and muted.
 void addMenuHeading(QMenu* menu, const QString& text);
 /// A menu item with its icon (every item has one) and its key shown at the right.

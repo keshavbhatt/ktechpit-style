@@ -2,6 +2,7 @@
 #include "tk/ui/buttons.h"
 
 #include "internal.h"
+#include "tk/ui/overlays.h"
 #include "tk/ui/text.h"
 
 #include <QCoreApplication>
@@ -139,22 +140,7 @@ SplitButton splitButton(const QString& text, const QString& icon, const QString&
     more->setProperty("join", u"start"_s);
     more->setFixedWidth(scaled(size == Size::Small ? 22 : 28));
     auto* menu = new QMenu(more);
-    QObject::connect(more, &QToolButton::clicked, more, [more, menu] {
-        menu->ensurePolished();
-        // The menu's own box, without the room its shadow takes around it.
-        const QMargins shadow = menu->contentsMargins();
-        const int width = menu->sizeHint().width() - shadow.left() - shadow.right();
-        const bool rtl = more->layoutDirection() == Qt::RightToLeft;
-        const QPoint below = more->mapToGlobal(QPoint(rtl ? 0 : more->width() - width, more->height() + 2));
-        menu->popup(below);
-        // The menu knows its width only once shown: line its box up with the arrow's edge.
-        const QRect box = menu->geometry().marginsRemoved(menu->contentsMargins());
-        const int edge = more->mapToGlobal(QPoint(rtl ? 0 : more->width() - 1, 0)).x();
-        const int shift = rtl ? edge - box.left() : edge - box.right();
-        if (shift != 0) {
-            menu->move(menu->pos() + QPoint(shift, 0));
-        }
-    });
+    QObject::connect(more, &QToolButton::clicked, more, [more, menu] { popUnder(menu, more); });
     row->addWidget(main);
     row->addWidget(more);
     holder->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
