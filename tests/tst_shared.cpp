@@ -53,7 +53,8 @@ private:
         SettingsPage* general = sheet->addPage(u"settings"_s, u"General"_s);
         SettingsSection* start = general->addSection(u"Start"_s);
         start->addSwitch(u"Start with the computer"_s);
-        start->addSwitch(u"Keep running in the tray"_s, u"Reminders still arrive."_s);
+        start->addSwitch(u"Keep running in the tray when the window is closed"_s,
+                         u"Reminders still arrive, and the window comes back from the tray icon."_s);
         SettingsSection* region = general->addSection(u"Language and region"_s);
         region->addFields({Field::combo(u"Language"_s, {u"English"_s}), Field::combo(u"Dates"_s, {u"12 Dec 2026"_s})});
         SettingsPage* backup = sheet->addPage(u"save"_s, u"Backup"_s);

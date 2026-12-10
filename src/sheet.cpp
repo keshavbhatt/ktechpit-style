@@ -103,6 +103,19 @@ public:
     }
 };
 
+// The line beside the buttons, level with their middle while it is one line long.
+QWidget* centred(QWidget* line)
+{
+    auto* cell = new QWidget;
+    auto* box = new QVBoxLayout(cell);
+    box->setContentsMargins(0, 0, 0, 0);
+    box->setSpacing(0);
+    box->addStretch(1);
+    box->addWidget(line);
+    box->addStretch(1);
+    return cell;
+}
+
 int widthOf(SheetWidth width)
 {
     return width == SheetWidth::Large ? size::sheetLarge() : width == SheetWidth::Medium ? size::sheetMedium()
@@ -201,7 +214,7 @@ FootButtons Sheet::setFoot(const QString& primary, Kind kind)
 {
     ensureFoot();
     m_destructive = kind == Kind::Destructive;
-    FootButtons foot = footButtons(m_foot, primary, {m_footLine}, true, kind);
+    FootButtons foot = footButtons(m_foot, primary, {centred(m_footLine)}, true, kind);
     foot.row->setContentsMargins(pad::sheet(), scaled(14), pad::sheet(), scaled(14));
     static_cast<QVBoxLayout*>(m_foot->layout())->addLayout(foot.row);
     m_footRow = foot.row;
@@ -215,7 +228,7 @@ FootButtons Sheet::setFoot(const QString& primary, Kind kind)
 QPushButton* Sheet::setCloseFoot(const QString& note)
 {
     ensureFoot();
-    FootButtons foot = footButtons(m_foot, QCoreApplication::translate("tk::ui", "Close"), {m_footLine}, false,
+    FootButtons foot = footButtons(m_foot, QCoreApplication::translate("tk::ui", "Close"), {centred(m_footLine)}, false,
                                    Kind::Default);
     foot.row->setContentsMargins(pad::sheet(), scaled(14), pad::sheet(), scaled(14));
     static_cast<QVBoxLayout*>(m_foot->layout())->addLayout(foot.row);
@@ -224,12 +237,14 @@ QPushButton* Sheet::setCloseFoot(const QString& note)
     m_cancel->setObjectName(u"footClose"_s);
     connect(m_cancel, &QPushButton::clicked, this, [this] { finish(false); });
     setFootLine(State::Note, note);
+    m_footLine->setMarkShown(false);
     return m_cancel;
 }
 
 void Sheet::setFootLine(State state, const QString& text)
 {
     ensureFoot();
+    m_footLine->setMarkShown(true);
     m_footLine->setState(state);
     m_footLine->setText(text);
     QSizePolicy policy = m_footLine->sizePolicy();
@@ -283,12 +298,17 @@ void Sheet::place()
 {
     QWidget* scrim = m_scrim.data();
     m_scroll->updateGeometry();
+    // The bar is for a sheet taller than its window only: a bar that shows for a moment narrows
+    // the text, which then wraps and keeps the bar.
     if (scrim == nullptr) {
+        m_scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         updateGeometry();
         return;
     }
     QSize s = sizeHint();
-    s.setHeight(std::min(s.height(), scrim->height() - (2 * pad::page())));
+    const int room = scrim->height() - (2 * pad::page());
+    m_scroll->setVerticalScrollBarPolicy(s.height() > room ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
+    s.setHeight(std::min(s.height(), room));
     setGeometry((scrim->width() - s.width()) / 2, (scrim->height() - s.height()) / 2, s.width(), s.height());
     scrim->update();
 }

@@ -21,7 +21,6 @@
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
-#include <QStackedWidget>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -32,18 +31,6 @@ using namespace Qt::StringLiterals;
 namespace tk::ui {
 
 namespace {
-
-// Shows one pane of a stack and lets only that one decide the stack's size.
-void showPane(QStackedWidget* stack, QWidget* pane)
-{
-    for (int i = 0; i < stack->count(); ++i) {
-        QWidget* each = stack->widget(i);
-        const QSizePolicy::Policy policy = each == pane ? QSizePolicy::Preferred : QSizePolicy::Ignored;
-        each->setSizePolicy(policy, policy);
-    }
-    stack->setCurrentWidget(pane);
-    stack->adjustSize();
-}
 
 // A square in a quiet fill or the app's colour, with an icon in its middle.
 class Tile : public QWidget
@@ -105,6 +92,20 @@ protected:
 
 private:
     Kind m_kind;
+};
+
+// The content of a scroll area whose words wrap. Its least height is the one its width gives,
+// not the one it would need at its narrowest, which would make a page scroll that fits.
+class Wrapping : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        const QSize least = QWidget::minimumSizeHint();
+        return layout() != nullptr && layout()->hasHeightForWidth() ? QSize(least.width(), 0) : least;
+    }
 };
 
 bool holds(const QString& words, const QString& needle)
@@ -212,7 +213,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     : Sheet(tr("Settings"), parent, SheetWidth::Large)
     , m_search(ui::searchField(tr("Search settings")))
     , m_list(nullptr)
-    , m_stack(new QStackedWidget)
+    , m_panes(nullptr)
     , m_none(nullptr)
     , m_scroll(new QScrollArea)
 {
@@ -239,7 +240,11 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     m_scroll->setWidgetResizable(true);
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    m_scroll->setWidget(m_stack);
+    auto* holder = new Wrapping;
+    m_panes = new QVBoxLayout(holder);
+    m_panes->setContentsMargins(0, 0, 0, 0);
+    m_panes->setSpacing(0);
+    m_scroll->setWidget(holder);
     across->addWidget(m_scroll, 1);
     body()->addWidget(panes);
 
@@ -250,7 +255,8 @@ SettingsSheet::SettingsSheet(QWidget* parent)
         m_search->setFocus();
     });
     m_none->addAction(clear);
-    m_stack->addWidget(m_none);
+    m_panes->addWidget(m_none);
+    m_none->hide();
 
     setCloseFoot();
     setFootLine(State::Success, tr("Changes are saved as you make them."));
@@ -268,12 +274,22 @@ SettingsPage* SettingsSheet::addPage(const QString& icon, const QString& name)
     const int index = static_cast<int>(m_pages.size());
     connect(row, &ListRow::clicked, this, [this, index] { setCurrentPage(index); });
     m_list->insertWidget(m_list->count() - 1, row);
-    m_stack->insertWidget(index, page);
+    m_panes->addWidget(page);
+    page->hide();
     m_pages.append({row, page});
     if (m_current < 0) {
         setCurrentPage(0);
     }
     return page;
+}
+
+// Only the pane that shows takes room, so a short page never scrolls because another is long.
+void SettingsSheet::showPane(QWidget* pane)
+{
+    for (int i = 0; i < m_panes->count(); ++i) {
+        QWidget* each = m_panes->itemAt(i)->widget();
+        each->setVisible(each == pane);
+    }
 }
 
 int SettingsSheet::currentPage() const
@@ -289,7 +305,7 @@ void SettingsSheet::setCurrentPage(int index)
     for (qsizetype i = 0; i < m_pages.size(); ++i) {
         m_pages.at(i).row->setSelected(i == index);
     }
-    showPane(m_stack, m_pages.at(index).page);
+    showPane(m_pages.at(index).page);
     if (m_current != index) {
         m_current = index;
         Q_EMIT currentPageChanged(index);
@@ -317,7 +333,7 @@ void SettingsSheet::search(const QString& needle)
     }
     if (first < 0) {
         m_none->titleLabel()->setText(tr("No setting matches \"%1\"").arg(wanted));
-        showPane(m_stack, m_none);
+        showPane(m_none);
         return;
     }
     const int show = currentHolds ? m_current : first;
@@ -386,7 +402,15 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
     , m_info(info)
 {
     setWidthPx(460);
+    // The rows' icons line up with the text above them, so their hover reaches past it.
+    const int edge = pad::sheet() - pad::row();
+    QMargins around = body()->contentsMargins();
+    around.setLeft(edge);
+    around.setRight(edge);
+    body()->setContentsMargins(around);
+    const auto inset = [](QLayout* part) { part->setContentsMargins(pad::row(), 0, pad::row(), 0); };
     auto* head = new QHBoxLayout;
+    inset(head);
     head->setSpacing(gap::groups());
     head->addWidget(new Tile(info.mark, 56, true, this));
     auto* names = new QVBoxLayout;
@@ -410,6 +434,7 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
 
     if (!info.links.isEmpty()) {
         auto* links = new QHBoxLayout;
+        inset(links);
         links->setSpacing(gap::related());
         for (const AboutLink& link : info.links) {
             QPushButton* go = button(link.text, Kind::Default, Size::Default, link.icon, this);
@@ -423,12 +448,11 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
 
     auto* rows = new QWidget(this);
     QVBoxLayout* column = listColumn(rows);
-    column->setContentsMargins(-pad::row(), 0, -pad::row(), 0);
     const auto way = [this, rows, column](const QString& icon, const QString& name, const QString& meta) {
         auto* row = new ListRow(name, rows);
         row->setLeadingIcon(icon);
         row->setMeta(meta);
-        row->addAction(new Icon(u"chevron-right"_s, Tone::Muted, size::icon(), row));
+        row->addAction(new Icon(u"chevron-right"_s, Tone::Text, size::icon(), row));
         row->setClickable(true);
         column->addWidget(row);
         return row;
@@ -441,6 +465,7 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
 
     if (!info.moreApps.isEmpty()) {
         auto* more = new QVBoxLayout;
+        inset(more);
         more->setSpacing(gap::items());
         more->addWidget(sectionLabel(tr("More apps from Ktechpit"), this));
         auto* grid = new QGridLayout;
@@ -635,9 +660,11 @@ void DropArea::paintEvent(QPaintEvent* /*event*/)
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
     const QRectF box = QRectF(rect()).adjusted(1, 1, -1, -1);
-    QColor back = m_verdict.takes ? t.accentSoft : mix(t.panel, t.text, 0.06);
-    back.setAlphaF(0.97F);
-    p.setBrush(back);
+    // Nearly solid, so the words stay readable over whatever the window shows.
+    QColor under = t.bg;
+    under.setAlphaF(0.97F);
+    paint::fillRounded(&p, box, radius::card(), under);
+    p.setBrush(m_verdict.takes ? t.accentSoft : t.fill);
     QPen edge(m_verdict.takes ? t.accentStrong : t.outline, 2.0);
     edge.setStyle(Qt::DashLine);
     p.setPen(edge);

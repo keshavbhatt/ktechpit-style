@@ -179,6 +179,8 @@ public:
     void setState(State state);
     void setText(const QString& text);
     void setAction(const QString& action);
+    /// Without its mark, for a remark that is not the state of anything.
+    void setMarkShown(bool shown);
     [[nodiscard]] QString text() const { return m_text; }
     [[nodiscard]] State state() const { return m_state; }
     [[nodiscard]] QWidget* mark() const;
@@ -193,6 +195,7 @@ private:
     State m_state;
     QString m_text;
     QString m_action;
+    bool m_markShown = true;
     Icon* m_icon;
     BusyRing* m_ring;
     QLabel* m_words;

@@ -18,7 +18,7 @@ class QLineEdit;
 class QMimeData;
 class QPlainTextEdit;
 class QScrollArea;
-class QStackedWidget;
+class QVBoxLayout;
 
 // The sheets every app has, already laid out and worded. An app gives each its content.
 namespace tk::ui {
@@ -101,10 +101,11 @@ private:
         SettingsPage* page;
     };
     void search(const QString& needle);
+    void showPane(QWidget* pane);
 
     QLineEdit* m_search;
     QVBoxLayout* m_list;
-    QStackedWidget* m_stack;
+    QVBoxLayout* m_panes;
     EmptyState* m_none;
     QScrollArea* m_scroll;
     QList<Entry> m_pages;

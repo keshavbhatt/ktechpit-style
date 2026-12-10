@@ -66,7 +66,8 @@ public:
     /// Cancel, then the main button named for what it does. Cancel closes the sheet; the main
     /// button is the app's to connect. A destructive sheet gives Cancel the focus.
     FootButtons setFoot(const QString& primary, Kind kind = Kind::Primary);
-    /// For a sheet that only shows something: one button, Close.
+    /// For a sheet that only shows something: one button, Close, with an optional remark in
+    /// plain words at its left.
     QPushButton* setCloseFoot(const QString& note = {});
     /// The line at the foot's left: the reason the main button is grey, the work under way, or
     /// the error. An empty text hides it.

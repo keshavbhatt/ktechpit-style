@@ -523,12 +523,18 @@ void StatusLine::setAction(const QString& action)
     refresh();
 }
 
+void StatusLine::setMarkShown(bool shown)
+{
+    m_markShown = shown;
+    refresh();
+}
+
 void StatusLine::refresh()
 {
     m_icon->setIcon(stateIcon(m_state));
     m_icon->setTone(stateTone(m_state));
-    m_icon->setVisible(m_state != State::Busy);
-    m_ring->setVisible(m_state == State::Busy);
+    m_icon->setVisible(m_markShown && m_state != State::Busy);
+    m_ring->setVisible(m_markShown && m_state == State::Busy);
     setTone(m_words, stateTone(m_state));
     QString html = m_text.toHtmlEscaped();
     if (!m_action.isEmpty()) {
