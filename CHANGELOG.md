@@ -13,6 +13,7 @@
 - A search field in a sheet's title row has the focus when the sheet opens.
 - A menu can open under its button with their right edges in line, for a menu button at the
   end of a bar.
+- A status line can carry an icon of its own, such as a folder beside where files are saved.
 - A pane in the panel colour, for the side of a split view, with hairlines on the edges
   asked for, and the padding inside a pane.
 - Icon tiles, and the app's mark with its name for an app whose toolbar carries it in place

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "tk/ui/style.h"
+#include "tk/ui/icons.h"
+#include "tk/ui/text.h"
 
 #include <QApplication>
 #include <QLabel>
@@ -201,6 +203,21 @@ private Q_SLOTS:
         stage.mood = Mood::Refined;
         setConfig(stage);
         QCOMPARE(font(Role::BodyStrong).weight(), QFont::DemiBold);
+    }
+
+    void aStatusLineCanCarryAnIconOfItsOwn()
+    {
+        StatusLine line(State::Note, u"Saved as you speak, in Music."_s);
+        auto* mark = qobject_cast<Icon*>(line.mark());
+        QVERIFY(mark != nullptr);
+        const QString stateIcon = mark->icon();
+        line.setIcon(u"folder"_s);
+        QCOMPARE(mark->icon(), u"folder"_s);
+        line.setState(State::Warning); // a new state keeps the line's own icon
+        QCOMPARE(mark->icon(), u"folder"_s);
+        line.setState(State::Note);
+        line.setIcon({});
+        QCOMPARE(mark->icon(), stateIcon);
     }
 };
 

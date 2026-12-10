@@ -505,6 +505,12 @@ QWidget* StatusLine::mark() const
     return m_state == State::Busy ? static_cast<QWidget*>(m_ring) : m_icon;
 }
 
+void StatusLine::setIcon(const QString& icon)
+{
+    m_ownIcon = icon;
+    refresh();
+}
+
 void StatusLine::setState(State state)
 {
     m_state = state;
@@ -531,7 +537,7 @@ void StatusLine::setMarkShown(bool shown)
 
 void StatusLine::refresh()
 {
-    m_icon->setIcon(stateIcon(m_state));
+    m_icon->setIcon(m_ownIcon.isEmpty() ? stateIcon(m_state) : m_ownIcon);
     m_icon->setTone(stateTone(m_state));
     m_icon->setVisible(m_markShown && m_state != State::Busy);
     m_ring->setVisible(m_markShown && m_state == State::Busy);

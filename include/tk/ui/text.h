@@ -181,6 +181,9 @@ public:
     void setAction(const QString& action);
     /// Without its mark, for a remark that is not the state of anything.
     void setMarkShown(bool shown);
+    /// An icon of its own in place of the state's, for a remark about a thing ("folder" beside
+    /// where files are saved). The tone stays the state's; empty goes back to the state's icon.
+    void setIcon(const QString& icon);
     [[nodiscard]] QString text() const { return m_text; }
     [[nodiscard]] State state() const { return m_state; }
     [[nodiscard]] QWidget* mark() const;
@@ -196,6 +199,7 @@ private:
     QString m_text;
     QString m_action;
     bool m_markShown = true;
+    QString m_ownIcon;
     Icon* m_icon;
     BusyRing* m_ring;
     QLabel* m_words;
