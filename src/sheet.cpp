@@ -247,8 +247,8 @@ int Sheet::heightFor(int width) const
 QSize Sheet::sizeHint() const
 {
     int width = widthOf(m_width);
-    if (m_scrim != nullptr) {
-        width = std::min(width, m_scrim->width() - (2 * pad::page()));
+    if (const QWidget* scrim = m_scrim.data(); scrim != nullptr) {
+        width = std::min(width, scrim->width() - (2 * pad::page()));
     }
     return {width, heightFor(width)};
 }
@@ -260,14 +260,15 @@ QSize Sheet::minimumSizeHint() const
 
 void Sheet::place()
 {
-    if (m_scrim == nullptr) {
+    QWidget* scrim = m_scrim.data();
+    if (scrim == nullptr) {
         updateGeometry();
         return;
     }
     QSize s = sizeHint();
-    s.setHeight(std::min(s.height(), m_scrim->height() - (2 * pad::page())));
-    setGeometry((m_scrim->width() - s.width()) / 2, (m_scrim->height() - s.height()) / 2, s.width(), s.height());
-    m_scrim->update();
+    s.setHeight(std::min(s.height(), scrim->height() - (2 * pad::page())));
+    setGeometry((scrim->width() - s.width()) / 2, (scrim->height() - s.height()) / 2, s.width(), s.height());
+    scrim->update();
 }
 
 void Sheet::open(QWidget* window)

@@ -120,7 +120,7 @@ private Q_SLOTS:
 
     void aBrandWithoutADarkVariantStillPasses()
     {
-        for (const QRgb rgb : {0x0F7F5F, 0xD32F2F, 0x1C71D8, 0xB86E12, 0x2747C9, 0x111111, 0xF2F2F2, 0xFFD400}) {
+        for (const QRgb rgb : {0x0F7F5Fu, 0xD32F2Fu, 0x1C71D8u, 0xB86E12u, 0x2747C9u, 0x111111u, 0xF2F2F2u, 0xFFD400u}) {
             for (const bool dark : {false, true}) {
                 for (const Mood mood : {Mood::Refined, Mood::Stage}) {
                     const Tokens t = tokensFor(Brand{QColor(rgb), {}, {}}, mood, dark);

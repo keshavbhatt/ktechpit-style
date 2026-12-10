@@ -86,17 +86,17 @@ public:
         const int pad = fieldPadX();
         int start = 0;
         int end = 0;
-        if (m_lead != nullptr) {
-            const QSize s = m_lead->sizeHint();
+        if (Icon* lead = m_lead.data(); lead != nullptr) {
+            const QSize s = lead->sizeHint();
             const int x = rtl ? m_edit->width() - pad - s.width() : pad;
-            m_lead->setGeometry(x, (m_edit->height() - s.height()) / 2, s.width(), s.height());
+            lead->setGeometry(x, (m_edit->height() - s.height()) / 2, s.width(), s.height());
             start = s.width() + gap::related();
         }
-        if (m_trail != nullptr && !m_trail->isHidden()) {
-            const QSize s = m_trail->sizeHint();
-            const int inset = qobject_cast<QToolButton*>(m_trail.data()) != nullptr ? std::max(pad - scaled(6), 3) : pad;
+        if (QWidget* trail = m_trail.data(); trail != nullptr && !trail->isHidden()) {
+            const QSize s = trail->sizeHint();
+            const int inset = qobject_cast<QToolButton*>(trail) != nullptr ? std::max(pad - scaled(6), 3) : pad;
             const int x = rtl ? inset : m_edit->width() - inset - s.width();
-            m_trail->setGeometry(x, (m_edit->height() - s.height()) / 2, s.width(), s.height());
+            trail->setGeometry(x, (m_edit->height() - s.height()) / 2, s.width(), s.height());
             end = s.width() + gap::related() - (pad - inset);
         }
         m_edit->setTextMargins(rtl ? end : start, 0, rtl ? start : end, 0);

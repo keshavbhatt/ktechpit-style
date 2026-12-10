@@ -180,12 +180,14 @@ private:
                parent->parentWidget()->objectName() != u"qt_scrollarea_viewport") {
             parent = parent->parentWidget();
         }
-        if (parent == nullptr || (m_ring && m_ring->parentWidget() == parent)) {
+        FocusRing* current = m_ring.data();
+        if (parent == nullptr || (current != nullptr && current->parentWidget() == parent)) {
             return;
         }
-        delete m_ring;
-        m_ring = new FocusRing(parent);
-        m_ring->setTarget(m_widget, true);
+        delete current;
+        current = new FocusRing(parent);
+        m_ring = current;
+        current->setTarget(m_widget, true);
     }
 
     QWidget* m_widget;
@@ -205,17 +207,20 @@ void installFocusRing(QApplication& app)
 {
     QObject::connect(&app, &QApplication::focusChanged, &app, [](QWidget* /*old*/, QWidget* now) {
         static QPointer<FocusRing> ring;
+        FocusRing* current = ring.data();
         if (!takesRing(now)) {
-            if (ring) {
-                ring->setTarget(nullptr, false);
+            if (current) {
+                current->setTarget(nullptr, false);
             }
             return;
         }
-        if (!ring || ring->parentWidget() != now->window()) {
-            delete ring;
-            ring = new FocusRing(now->window());
+        QWidget* window = now->window();
+        if (!current || current->parentWidget() != window) {
+            delete current;
+            current = new FocusRing(window);
+            ring = current;
         }
-        ring->setTarget(now, false);
+        current->setTarget(now, false);
     });
 }
 

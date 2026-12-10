@@ -58,7 +58,7 @@ read -r -a EXTRA_ARGS <<< "${KSTYLE_CMAKE_ARGS:-}"
     -DKSTYLE_SNAP_RUNTIME="$KSTYLE_RT" \
     -DKSTYLE_SNAP_RUNTIME_LIB_PATH="$(kstyle_runtime_lib_path "$BUILD")" \
     "${EXTRA_ARGS[@]}"
-"$CMAKE" --build "$BUILD" -j"${KSTYLE_JOBS:-6}"
+"$CMAKE" --build "$BUILD" -j"${KSTYLE_JOBS:-6}" ${KSTYLE_BUILD_ARGS:-}
 
 ln -sf "$BUILD/compile_commands.json" "$DIR/compile_commands.json"
 
