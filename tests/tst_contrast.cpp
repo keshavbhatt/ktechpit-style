@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: MIT
+#include "tk/ui/tokens.h"
+
+#include <QTest>
+
+using namespace Qt::StringLiterals;
+using namespace tk::ui;
+
+namespace {
+
+struct App
+{
+    const char* name;
+    QRgb brand;
+    QRgb brandOnDark;
+};
+
+constexpr App kApps[] = {
+    {"invoicedesk", 0x0F7F5F, 0x3FC28F}, {"pdfsumo", 0xD32F2F, 0xFF6B66},    {"omnidict", 0x1C71D8, 0x62A0EA},
+    {"resumedesk", 0x0B6E63, 0x4FD1C1},  {"nightflap", 0xB86E12, 0xE9A13B},  {"paraphrase", 0x2747C9, 0x9DB0FF},
+};
+
+} // namespace
+
+// Every pair of colours that carries text, an edge or a state, in both moods and both themes,
+// for each app colour, against WCAG 2.2 AA.
+class ContrastTest : public QObject
+{
+    Q_OBJECT
+
+private Q_SLOTS:
+    void everyPairPasses()
+    {
+        QStringList failures;
+        int checked = 0;
+        const auto check = [&](const QString& where, const char* fore, const char* back, const QColor& a,
+                               const QColor& b, double needed) {
+            QVERIFY2(a.isValid() && b.isValid(), qPrintable(where + u' ' + QLatin1StringView(fore)));
+            QCOMPARE(a.alpha(), 255);
+            QCOMPARE(b.alpha(), 255);
+            ++checked;
+            const double ratio = contrast(a, b);
+            if (ratio < needed) {
+                failures << u"%1: %2 %3 on %4 %5 = %6 (needs %7)"_s.arg(where, QLatin1StringView(fore), a.name(),
+                                                                         QLatin1StringView(back), b.name())
+                                .arg(ratio, 0, 'f', 2)
+                                .arg(needed);
+            }
+        };
+        for (const Mood mood : {Mood::Refined, Mood::Stage}) {
+            for (const bool dark : {false, true}) {
+                for (const App& app : kApps) {
+                    const Brand brand{QColor(app.brand), QColor(app.brandOnDark), {}};
+                    const Tokens t = tokensFor(brand, mood, dark);
+                    const QString where = u"%1/%2/%3"_s.arg(mood == Mood::Stage ? u"stage"_s : u"refined"_s,
+                                                              dark ? u"dark"_s : u"light"_s, QLatin1StringView(app.name));
+                    const std::pair<const char*, QColor> surfaces[] = {
+                        {"bg", t.bg}, {"panel", t.panel}, {"elevated", t.elevated}, {"input", t.input}, {"bar", t.bar}};
+                    const std::pair<const char*, QColor> texts[] = {{"text", t.text}, {"muted", t.muted}, {"faint", t.faint}};
+                    const std::pair<const char*, QColor> states[] = {
+                        {"success", t.success}, {"warning", t.warning}, {"danger", t.danger}, {"info", t.info}};
+                    const QColor softs[] = {t.successSoft, t.warningSoft, t.dangerSoft, t.infoSoft};
+                    for (const auto& [surface, back] : surfaces) {
+                        for (const auto& [name, fore] : texts) {
+                            check(where, name, surface, fore, back, 4.5);
+                        }
+                    }
+                    for (const auto& [surface, back] : {std::pair{"panel", t.panel}, std::pair{"bg", t.bg}}) {
+                        check(where, "accent", surface, t.accent, back, 4.5);
+                        for (const auto& [name, fore] : states) {
+                            check(where, name, surface, fore, back, 4.5);
+                        }
+                    }
+                    check(where, "accent", "accentSoft", t.accent, t.accentSoft, 4.5);
+                    check(where, "text", "accentSoft", t.text, t.accentSoft, 4.5);
+                    check(where, "accentText", "accentStrong", t.accentText, t.accentStrong, 4.5);
+                    check(where, "accentText", "accentHover", t.accentText, t.accentHover, 4.5);
+                    check(where, "accentText", "accentPressed", t.accentText, t.accentPressed, 4.5);
+                    if (mood == Mood::Refined) {
+                        for (int i = 0; i < 4; ++i) {
+                            check(where, states[i].first, "its soft", states[i].second, softs[i], 4.5);
+                        }
+                    }
+                    check(where, "outline", "panel", t.outline, t.panel, 3.0);
+                    check(where, "outline", "input", t.outline, t.input, 3.0);
+                    check(where, "focus", "panel", t.focus, t.panel, 3.0);
+                    check(where, "focus", "bg", t.focus, t.bg, 3.0);
+                    check(where, "switch off", "panel", t.outline, t.panel, 3.0);
+                }
+            }
+        }
+        QCOMPARE(checked, 888);
+        QVERIFY2(failures.isEmpty(), qPrintable(failures.join(u'\n')));
+    }
+
+    void whiteOnBlackIsTwentyOne()
+    {
+        QCOMPARE(qRound(contrast(QColor(Qt::white), QColor(Qt::black)) * 100), 2100);
+        QCOMPARE(qRound(contrast(QColor(0x777777), QColor(Qt::white)) * 100), 448);
+    }
+};
+
+QTEST_APPLESS_MAIN(ContrastTest)
+#include "tst_contrast.moc"

@@ -76,7 +76,7 @@ ListRow::ListRow(const QString& title, QWidget* parent)
     m_actions->setContentsMargins(0, 0, 0, 0);
     setRole(m_title, Role::Body);
     m_title->setObjectName(u"rowTitle"_s);
-    m_title->setMinimumWidth(5 * m_title->fontMetrics().horizontalAdvance(u'm'));
+    m_title->setMinimumWidth(m_title->fontMetrics().horizontalAdvance(u"mmmmm"_s));
     m_text->addWidget(m_title);
     m_row->addLayout(m_text, 1);
     setTone(m_meta, Tone::Muted);

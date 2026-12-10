@@ -369,7 +369,15 @@ void ToolBar::addStretch()
 
 QSize ToolBar::minimumSizeHint() const
 {
-    return {scaled(120), scaled(52)};
+    // What cannot go into the More menu must fit; the rest folds.
+    const QMargins edge = m_row->contentsMargins();
+    int width = edge.left() + edge.right() + m_more->sizeHint().width();
+    for (const Item& item : m_items) {
+        if (item.action == nullptr && !item.separator) {
+            width += item.widget->sizeHint().width() + m_row->spacing();
+        }
+    }
+    return {width, scaled(52)};
 }
 
 void ToolBar::fold()

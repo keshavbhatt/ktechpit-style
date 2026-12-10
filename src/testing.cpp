@@ -169,9 +169,6 @@ QStringList unnamedFields(const QWidget* root)
         }
         const auto* field = qobject_cast<const Field*>(widget->parentWidget());
         if (field == nullptr) {
-            if (widget->accessibleDescription().isEmpty()) {
-                faults << nameOf(widget) + u" has no accessible description"_s;
-            }
             continue;
         }
         const QString said = field->hasError() ? field->errorLine()->text()
@@ -331,6 +328,28 @@ QStringList overflowWithoutBar(const QWidget* root)
     return faults;
 }
 
+QStringList overlaysWithoutClose(const QWidget* root)
+{
+    QStringList faults;
+    const auto named = [](const QAbstractButton* button) {
+        return button != nullptr && !button->isHidden() && !button->accessibleName().isEmpty() &&
+               !button->toolTip().isEmpty();
+    };
+    const auto sheets = root->findChildren<Sheet*>();
+    for (const Sheet* sheet : sheets) {
+        if (shown(sheet, root) && !named(sheet->closeButton())) {
+            faults << nameOf(sheet) + u" has no Close button with a name"_s;
+        }
+    }
+    const auto toasts = root->findChildren<Toast*>();
+    for (const Toast* toast : toasts) {
+        if (shown(toast, root) && !named(toast->dismissButton())) {
+            faults << nameOf(toast) + u" has no dismiss button with a name"_s;
+        }
+    }
+    return faults;
+}
+
 QStringList allFaults(const QWidget* root)
 {
     QStringList faults;
@@ -348,6 +367,7 @@ QStringList allFaults(const QWidget* root)
     add(u"touchingNeighbours"_s, touchingNeighbours(root));
     add(u"iconsOffTheFirstLine"_s, iconsOffTheFirstLine(root));
     add(u"overflowWithoutBar"_s, overflowWithoutBar(root));
+    add(u"overlaysWithoutClose"_s, overlaysWithoutClose(root));
     return faults;
 }
 

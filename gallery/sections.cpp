@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 #include "sections.h"
 
+#include "layouts.h"
+
 #include "tk/ui/ui.h"
 
 #include <QButtonGroup>
@@ -196,86 +198,6 @@ QWidget* column(const QList<QWidget*>& parts, int spacing = -1)
     return holder;
 }
 
-// Parts side by side, going on to the next line where the room ends.
-class FlowLayout : public QLayout
-{
-public:
-    explicit FlowLayout(QWidget* parent)
-        : QLayout(parent)
-    {
-        setContentsMargins(0, 0, 0, 0);
-    }
-    ~FlowLayout() override { qDeleteAll(m_items); }
-
-    void addItem(QLayoutItem* item) override { m_items.append(item); }
-    [[nodiscard]] int count() const override { return static_cast<int>(m_items.size()); }
-    [[nodiscard]] QLayoutItem* itemAt(int index) const override { return m_items.value(index); }
-    QLayoutItem* takeAt(int index) override
-    {
-        return index >= 0 && index < m_items.size() ? m_items.takeAt(index) : nullptr;
-    }
-    [[nodiscard]] bool hasHeightForWidth() const override { return true; }
-    [[nodiscard]] int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
-    [[nodiscard]] QSize sizeHint() const override
-    {
-        int width = 0;
-        int height = 0;
-        for (const QLayoutItem* item : m_items) {
-            width += item->sizeHint().width() + gap::related();
-            height = std::max(height, item->sizeHint().height());
-        }
-        return {std::max(0, width - gap::related()), height};
-    }
-    [[nodiscard]] QSize minimumSize() const override
-    {
-        QSize least;
-        for (const QLayoutItem* item : m_items) {
-            least = least.expandedTo(item->minimumSize());
-        }
-        return least;
-    }
-    void setGeometry(const QRect& rect) override
-    {
-        QLayout::setGeometry(rect);
-        arrange(rect, true);
-    }
-
-private:
-    int arrange(const QRect& rect, bool apply) const
-    {
-        const int space = gap::related();
-        int x = rect.left();
-        int y = rect.top();
-        int line = 0;
-        QList<std::pair<QLayoutItem*, QPoint>> row;
-        const auto flush = [&] {
-            if (apply) {
-                for (const auto& [item, at] : std::as_const(row)) {
-                    const QSize s = item->sizeHint();
-                    item->setGeometry(QRect(at.x(), at.y() + ((line - s.height()) / 2), s.width(), s.height()));
-                }
-            }
-            row.clear();
-        };
-        for (QLayoutItem* item : m_items) {
-            const QSize s = item->sizeHint();
-            if (x > rect.left() && x + s.width() > rect.right() + 1) {
-                flush();
-                x = rect.left();
-                y += line + space;
-                line = 0;
-            }
-            row.append({item, QPoint(x, y)});
-            x += s.width() + space;
-            line = std::max(line, s.height());
-        }
-        flush();
-        return y + line - rect.top();
-    }
-
-    QList<QLayoutItem*> m_items;
-};
-
 QWidget* rowOf(const QList<QWidget*>& parts)
 {
     auto* holder = new QWidget;
@@ -286,11 +208,76 @@ QWidget* rowOf(const QList<QWidget*>& parts)
     return holder;
 }
 
+// Holds a part at a width of its own, however wide the cell is.
+class Boxed : public QWidget
+{
+public:
+    Boxed(QWidget* part, int width)
+        : m_part(part)
+        , m_width(width)
+    {
+        part->setParent(this);
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
+    }
+
+    [[nodiscard]] bool hasHeightForWidth() const override { return true; }
+    [[nodiscard]] int heightForWidth(int width) const override
+    {
+        const int given = std::min(width, m_width);
+        return m_part->hasHeightForWidth() ? m_part->heightForWidth(given) : m_part->sizeHint().height();
+    }
+    [[nodiscard]] QSize sizeHint() const override { return {m_width, heightForWidth(m_width)}; }
+    [[nodiscard]] QSize minimumSizeHint() const override { return {m_part->minimumSizeHint().width(), 0}; }
+
+protected:
+    void resizeEvent(QResizeEvent* /*event*/) override
+    {
+        const int given = std::min(width(), m_width);
+        m_part->setGeometry(0, 0, given, heightForWidth(given));
+    }
+
+private:
+    QWidget* m_part;
+    int m_width;
+};
+
 QWidget* boxed(QWidget* part, int width)
 {
-    part->setFixedWidth(scaled(width));
-    return part;
+    return new Boxed(part, scaled(width));
 }
+
+// Lays its parts side by side, or one under the other when there is no room.
+class BesideOrUnder : public QWidget
+{
+public:
+    BesideOrUnder(QWidget* first, QWidget* second, int roomForBoth)
+        : m_box(new QBoxLayout(QBoxLayout::LeftToRight, this))
+        , m_room(roomForBoth)
+    {
+        m_box->setContentsMargins(0, 0, 0, 0);
+        m_box->setSpacing(gap::sections());
+        m_box->addWidget(first, 0, Qt::AlignTop | Qt::AlignLeft);
+        m_box->addWidget(second, 1, Qt::AlignTop);
+    }
+
+    [[nodiscard]] QSize minimumSizeHint() const override { return {scaled(300), QWidget::minimumSizeHint().height()}; }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QWidget::resizeEvent(event);
+        const QBoxLayout::Direction wanted = width() >= m_room ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom;
+        if (m_box->direction() != wanted) {
+            m_box->setDirection(wanted);
+        }
+    }
+
+private:
+    QBoxLayout* m_box;
+    int m_room;
+};
 
 QWidget* specs(const QList<Spec>& items, bool wide = true)
 {
@@ -684,7 +671,8 @@ QWidget* tableSection()
     view->setProperty("hoverRow", 1);
     view->selectRow(2);
     view->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    view->setFixedHeight(view->horizontalHeader()->sizeHint().height() + (4 * view->verticalHeader()->defaultSectionSize()) + 2);
+    view->setFixedHeight(view->horizontalHeader()->sizeHint().height() +
+                         (model->rowCount() * view->verticalHeader()->defaultSectionSize()) + scaled(2));
     card->body()->addWidget(view);
     return staged(card, u"Row 2 hover next to row 3 selected; a long name is cut where it does not fit, with the whole "
                         "of it in a tooltip"_s);
@@ -972,14 +960,15 @@ Rail* invoiceRail(bool folded)
 
 QWidget* railAndToolbar()
 {
-    auto* holder = new QWidget;
-    auto* across = new QHBoxLayout(holder);
-    across->setContentsMargins(0, 0, 0, 0);
-    across->setSpacing(gap::sections());
-    across->addWidget(invoiceRail(false), 0, Qt::AlignTop);
-    across->addWidget(invoiceRail(true), 0, Qt::AlignTop);
+    auto* rails = new QWidget;
+    auto* pair = new QHBoxLayout(rails);
+    pair->setContentsMargins(0, 0, 0, 0);
+    pair->setSpacing(gap::sections());
+    pair->addWidget(invoiceRail(false));
+    pair->addWidget(invoiceRail(true));
 
-    auto* bar = new ToolBar(holder);
+    auto* tools = new QWidget;
+    auto* bar = new ToolBar(tools);
     QPushButton* back = btn(u"All tools"_s, Kind::Flat, u"arrow-left"_s);
     back->setToolTip(tipWithKey(u"All tools"_s, QKeySequence(Qt::ALT | Qt::Key_Left)));
     bar->addWidget(back);
@@ -991,8 +980,7 @@ QWidget* railAndToolbar()
         return bar->addAction(a);
     };
     add(u"zoom-out"_s, u"Zoom out"_s, QKeySequence(Qt::CTRL | Qt::Key_Minus));
-    auto* zoom = new NumberLabel(u"100%"_s, Role::Body, bar);
-    bar->addWidget(zoom);
+    bar->addWidget(new NumberLabel(u"100%"_s, Role::Body, bar));
     add(u"zoom-in"_s, u"Zoom in"_s, QKeySequence(Qt::CTRL | Qt::Key_Plus));
     bar->addSeparator();
     add(u"rotate-cw"_s, u"Rotate right"_s, QKeySequence(Qt::CTRL | Qt::Key_R));
@@ -1000,13 +988,13 @@ QWidget* railAndToolbar()
     bar->addStretch();
     bar->addWidget(btn(u"Save"_s, Kind::Primary));
 
-    auto* right = new QVBoxLayout;
+    auto* right = new QVBoxLayout(tools);
+    right->setContentsMargins(0, 0, 0, 0);
     right->setSpacing(gap::items());
     right->addWidget(bar);
     right->addWidget(tipSpecimen(u"Print"_s, u"Ctrl+P"_s), 0, Qt::AlignLeft);
     right->addStretch(1);
-    across->addLayout(right, 1);
-    return staged(holder);
+    return staged(new BesideOrUnder(rails, tools, scaled(232 + 60 + 24 + 24 + 520)));
 }
 
 QWidget* live()

@@ -14,8 +14,8 @@ namespace tk::ui::testing {
 [[nodiscard]] QStringList deadButtons(const QWidget* root);
 /// An icon-only button without a tooltip or an accessible name.
 [[nodiscard]] QStringList iconButtonsWithoutTooltip(const QWidget* root);
-/// A text field, text area or drop-down without an accessible name, or one whose help, error
-/// or reason is shown but is not its accessible description.
+/// A text field, text area or drop-down without an accessible name, or one in a Field whose
+/// help, error or reason is shown but is not its accessible description.
 [[nodiscard]] QStringList unnamedFields(const QWidget* root);
 /// A disabled main button whose reason is empty or hidden.
 [[nodiscard]] QStringList greyMainButtonsWithoutReason(const QWidget* root);
@@ -31,6 +31,9 @@ namespace tk::ui::testing {
 [[nodiscard]] QStringList iconsOffTheFirstLine(const QWidget* root);
 /// A scroll area whose content is taller than it is and that shows no scroll bar.
 [[nodiscard]] QStringList overflowWithoutBar(const QWidget* root);
+/// A sheet whose Close button is hidden or has no name or tooltip, or a toast whose dismiss
+/// button has none.
+[[nodiscard]] QStringList overlaysWithoutClose(const QWidget* root);
 /// Every guard above, each fault prefixed with its guard's name.
 [[nodiscard]] QStringList allFaults(const QWidget* root);
 

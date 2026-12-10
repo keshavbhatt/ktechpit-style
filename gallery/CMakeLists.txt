@@ -2,6 +2,7 @@ qt_add_executable(ktechpit-style-gallery
     main.cpp
     gallery.cpp
     gallery.h
+    layouts.h
     sections.cpp
     sections.h
 )

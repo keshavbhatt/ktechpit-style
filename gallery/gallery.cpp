@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "gallery.h"
 
+#include "layouts.h"
 #include "sections.h"
 #include "tk/ui/ui.h"
 
@@ -32,6 +33,20 @@ protected:
     {
         QPainter p(this);
         p.fillRect(rect(), mix(tokens().bg, tokens().text, 0.06));
+    }
+};
+
+class BarBack : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        QPainter p(this);
+        p.fillRect(rect(), tokens().bar);
+        p.fillRect(QRect(0, height() - 1, width(), 1), tokens().border);
     }
 };
 
@@ -77,8 +92,19 @@ Gallery::~Gallery() = default;
 
 QWidget* Gallery::buildBar()
 {
-    auto* bar = new ToolBar(this);
+    auto* bar = new BarBack(this);
     bar->setObjectName(u"galleryBar"_s);
+    auto* flow = new FlowLayout(bar);
+    flow->setContentsMargins(pad::page(), gap::related(), pad::page(), gap::related());
+    const auto group = [bar, flow](const QString& name, QWidget* control) {
+        auto* holder = new QWidget(bar);
+        auto* row = new QHBoxLayout(holder);
+        row->setContentsMargins(0, 0, gap::items(), 0);
+        row->setSpacing(gap::related());
+        row->addWidget(label(name, Role::Small, Tone::Muted, holder));
+        row->addWidget(control);
+        flow->addWidget(holder);
+    };
 
     auto* theme = new SegmentBox({u"System"_s, u"Light"_s, u"Dark"_s}, static_cast<int>(m_theme), nullptr, bar);
     theme->setSmall(true);
@@ -87,9 +113,7 @@ QWidget* Gallery::buildBar()
         m_theme = static_cast<Theme>(index);
         setTheme(m_theme);
     });
-    bar->addWidget(label(u"Theme"_s, Role::Small, Tone::Muted, bar));
-    bar->addWidget(theme);
-    bar->addSeparator();
+    group(u"Theme"_s, theme);
 
     auto* mood = new SegmentBox({u"Refined"_s, u"Stage"_s}, config().mood == Mood::Stage ? 1 : 0, nullptr, bar);
     mood->setSmall(true);
@@ -100,9 +124,7 @@ QWidget* Gallery::buildBar()
         setConfig(next);
         QMetaObject::invokeMethod(this, &Gallery::rebuild, Qt::QueuedConnection);
     });
-    bar->addWidget(label(u"Mood"_s, Role::Small, Tone::Muted, bar));
-    bar->addWidget(mood);
-    bar->addSeparator();
+    group(u"Mood"_s, mood);
 
     auto* colour = new QComboBox(bar);
     colour->setAccessibleName(u"App colour"_s);
@@ -116,14 +138,12 @@ QWidget* Gallery::buildBar()
     }
     colour->setCurrentIndex(current);
     styleComboPopup(colour);
-    connect(colour, &QComboBox::currentIndexChanged, this, [this](int index) {
+    connect(colour, &QComboBox::currentIndexChanged, this, [](int index) {
         Config next = config();
         next.brand = brands().at(index).brand;
         setConfig(next);
     });
-    bar->addWidget(label(u"App colour"_s, Role::Small, Tone::Muted, bar));
-    bar->addWidget(colour);
-    bar->addSeparator();
+    group(u"App colour"_s, colour);
 
     auto* text = new QComboBox(bar);
     text->setAccessibleName(u"Text size"_s);
@@ -139,14 +159,12 @@ QWidget* Gallery::buildBar()
         f.setPointSizeF(index == 0 ? m_desktopPt : textSizes().at(index));
         QApplication::setFont(f);
     });
-    bar->addWidget(label(u"Text"_s, Role::Small, Tone::Muted, bar));
-    bar->addWidget(text);
-    bar->addStretch();
+    group(u"Text"_s, text);
 
     QPushButton* narrow = button(u"1024 by 640"_s, Kind::Default, Size::Small, {}, bar);
     narrow->setToolTip(u"Resize the window to the smallest size an app must work at"_s);
     connect(narrow, &QPushButton::clicked, this, [this] { resize(1024, 640); });
-    bar->addWidget(narrow);
+    flow->addWidget(narrow);
     return bar;
 }
 

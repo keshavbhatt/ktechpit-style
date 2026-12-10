@@ -181,6 +181,14 @@ AccentFamily deriveAccent(const Brand& brand, bool dark, Mood mood)
         f.accentStrong = dark ? f.accent : (brand.brandOnDark ? *brand.brandOnDark : mix(brand.brand, kWhite, 0.3));
         f.accentText = kInk;
     }
+    // The sums above hold for the app colours in use. A colour they do not hold for (nearly
+    // black or nearly white, given without a dark variant) is moved until it can be read.
+    if (contrast(f.accentText, f.accentStrong) < kTextTarget) {
+        f.accentText = contrast(kWhite, f.accentStrong) >= contrast(kInk, f.accentStrong) ? kWhite : kInk;
+        for (int i = 0; i < 40 && contrast(f.accentText, f.accentStrong) < kTextTarget; ++i) {
+            f.accentStrong = mix(f.accentStrong, f.accentText == kWhite ? kBlack : kWhite, 0.04);
+        }
+    }
     const bool whiteText = f.accentText == kWhite;
     f.accentHover = mix(f.accentStrong, whiteText ? kBlack : kWhite, whiteText ? 0.12 : 0.2);
     f.accentPressed = mix(f.accentStrong, whiteText ? kBlack : kWhite, whiteText ? 0.22 : 0.32);
@@ -201,7 +209,15 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
         t.dangerSoft = dark ? hex("#44263A") : hex("#F8E3EF");
         t.dangerStrong = dark ? hex("#B5307F") : hex("#A3196F");
     }
-    const AccentFamily f = deriveAccent(brand, dark, mood);
+    AccentFamily f = deriveAccent(brand, dark, mood);
+    // Holds already for the app colours in use; an unusual colour is moved until it reads on
+    // this mood's own surfaces too.
+    const auto reads = [&t, &f] {
+        return contrast(f.accent, t.panel) >= kTextTarget && contrast(f.accent, t.bg) >= kTextTarget;
+    };
+    for (int i = 0; i < 40 && !reads(); ++i) {
+        f.accent = mix(f.accent, dark ? kWhite : kBlack, 0.04);
+    }
     t.accent = f.accent;
     t.accentStrong = f.accentStrong;
     t.accentHover = f.accentHover;

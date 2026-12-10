@@ -109,8 +109,10 @@ void rescale()
     }
     s.rescaling = true;
     QFont base = QApplication::font();
-    const TextScale scale = textScaleFor(QFontInfo(base).pointSizeF());
-    if (QFontInfo(base).pointSizeF() < scale.basePt) {
+    // The size the desktop asked for; a font given in pixels has no such size, so measure it.
+    const qreal desktopPt = base.pointSizeF() > 0 ? base.pointSizeF() : QFontInfo(base).pointSizeF();
+    const TextScale scale = textScaleFor(desktopPt);
+    if (desktopPt < scale.basePt) {
         base.setPointSizeF(scale.basePt);
         QApplication::setFont(base);
     }

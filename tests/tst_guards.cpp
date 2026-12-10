@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: MIT
+#include "gallery.h"
+#include "sections.h"
+#include "tk/ui/testing.h"
+#include "tk/ui/ui.h"
+
+#include <QApplication>
+#include <QLineEdit>
+#include <QPushButton>
+#include <QTest>
+#include <QToolButton>
+
+using namespace Qt::StringLiterals;
+using namespace tk::ui;
+
+// The guards, run on the gallery: every part in every state, at a large desktop font in the
+// smallest window an app must work in, in both moods.
+class GuardsTest : public QObject
+{
+    Q_OBJECT
+
+private:
+    static QString listed(const QStringList& faults) { return faults.join(u'\n'); }
+
+    static Sheet* openSheet(const QWidget* window)
+    {
+        const auto* scrim = window->findChild<QWidget*>(u"sheetScrim"_s);
+        return scrim != nullptr ? scrim->findChild<Sheet*>() : nullptr;
+    }
+
+    static void useMood(Mood mood)
+    {
+        Config next = config();
+        next.mood = mood;
+        setConfig(next);
+    }
+
+private Q_SLOTS:
+    void initTestCase()
+    {
+        QFont desktop = QApplication::font();
+        desktop.setPointSizeF(13.0);
+        QApplication::setFont(desktop);
+        Config config;
+        config.brand = gallery::brands().first().brand;
+        config.appName = u"Style gallery"_s;
+        init(*qApp, config);
+        setTheme(Theme::Light);
+        setAnimationsOff(true);
+    }
+
+    void galleryHasNoFaults_data()
+    {
+        QTest::addColumn<bool>("stage");
+        QTest::addColumn<bool>("dark");
+        QTest::newRow("refined light") << false << false;
+        QTest::newRow("refined dark") << false << true;
+        QTest::newRow("stage light") << true << false;
+        QTest::newRow("stage dark") << true << true;
+    }
+
+    void galleryHasNoFaults()
+    {
+        QFETCH(bool, stage);
+        QFETCH(bool, dark);
+        useMood(stage ? Mood::Stage : Mood::Refined);
+        setTheme(dark ? Theme::Dark : Theme::Light);
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.growToContent();
+        QTest::qWait(50);
+
+        QVERIFY2(testing::deadButtons(&window).isEmpty(), qPrintable(listed(testing::deadButtons(&window))));
+        QVERIFY2(testing::iconButtonsWithoutTooltip(&window).isEmpty(),
+                 qPrintable(listed(testing::iconButtonsWithoutTooltip(&window))));
+        QVERIFY2(testing::unnamedFields(&window).isEmpty(), qPrintable(listed(testing::unnamedFields(&window))));
+        QVERIFY2(testing::greyMainButtonsWithoutReason(&window).isEmpty(),
+                 qPrintable(listed(testing::greyMainButtonsWithoutReason(&window))));
+        QVERIFY2(testing::clippedText(&window).isEmpty(), qPrintable(listed(testing::clippedText(&window))));
+        QVERIFY2(testing::overlaps(&window).isEmpty(), qPrintable(listed(testing::overlaps(&window))));
+        QVERIFY2(testing::touchingNeighbours(&window).isEmpty(),
+                 qPrintable(listed(testing::touchingNeighbours(&window))));
+        QVERIFY2(testing::iconsOffTheFirstLine(&window).isEmpty(),
+                 qPrintable(listed(testing::iconsOffTheFirstLine(&window))));
+        QVERIFY2(testing::overflowWithoutBar(&window).isEmpty(), qPrintable(listed(testing::overflowWithoutBar(&window))));
+        QVERIFY2(testing::overlaysWithoutClose(&window).isEmpty(),
+                 qPrintable(listed(testing::overlaysWithoutClose(&window))));
+        useMood(Mood::Refined);
+        setTheme(Theme::Light);
+    }
+
+    void everyOverlayHasANamedClose_data()
+    {
+        QTest::addColumn<QString>("which");
+        QTest::newRow("form") << u"form"_s;
+        QTest::newRow("confirm") << u"confirm"_s;
+        QTest::newRow("sheet") << u"sheet"_s;
+    }
+
+    void everyOverlayHasANamedClose()
+    {
+        QFETCH(QString, which);
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        gallery::openOverlay(&window, which);
+        QTest::qWait(50);
+
+        auto* scrim = window.findChild<QWidget*>(u"sheetScrim"_s);
+        QVERIFY(scrim != nullptr);
+        auto* sheet = scrim->findChild<Sheet*>();
+        QVERIFY(sheet != nullptr);
+        QVERIFY(sheet->isOpen());
+        QCOMPARE(sheet->closeButton()->accessibleName(), u"Close"_s);
+        QCOMPARE(sheet->closeButton()->toolTip(), u"Close (Esc)"_s);
+        QVERIFY(sheet->closeButton()->isVisible());
+        QVERIFY(window.rect().contains(sheet->geometry().translated(scrim->pos())));
+        QVERIFY2(testing::allFaults(scrim).isEmpty(), qPrintable(listed(testing::allFaults(scrim))));
+
+        if (sheet->primaryButton() != nullptr) {
+            QVERIFY(sheet->cancelButton() != nullptr);
+            QVERIFY(sheet->cancelButton()->geometry().right() < sheet->primaryButton()->geometry().left());
+            const QPoint primaryEnd = sheet->primaryButton()->mapTo(sheet, QPoint(sheet->primaryButton()->width(), 0));
+            QVERIFY(sheet->width() - primaryEnd.x() <= pad::sheet() + 2);
+        }
+
+        QTest::keyClick(sheet, Qt::Key_Escape);
+        QTest::qWait(20);
+        QVERIFY(window.findChild<QWidget*>(u"sheetScrim"_s) == nullptr || !window.findChild<QWidget*>(u"sheetScrim"_s)->isVisible());
+    }
+
+    void aDestructiveSheetStartsOnCancel()
+    {
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        gallery::openOverlay(&window, u"confirm"_s);
+        Sheet* sheet = openSheet(&window);
+        QVERIFY(sheet != nullptr);
+        QCOMPARE(sheet->primaryButton()->text(), u"Delete 3 invoices"_s);
+        QCOMPARE(QApplication::focusWidget(), sheet->cancelButton());
+        QTest::keyClick(sheet->cancelButton(), Qt::Key_Return);
+        QVERIFY(sheet->isOpen());
+        sheet->finish(false);
+    }
+
+    void aFormSaysWhyItsButtonIsGrey()
+    {
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        gallery::openOverlay(&window, u"form"_s);
+        Sheet* sheet = openSheet(&window);
+        QVERIFY(sheet != nullptr);
+        QVERIFY(!sheet->primaryButton()->isEnabled());
+        QVERIFY(sheet->footLine()->isVisible());
+        QCOMPARE(sheet->footLine()->text(), u"Add a name to save."_s);
+        QCOMPARE(sheet->primaryButton()->accessibleDescription(), u"Add a name to save."_s);
+        auto* name = qobject_cast<QLineEdit*>(QApplication::focusWidget());
+        QVERIFY(name != nullptr);
+        QCOMPARE(name->accessibleName(), u"Name or company"_s);
+        QTest::keyClicks(name, u"Brightside Bakery"_s);
+        QVERIFY(sheet->primaryButton()->isEnabled());
+        QVERIFY(!sheet->footLine()->isVisible());
+        sheet->finish(false);
+    }
+
+    void aToastHasUndoAndANamedDismiss()
+    {
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        bool undone = false;
+        Toast* toast = showToast(&window, u"3 invoices deleted"_s, u"Undo"_s, [&undone] { undone = true; });
+        QTest::qWait(20);
+        QVERIFY(toast->isVisible());
+        QCOMPARE(toast->dismissButton()->accessibleName(), u"Dismiss"_s);
+        QVERIFY(!toast->dismissButton()->toolTip().isEmpty());
+        QCOMPARE(toast->actionButton()->text(), u"Undo"_s);
+        const QRect box(toast->mapTo(&window, QPoint(0, 0)), toast->size());
+        QVERIFY(window.rect().contains(box));
+        QVERIFY(qAbs(box.center().x() - window.rect().center().x()) <= 1);
+        QVERIFY2(testing::overlaysWithoutClose(&window).isEmpty(),
+                 qPrintable(listed(testing::overlaysWithoutClose(&window))));
+        toast->actionButton()->click();
+        QVERIFY(undone);
+    }
+
+    void theGuardsCatchFaults()
+    {
+        QWidget window;
+        window.resize(300, 200);
+        auto* dead = new QPushButton(u"Does nothing"_s, &window);
+        dead->setGeometry(10, 10, 120, 32);
+        auto* nameless = new QToolButton(&window);
+        nameless->setGeometry(20, 20, 32, 32);
+        auto* field = new QLineEdit(&window);
+        field->setGeometry(10, 100, 120, 32);
+        auto* cut = new QLabel(u"A label that is far too long for the room it was given"_s, &window);
+        cut->setGeometry(150, 100, 40, 20);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(!testing::deadButtons(&window).isEmpty());
+        QVERIFY(!testing::iconButtonsWithoutTooltip(&window).isEmpty());
+        QVERIFY(!testing::unnamedFields(&window).isEmpty());
+        QVERIFY(!testing::clippedText(&window).isEmpty());
+        QVERIFY(!testing::overlaps(&window).isEmpty());
+    }
+};
+
+QTEST_MAIN(GuardsTest)
+#include "tst_guards.moc"

@@ -164,9 +164,10 @@ public:
 protected:
     bool eventFilter(QObject* /*watched*/, QEvent* event) override
     {
+        // Not now: the parent is in the middle of showing or re-parenting its children.
         if (event->type() == QEvent::ParentChange || event->type() == QEvent::Show ||
             event->type() == QEvent::ShowToParent) {
-            adopt();
+            QMetaObject::invokeMethod(this, [this] { adopt(); }, Qt::QueuedConnection);
         }
         return false;
     }
