@@ -20,7 +20,8 @@ option(KSTYLE_WERROR "Treat warnings as errors" OFF)
 set(KSTYLE_QT_MIN_VERSION "6.11" CACHE STRING "Minimum required Qt6 version")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-include(Warnings)
+# By path: an app that adds this directory may have a Warnings module of its own.
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Warnings.cmake)
 
 if(KSTYLE_TOP_LEVEL)
     set(CMAKE_CXX_STANDARD 20)
@@ -35,7 +36,7 @@ endif()
 find_package(Qt6 ${KSTYLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Svg)
 if(KSTYLE_TOP_LEVEL)
     qt_standard_project_setup()
-    include(SnapSdkWorkaround)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SnapSdkWorkaround.cmake)
     if(MSVC)
         add_compile_options(/utf-8)
     endif()
