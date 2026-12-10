@@ -13,6 +13,8 @@
 - A search field in a sheet's title row has the focus when the sheet opens.
 - A menu can open under its button with their right edges in line, for a menu button at the
   end of a bar.
+- A note and a paragraph can hold a bold lead and links the app writes, and keep them when
+  the text size or the theme changes.
 - A status line can carry an icon of its own, such as a folder beside where files are saved.
 - A pane in the panel colour, for the side of a split view, with hairlines on the edges
   asked for, and the padding inside a pane.

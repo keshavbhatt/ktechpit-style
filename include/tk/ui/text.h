@@ -99,14 +99,23 @@ public:
     ~Paragraph() override;
 
     void setParagraph(const QString& text);
+    /// The paragraph from markup the app wrote: a bold lead (<b>), a link made with inlineLink.
+    /// Never text that came from a file or from the user.
+    void setRichParagraph(const QString& html);
     [[nodiscard]] QString paragraph() const { return m_text; }
 
 protected:
     void changeEvent(QEvent* event) override;
 
 private:
+    void show(const QString& html);
+
     QString m_text;
+    bool m_rich = false;
 };
+
+/// A link inside a paragraph's markup: `text` is escaped, the colour is the theme's link colour.
+[[nodiscard]] QString inlineLink(const QString& href, const QString& text);
 
 /// A number that is compared or changes in place: fixed-width digits.
 class NumberLabel : public QLabel
@@ -218,12 +227,16 @@ public:
     NoteBox(State state, const QString& text, const QString& action = {}, QWidget* parent = nullptr);
     ~NoteBox() override;
 
+    void setText(const QString& text);
+    /// Markup the app wrote, as Paragraph::setRichParagraph takes: its links send linkActivated.
+    void setRichText(const QString& html);
     [[nodiscard]] QPushButton* actionButton() const { return m_button; }
     [[nodiscard]] QLabel* words() const { return m_words; }
     [[nodiscard]] QWidget* mark() const;
 
 Q_SIGNALS:
     void actionTriggered();
+    void linkActivated(const QString& href);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -234,7 +247,7 @@ private:
 
     State m_state;
     Icon* m_icon;
-    QLabel* m_words;
+    Paragraph* m_words;
     QPushButton* m_button = nullptr;
     QBoxLayout* m_outer;
     QBoxLayout* m_line;

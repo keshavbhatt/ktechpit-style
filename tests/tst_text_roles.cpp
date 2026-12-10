@@ -205,6 +205,23 @@ private Q_SLOTS:
         QCOMPARE(font(Role::BodyStrong).weight(), QFont::DemiBold);
     }
 
+    void aRichNoteKeepsItsMarkupAndSendsItsLinks()
+    {
+        NoteBox note(State::Note, u"plain <b>not bold</b>"_s);
+        QVERIFY(note.words()->text().contains(u"&lt;b&gt;"_s)); // plain text is escaped
+        note.setRichText(u"<b>Lead.</b> More, %1."_s.arg(inlineLink(u"#more"_s, u"Read <this>"_s)));
+        QVERIFY(note.words()->text().contains(u"<b>Lead.</b>"_s));
+        QVERIFY(note.words()->text().contains(u"Read &lt;this&gt;"_s));
+        QCOMPARE(note.accessibleName(), u"Lead. More, Read <this>."_s);
+        QFont bigger = note.words()->font();
+        bigger.setPointSizeF(bigger.pointSizeF() + 2);
+        note.words()->setFont(bigger); // a font change keeps the markup
+        QVERIFY(note.words()->text().contains(u"<b>Lead.</b>"_s));
+        QSignalSpy links(&note, &NoteBox::linkActivated);
+        Q_EMIT note.words()->linkActivated(u"#more"_s);
+        QCOMPARE(links.count(), 1);
+    }
+
     void aStatusLineCanCarryAnIconOfItsOwn()
     {
         StatusLine line(State::Note, u"Saved as you speak, in Music."_s);

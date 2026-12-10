@@ -17,6 +17,7 @@
 #include <QMetaMethod>
 #include <QPainter>
 #include <QPushButton>
+#include <QTextDocument>
 #include <QStyle>
 #include <QStyleOption>
 #include <QToolButton>
@@ -208,22 +209,50 @@ Paragraph::~Paragraph() = default;
 void Paragraph::setParagraph(const QString& text)
 {
     m_text = text;
+    m_rich = false;
     QString html = text.toHtmlEscaped();
     html.replace(u'\n', u"<br>"_s);
+    show(html);
+    setAccessibleName(text);
+}
+
+void Paragraph::setRichParagraph(const QString& html)
+{
+    m_text = html;
+    m_rich = true;
+    show(html);
+    QTextDocument plain;
+    plain.setHtml(html);
+    setAccessibleName(plain.toPlainText());
+    setTextInteractionFlags(html.contains(u"<a "_s) ? Qt::LinksAccessibleByMouse | Qt::LinksAccessibleByKeyboard
+                                                   : Qt::NoTextInteraction);
+}
+
+void Paragraph::show(const QString& html)
+{
     // Qt scales a line's own height; the design asks for 1.45 times the size of the type.
     const QFontMetricsF metrics(font());
     const qreal typeSize = QFontInfo(font()).pixelSize();
     const int percent = std::max(100, qRound(145.0 * typeSize / metrics.height()));
     setText(u"<p style=\"line-height:%1%; margin:0\">"_s.arg(percent) + html + u"</p>"_s);
-    setAccessibleName(text);
 }
 
 void Paragraph::changeEvent(QEvent* event)
 {
     QLabel::changeEvent(event);
-    if (event->type() == QEvent::FontChange && !m_text.isEmpty()) {
-        setParagraph(m_text);
+    if ((event->type() == QEvent::FontChange || event->type() == QEvent::PaletteChange) && !m_text.isEmpty()) {
+        if (m_rich) {
+            show(m_text);
+        } else {
+            setParagraph(m_text);
+        }
     }
+}
+
+QString inlineLink(const QString& href, const QString& text)
+{
+    // The colour is the palette's, so a theme switch recolours it.
+    return u"<a href=\"%1\" style=\"text-decoration:none\">%2</a>"_s.arg(href.toHtmlEscaped(), text.toHtmlEscaped());
 }
 
 NumberLabel::NumberLabel(const QString& text, Role role, QWidget* parent)
@@ -584,7 +613,20 @@ NoteBox::NoteBox(State state, const QString& text, const QString& action, QWidge
         m_line->addWidget(m_button, 0, Qt::AlignTop);
         connect(m_button, &QPushButton::clicked, this, &NoteBox::actionTriggered);
     }
+    connect(m_words, &QLabel::linkActivated, this, &NoteBox::linkActivated);
     setAccessibleName(text);
+}
+
+void NoteBox::setText(const QString& text)
+{
+    m_words->setParagraph(text);
+    setAccessibleName(text);
+}
+
+void NoteBox::setRichText(const QString& html)
+{
+    m_words->setRichParagraph(html);
+    setAccessibleName(m_words->accessibleName());
 }
 
 NoteBox::~NoteBox() = default;
