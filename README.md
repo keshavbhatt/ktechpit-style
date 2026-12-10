@@ -86,6 +86,110 @@ tk::ui::setTheme(tk::ui::Theme::Dark);   // or Light, or System
 Parts repaint on their own. Code that keeps a colour of its own listens to
 `tk::ui::notifier()`.
 
+### Size of text and controls
+
+Text and layout follow the size set on the desktop: `k = max(desktop pt, 10) / 10`, and every
+size and gap is multiplied by `k`. On top of that the app has one setting of its own, a
+multiplier of 100%, 110%, 125% or 150%. 100% is the desktop's size. The result is capped:
+`k = min(max(desktop pt, 10) / 10 x size, 1.6)`, so 150% on a 13 pt desktop gives 1.6.
+
+```cpp
+tk::ui::setTextSize(1.25);               // 1.0, 1.1, 1.25 or 1.5
+const qreal size = tk::ui::textSize();
+```
+
+Both the desktop's size and this setting apply at once to windows that are already open:
+gaps, margins and fixed sizes of every layout follow, so nothing has to be rebuilt or
+restarted. Code that keeps a size of its own listens to `notifier()->scaleChanged`.
+
+The module stores nothing. The app hands the stored values over after `init`, and gets the
+user's choices back through two hooks:
+
+```cpp
+tk::ui::Config config;
+config.storeTheme = [&settings](tk::ui::Theme theme) { settings.setValue("theme", int(theme)); };
+config.storeTextSize = [&settings](qreal size) { settings.setValue("textSize", size); };
+tk::ui::init(app, config);
+tk::ui::setTheme(tk::ui::Theme(settings.value("theme", 0).toInt()));
+tk::ui::setTextSize(settings.value("textSize", 1.0).toDouble());
+```
+
+The hooks are called by the Settings sheet's Appearance page (below), which is where the
+user changes both.
+
+**Coming from a zoom setting.** An app that set `QT_SCALE_FACTOR` from a stored value at
+startup drops that code: the environment variable needs a restart, blurs one-pixel lines at
+fractional steps, and goes around the 10 pt floor and the 1.6 cap. Map the stored value to
+the multiplier instead: 0.9 and 1.0 become 1.0 (there is no step under 100%), and larger
+values go to the nearest of 1.1, 1.25 and 1.5.
+
+### Popups and their shadows
+
+Menus, tooltips, list popups and toasts float on a soft drop shadow. The shadow is drawn
+inside the popup's own window, which needs windows with see-through parts. Qt has no call
+that tells whether the desktop can show those, so the module decides: yes on Wayland,
+Windows and macOS; on X11 only while a compositor is running (asked through libxcb when the
+module is built with it). Where it cannot, popups keep a square one-pixel edge. To decide
+yourself, set `Config::popupShadows` to `true` or `false`.
+
+The room for the shadow does not move a popup: a menu's box opens where the menu was asked
+to, and a click on the shadow closes the menu like a click outside.
+
+## Sheets, not dialog windows
+
+Questions, forms and messages open as a sheet inside the window (`tk::ui::Sheet`), never as
+a window of their own. One exception: opening and saving files, and printing, use the
+system's own dialogs (`QFileDialog`, `QPrintDialog`, `QPrintPreviewDialog`,
+`QPageSetupDialog`), because the desktop's file chooser and print dialog know the user's
+places, portals and printers.
+
+`scripts/ui_lint.py <dir>` reports any other dialog window: a class derived from `QDialog`,
+a `QDialog` made in place, `QMessageBox`, `QInputDialog`, `QProgressDialog`, `QErrorMessage`,
+`QWizard`, `QColorDialog` and `QFontDialog`. A line that must keep one ends in
+`// ui_lint: dialog allowed: <why>`. In tests, `tk::ui::testing::dialogWindows()` lists
+dialog windows that are open.
+
+## The sheets every app shares
+
+`tk/ui/shared.h` has the sheets every app needs, laid out and worded once. The app fills
+them with its own content and connects what they ask for.
+
+```cpp
+auto* settings = new tk::ui::SettingsSheet;
+SettingsPage* general = settings->addPage(u"settings"_s, tr("General"));
+SettingsSection* start = general->addSection(tr("Start"));
+Switch* tray = start->addSwitch(tr("Keep running in the tray"), tr("Reminders still arrive."));
+start->addFields({Field::combo(tr("Language"), languages)});
+settings->addAppearancePage();           // theme, and the size of text and controls
+settings->open(window);
+```
+
+- **SettingsSheet**: pages in a list at the left, a search that narrows every page to the
+  rows that match, and one button, Close, beside "Changes are saved as you make them." The
+  app connects each control and saves as it changes. `addAppearancePage()` gives the page
+  every app has.
+- **WhatsNewSheet**: takes a list of `Release` (version, then items with an icon, a title
+  and a line of text), newest first; a list in the title row picks older versions.
+- **AboutSheet**: takes an `AboutInfo` (name, version, the app's icon, link buttons, other
+  apps). It emits `whatsNewRequested`, `reportRequested`, `shortcutsRequested` and
+  `linkActivated(url)`; the app opens the sheet or the address.
+- **ReportSheet**: one field for what happened, and a box that shows exactly what is sent
+  with the report (`reportDetails()` gives the usual lines). It sends nothing itself:
+  `openPageRequested(report)` hands the text to the app.
+- **DropArea**: makes the whole window a drop target. The app gives a function that looks at
+  what is held over the window and answers with a `DropVerdict`: whether it takes it, a
+  title ("Drop to add 2 PDFs") and a note (what will be left out, or what the app does
+  take). Nothing shows until files are held over the window; `dropped` and `refused` tell
+  what was let go.
+
+## Long or slow work
+
+`ProgressLine` can show that a job is alive while its bar grows too slowly to see:
+`setRing(true)` puts a ring beside the words, `setSweep(true)` runs a slow band along the
+bar (not shown when animations are off). `setRate()` adds a rate after the count
+("3.2 of 574 MB · 26 kB/s"), and `aboutDuration(seconds)` turns a time into words such as
+"about 6 hours". None of these is on by default.
+
 ## Using the parts
 
 ```cpp
@@ -99,7 +203,7 @@ row->setSpacing(gap::related());
 ```
 
 Sizes and gaps come from `gap::`, `pad::`, `size::` and `scaled()`, never from raw numbers:
-they grow with the desktop's text size. `scripts/ui_lint.py <dir>` reports raw numbers.
+they grow with the text size. `scripts/ui_lint.py <dir>` reports raw numbers.
 
 ## Build and try the gallery
 
@@ -118,7 +222,10 @@ The gallery reads these for screenshots and checks:
 | `KSTYLE_DEBUG_BRAND` | `invoicedesk`, `pdfsumo`, `omnidict`, `resumedesk`, `nightflap` or `paraphrase` |
 | `KSTYLE_DEBUG_FONT_PT` | the desktop text size to pretend |
 | `KSTYLE_DEBUG_WINDOW_SIZE` | for example `1024x640` |
-| `KSTYLE_DEBUG_OPEN` | `form`, `confirm`, `sheet`, `toast`, `menu` or `list` |
+| `KSTYLE_DEBUG_LIVE_FONT_PT` | change the desktop text size once the window is up |
+| `KSTYLE_DEBUG_TEXT_SIZE` | the app's size of text and controls, `1.0` to `1.5` |
+| `KSTYLE_DEBUG_LIVE_TEXT_SIZE` | the same, changed once the window is up |
+| `KSTYLE_DEBUG_OPEN` | `form`, `confirm`, `sheet`, `settings`, `whatsnew`, `about`, `report`, `drop`, `droprefuse`, `toast`, `menu`, `list` or `tip` |
 | `KSTYLE_DEBUG_GRAB` | write a PNG of the window to this path and quit |
 | `KSTYLE_DEBUG_GRAB_FULL` | `1`: grab the whole page, not only what the window shows |
 | `KSTYLE_DEBUG_FAULTS` | `1`: print what the checks find; exit 1 if anything |

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Size of text and controls: a setting of 100%, 110%, 125% or 150% that makes everything in
+  the app larger, on top of the size set on the desktop. It applies at once, with no restart.
+- A change of text size, from the desktop or from the app, now reaches windows that are
+  already open: spacing, margins and the sizes of every part follow straight away.
+- Menus, tooltips, list popups and toasts float on a soft shadow. On desktops that cannot
+  show it they keep a plain edge.
+- Settings, What's new, About and Report a problem are ready-made sheets that look and read
+  the same in every app. Settings has a search, and an Appearance page with the theme and
+  the size of text and controls.
+- Dropping files: while files are held over a window it says what letting go will do, or
+  that it cannot take them.
+- Long or slow work can show that it is still alive, how fast it is going, and how long it
+  will take in plain words such as "about 6 hours".
+- Questions, forms and messages always open inside the window. Only opening and saving files
+  and printing use the system's own dialogs; a check reports any other dialog window.
+- Fixed: a short settings page or sheet no longer shows a scroll bar; the line beside a
+  sheet's buttons sits level with them; a sheet taller than its window scrolls instead of
+  squeezing its rows.
+
 ## 0.1.0 (unreleased)
 
 First version: one shared look for Ktechpit's desktop apps.
