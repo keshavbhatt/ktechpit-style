@@ -56,6 +56,9 @@ public:
 
     /// Gives the row a quiet fill of its own, for a row that stands alone as a tile.
     void setFilled(bool filled);
+    /// No padding at the sides and no fill under the pointer: for rows that only show something,
+    /// inside a section, their words in line with the section's (the models of Settings).
+    void setFlush(bool flush);
     void setSelected(bool selected);
     [[nodiscard]] bool isSelected() const { return m_selected; }
     /// The second line says what is happening and a ring turns at the right; empty ends it.
@@ -100,6 +103,7 @@ private:
     bool m_noteWraps = false;
     bool m_selected = false;
     bool m_filled = false;
+    bool m_flush = false;
     bool m_hover = false;
     bool m_pressed = false;
     bool m_clickable = false;

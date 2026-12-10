@@ -155,6 +155,29 @@ private Q_SLOTS:
         QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
     }
 
+    // Rows that only show something sit in line with their section's words, with no fill
+    // under the pointer.
+    void aFlushRowLinesUpWithItsSection()
+    {
+        auto* sheet = new SettingsSheet;
+        SettingsSection* section = sheet->addPage(u"keyboard"_s, u"Shortcuts"_s)->addSection(u"Everywhere"_s);
+        auto* row = new ListRow(u"New invoice"_s);
+        row->setFlush(true);
+        section->addRow(row, u"New invoice"_s);
+        sheet->open(m_window);
+        QTRY_VERIFY(row->isVisible());
+        const QLabel* label = nullptr;
+        for (const QLabel* l : section->findChildren<QLabel*>()) {
+            if (l->text() == u"Everywhere"_s) {
+                label = l;
+            }
+        }
+        QVERIFY(label != nullptr);
+        QCOMPARE(row->titleLabel()->mapTo(sheet, QPoint()).x(), label->mapTo(sheet, QPoint()).x());
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+        sheet->finish(false);
+    }
+
     void settingsFitsAndSaysChangesAreSaved()
     {
         SettingsSheet* sheet = settings();

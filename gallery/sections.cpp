@@ -1110,6 +1110,7 @@ SettingsSheet* settingsSheet()
     for (const auto& [name, key] : QList<std::pair<QString, QString>>{
              {u"New invoice"_s, u"Ctrl+N"_s}, {u"Search"_s, u"Ctrl+K"_s}, {u"Settings"_s, u"Ctrl+,"_s}}) {
         auto* row = new ListRow(name);
+        row->setFlush(true);
         row->addAction(keyCaps(key, row));
         common->addRow(row, name + u' ' + key);
     }

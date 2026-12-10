@@ -248,6 +248,15 @@ void ListRow::setFilled(bool filled)
     update();
 }
 
+void ListRow::setFlush(bool flush)
+{
+    m_flush = flush;
+    const int side = flush ? 0 : pad::row();
+    const QMargins was = m_row->contentsMargins();
+    m_row->setContentsMargins(side, was.top(), side, was.bottom());
+    update();
+}
+
 void ListRow::restyle()
 {
     const bool strong = m_selected || m_note != nullptr;
@@ -276,7 +285,7 @@ void ListRow::paintEvent(QPaintEvent* /*event*/)
         back = Qt::transparent;
     } else if ((m_pressed && m_clickable) || frozen == u"pressed") {
         back = t.pressed;
-    } else if (m_hover || frozen == u"hover") {
+    } else if ((m_hover && !m_flush) || frozen == u"hover") {
         back = t.hover;
     }
     paint::fillRounded(&p, QRectF(rect()), radius::control, back);
