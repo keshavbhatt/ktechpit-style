@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include "tk/ui/tokens.h"
+
+#include <QFont>
+#include <QObject>
+#include <QString>
+
+class QApplication;
+class QPainter;
+class QRectF;
+class QWidget;
+
+namespace tk::ui {
+
+enum class Role
+{
+    Display,    ///< the number that matters on a card
+    Title,      ///< the title of the page, one per page
+    Heading,    ///< card, section and sheet titles
+    Body,
+    BodyStrong, ///< the name in a two-line row, the main button
+    Small,      ///< second lines, help, table headings, badges
+    Label,      ///< the heading of a group of controls
+    Mono,       ///< ids, codes, diagnostics
+};
+
+/// The colour a text or icon is drawn in, by name, so it follows a theme switch.
+enum class Tone
+{
+    Text,
+    Muted,
+    Faint,
+    Accent,
+    AccentText,
+    Link,
+    Success,
+    Warning,
+    Danger,
+    Info,
+    White,
+};
+
+enum class Theme
+{
+    System,
+    Light,
+    Dark,
+};
+
+struct Config
+{
+    Brand brand;
+    Mood mood = Mood::Refined;
+    QString appName;
+};
+
+/// Sets the look up: Fusion under a thin style of our own, the palette, the style sheet, the
+/// text sizes from the desktop's font, and the theme from the desktop's colour scheme, which it
+/// then follows while the app runs. Call once, after QApplication is made and before any window.
+void init(QApplication& app, const Config& config);
+/// Follows the desktop (the default), or holds light or dark. Native dialogs follow too.
+void setTheme(Theme theme);
+[[nodiscard]] bool isDark();
+/// Changes the brand or the mood while the app runs (the gallery does; an app has one of each).
+void setConfig(const Config& config);
+[[nodiscard]] const Config& config();
+[[nodiscard]] const Tokens& tokens();
+[[nodiscard]] QColor color(Tone tone);
+
+/// Tells when the theme, the brand, the mood or the desktop's font changed. Colours and fonts of
+/// the parts follow by themselves; spacing a window was built with is kept until it is rebuilt.
+class StyleNotifier : public QObject
+{
+    Q_OBJECT
+
+public:
+    using QObject::QObject;
+
+Q_SIGNALS:
+    void changed();
+    void scaleChanged();
+};
+[[nodiscard]] StyleNotifier* notifier();
+
+/// What the desktop's font size means for text and layout.
+struct TextScale
+{
+    qreal basePt; ///< body text: the desktop's size, never under 10 pt
+    qreal k;      ///< the layout scale: basePt / 10, never over 1.6
+};
+[[nodiscard]] TextScale textScaleFor(qreal desktopPt);
+/// The point size of `role` at a body size of `basePt`.
+[[nodiscard]] qreal rolePointSize(Role role, qreal basePt, Mood mood);
+/// The layout scale in use (1.0 on a 10 pt desktop).
+[[nodiscard]] qreal textScale();
+/// `px` at the layout scale, rounded to whole pixels.
+[[nodiscard]] int scaled(qreal px);
+
+/// Space between things, by how closely they belong together.
+namespace gap {
+[[nodiscard]] int tight();    ///< rows of one list
+[[nodiscard]] int small();    ///< a label and its field; a title and its second line
+[[nodiscard]] int related();  ///< an icon and its words; buttons in a row
+[[nodiscard]] int items();    ///< a picture and its text; the parts of a row
+[[nodiscard]] int groups();   ///< rows of a form; the parts of a card or sheet
+[[nodiscard]] int sections(); ///< sections of a page or panel
+} // namespace gap
+
+/// Space between an edge and what is inside it.
+namespace pad {
+[[nodiscard]] int list();    ///< a list card's edge to its rows
+[[nodiscard]] int row();     ///< inside a row or menu item, left and right
+[[nodiscard]] int control(); ///< inside a button, left and right
+[[nodiscard]] int card();
+[[nodiscard]] int sheet();
+[[nodiscard]] int page();
+} // namespace pad
+
+namespace size {
+[[nodiscard]] int control();      ///< 32
+[[nodiscard]] int controlSmall(); ///< 26, inside rows and panel sections
+[[nodiscard]] int controlLarge(); ///< 40, the one main button at the foot of a tool
+[[nodiscard]] int row();          ///< 40
+[[nodiscard]] int icon();         ///< 16, beside words
+[[nodiscard]] int iconNav();      ///< 18, in the rail
+[[nodiscard]] int iconMedium();   ///< 20, icon-only toolbar buttons
+[[nodiscard]] int iconLarge();    ///< 28, empty states and tiles
+[[nodiscard]] int railOpen();
+[[nodiscard]] int railFolded();
+[[nodiscard]] int sheetSmall();
+[[nodiscard]] int sheetMedium();
+[[nodiscard]] int sheetLarge();
+} // namespace size
+
+/// Corners, in pixels. They do not scale with the text.
+namespace radius {
+inline constexpr int xs = 4;
+inline constexpr int control = 8;
+inline constexpr int sheet = 16;
+[[nodiscard]] int card();
+/// A button or field `height` px tall: 8, or half the height where the mood draws pills.
+[[nodiscard]] qreal button(int height);
+[[nodiscard]] qreal field(int height);
+} // namespace radius
+
+[[nodiscard]] QFont font(Role role);
+/// `font` with fixed-width digits, for numbers that are compared or change in place.
+[[nodiscard]] QFont numeric(QFont font);
+/// Gives `widget` the font of `role`; it follows a change of the desktop's font.
+void setRole(QWidget* widget, Role role);
+/// Draws a label's text in `tone`.
+void setTone(QWidget* widget, Tone tone);
+
+/// Whether `widget` should show that it has the focus: only when the focus came from the
+/// keyboard (Tab, a shortcut), not from a click.
+[[nodiscard]] bool showsFocusRing(const QWidget* widget);
+/// Draws the keyboard focus ring around `widget` whether it has the focus or not: for a gallery
+/// of states.
+void pinFocusRing(QWidget* widget);
+/// Holds every turning ring and slide still (grabs and tests), or lets them move again.
+void setAnimationsOff(bool off);
+/// `ms`, or 0 when the desktop has animations turned off.
+[[nodiscard]] int duration(int ms);
+/// A window title with the app's name after it, joined with a plain hyphen.
+[[nodiscard]] QString titleWithApp(const QString& title);
+
+/// The soft shadow of a floating part (a sheet, a toast) around `box`.
+void paintShadow(QPainter* painter, const QRectF& box, qreal corner);
+/// How far that shadow reaches past the box.
+[[nodiscard]] int shadowReach();
+/// The wash behind a page title in the Stage mood; nothing in Refined.
+void paintWash(QPainter* painter, const QWidget* page);
+
+} // namespace tk::ui
