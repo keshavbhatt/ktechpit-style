@@ -262,6 +262,16 @@ QPushButton* Sheet::setCloseFoot(const QString& note)
     return m_cancel;
 }
 
+void Sheet::addFootLead(QWidget* lead)
+{
+    ensureFoot();
+    Q_ASSERT_X(m_footRow != nullptr, "tk::ui::Sheet::addFootLead", "set the foot first");
+    if (m_footRow != nullptr) {
+        lead->setParent(m_foot);
+        m_footRow->insertWidget(0, lead);
+    }
+}
+
 void Sheet::setFootLine(State state, const QString& text)
 {
     ensureFoot();
@@ -359,6 +369,15 @@ void Sheet::open(QWidget* window)
             if (input && w->isEnabled() && w->isVisibleTo(this)) {
                 first = w;
                 break;
+            }
+        }
+    }
+    if (first == nullptr && !m_destructive) {
+        // A search field in the title row, as on Keyboard shortcuts.
+        for (int i = 0; i < m_titleRow->count() && first == nullptr; ++i) {
+            auto* field = qobject_cast<QLineEdit*>(m_titleRow->itemAt(i)->widget());
+            if (field != nullptr && field->isEnabled() && field->isVisibleTo(this)) {
+                first = field;
             }
         }
     }

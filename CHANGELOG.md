@@ -2,6 +2,16 @@
 
 ## 0.2.0 (unreleased)
 
+- A split button: the usual action at a click, and beside it an arrow with a menu of other
+  ways to do the same thing, such as "Copy text with times".
+- A list of details: names and their values, one pair to a line, for the facts about one
+  thing.
+- A Keyboard shortcuts sheet with a search, the same in every app.
+- What's new can show a version as its changelog writes it: the opening line, then each
+  group of changes as a plain list.
+- About can carry a line under the app's name, who made it, and a Legal notices link.
+- A search field in a sheet's title row has the focus when the sheet opens.
+
 - Scroll bars reach the edge of the window, so with the window maximized the pointer pushed
   against the edge of the screen lands on them and can drag them.
 - Size of text and controls: a setting of 100%, 110%, 125% or 150% that makes everything in

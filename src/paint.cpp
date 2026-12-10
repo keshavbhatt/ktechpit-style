@@ -301,7 +301,20 @@ void button(QPainter* painter, const QStyleOption* option, const QWidget* widget
     } else if (s.size == u"field") {
         corner = std::max(radius::field(size::control()) - 2.0, 4.0);
     }
-    fillRounded(painter, box, corner, c.back);
+    // The two parts of a split button meet with square corners on the side they share.
+    const QString join = widget->property("join").toString();
+    if (join.isEmpty() || c.back.alpha() == 0) {
+        fillRounded(painter, box, corner, c.back);
+    } else {
+        const bool squareRight = (join == u"end") != (option->direction == Qt::RightToLeft);
+        QPainterPath shape;
+        shape.addRoundedRect(box, corner, corner);
+        QPainterPath square;
+        square.addRect(squareRight ? box.adjusted(box.width() / 2.0, 0, 0, 0) : box.adjusted(0, 0, -box.width() / 2.0, 0));
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(c.back);
+        painter->drawPath(shape.united(square));
+    }
 
     QFont f = s.font;
     if (s.segment() && !checked) {

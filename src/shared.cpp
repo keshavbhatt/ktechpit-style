@@ -480,6 +480,28 @@ void WhatsNewSheet::setCurrentRelease(int index)
         row->addLayout(words, 1);
         m_items->addLayout(row);
     }
+    const Release& release = m_releases.at(index);
+    if (!release.intro.isEmpty()) {
+        m_items->insertWidget(0, new Paragraph(release.intro, this));
+    }
+    for (const NewsGroup& group : release.groups) {
+        auto* part = new QVBoxLayout;
+        part->setSpacing(gap::small());
+        part->addWidget(sectionLabel(group.heading, this));
+        auto* list = new QVBoxLayout;
+        list->setSpacing(gap::related());
+        for (const QString& item : group.items) {
+            auto* line = new QHBoxLayout;
+            line->setSpacing(gap::small());
+            QLabel* bullet = label(u"\u2022"_s, Role::Body, Tone::Muted, this);
+            bullet->setAccessibleName(QString());
+            line->addWidget(bullet, 0, Qt::AlignTop);
+            line->addWidget(new Paragraph(item, this), 1);
+            list->addLayout(line);
+        }
+        part->addLayout(list);
+        m_items->addLayout(part);
+    }
 }
 
 // ---- About ----
@@ -518,6 +540,15 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
     names->addLayout(version);
     head->addLayout(names, 1);
     body()->addLayout(head);
+
+    if (!info.line.isEmpty()) {
+        auto* promise = new Paragraph(info.line, this);
+        setTone(promise, Tone::Muted);
+        auto* holder = new QVBoxLayout;
+        inset(holder);
+        holder->addWidget(promise);
+        body()->addLayout(holder);
+    }
 
     if (!info.links.isEmpty()) {
         auto* links = new QHBoxLayout;
@@ -573,10 +604,158 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
         more->addLayout(grid);
         body()->addLayout(more);
     }
-    setCloseFoot(tr("Made by Ktechpit"));
+    const QString madeBy = info.madeBy.isEmpty() ? tr("Made by Ktechpit") : info.madeBy;
+    if (!info.legalNotices) {
+        setCloseFoot(madeBy);
+        return;
+    }
+    auto* maker = new QVBoxLayout;
+    inset(maker);
+    maker->addWidget(label(madeBy, Role::Small, Tone::Muted, this));
+    body()->addLayout(maker);
+    setCloseFoot();
+    QPushButton* legal = button(tr("Legal notices"), Kind::Link, Size::Default, {}, this);
+    connect(legal, &QPushButton::clicked, this, &AboutSheet::legalNoticesRequested);
+    addFootLead(legal);
 }
 
 AboutSheet::~AboutSheet() = default;
+
+// ---- Keyboard shortcuts ----
+
+namespace {
+
+/// `text` with the first match of `query` in bold, as rich text.
+QString marked(const QString& text, const QString& query)
+{
+    const qsizetype at = query.isEmpty() ? -1 : text.indexOf(query, 0, Qt::CaseInsensitive);
+    if (at < 0) {
+        return text.toHtmlEscaped();
+    }
+    return text.left(at).toHtmlEscaped() + u"<b>"_s + text.mid(at, query.size()).toHtmlEscaped() + u"</b>"_s +
+           text.mid(at + query.size()).toHtmlEscaped();
+}
+
+bool matches(const ShortcutGroup& group, const ShortcutRow& row, const QString& query)
+{
+    return query.isEmpty() || row.text.contains(query, Qt::CaseInsensitive) ||
+           group.name.contains(query, Qt::CaseInsensitive) || keysInWords(row.keys).contains(query, Qt::CaseInsensitive);
+}
+
+/// The keys of a row in caps: alternatives with "or" between them, the keys of a pair after a comma.
+QWidget* capsOf(const QString& keys, QWidget* parent)
+{
+    auto* holder = new QWidget(parent);
+    auto* row = new QHBoxLayout(holder);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(gap::related());
+    const QStringList pairs = keys.split(u';', Qt::SkipEmptyParts);
+    for (qsizetype p = 0; p < pairs.size(); ++p) {
+        QStringList either;
+        for (const QString& key : pairs.at(p).split(u'|', Qt::SkipEmptyParts)) {
+            either << keyText(QKeySequence::fromString(key, QKeySequence::PortableText));
+        }
+        if (p + 1 == pairs.size()) {
+            row->addWidget(keyCaps(either.join(u", "_s), holder));
+            continue;
+        }
+        // The comma that ends one pair's keys sits against them, as in running text.
+        auto* pair = new QHBoxLayout;
+        pair->setSpacing(scaled(2));
+        pair->addWidget(keyCaps(either.join(u", "_s), holder));
+        pair->addWidget(label(u","_s, Role::Body, Tone::Muted, holder));
+        row->addLayout(pair);
+    }
+    return holder;
+}
+
+} // namespace
+
+ShortcutSheet::ShortcutSheet(const QList<ShortcutGroup>& groups, const QString& first, QWidget* parent)
+    : Sheet(tr("Keyboard shortcuts"), parent, SheetWidth::Small)
+    , m_groups(groups)
+    , m_search(tk::ui::searchField(tr("Search shortcuts")))
+    , m_list(new QWidget(this))
+    , m_none(new EmptyState(u"search"_s, tr("No shortcut found"), tr("Try another word."), EmptyKind::Neutral, this))
+{
+    const auto at = std::find_if(m_groups.begin(), m_groups.end(),
+                                 [&first](const ShortcutGroup& group) { return group.id == first; });
+    if (at != m_groups.end() && at != m_groups.begin()) {
+        std::rotate(m_groups.begin(), at, at + 1);
+    }
+    m_search->setParent(this);
+    m_search->setFixedWidth(scaled(170));
+    titleRow()->insertWidget(titleRow()->count() - 1, m_search);
+    new QVBoxLayout(m_list);
+    m_list->layout()->setContentsMargins(0, 0, 0, 0);
+    QPushButton* clear = button(tr("Clear the search"), Kind::Default, Size::Default, {}, m_none);
+    connect(clear, &QPushButton::clicked, m_search, &QLineEdit::clear);
+    m_none->addAction(clear);
+    // A steady height, so the sheet does not jump while the search narrows the list.
+    auto* area = new QWidget(this);
+    auto* stack = new QVBoxLayout(area);
+    stack->setContentsMargins(0, 0, 0, 0);
+    stack->setSpacing(0);
+    stack->addWidget(m_list);
+    stack->addWidget(m_none);
+    stack->addStretch(1);
+    body()->addWidget(area);
+    setCloseFoot();
+    connect(m_search, &QLineEdit::textChanged, this, &ShortcutSheet::refresh);
+    refresh();
+    area->setMinimumHeight(m_list->sizeHint().height());
+    m_search->setFocus();
+}
+
+ShortcutSheet::~ShortcutSheet() = default;
+
+void ShortcutSheet::search(const QString& text)
+{
+    m_search->setText(text);
+}
+
+void ShortcutSheet::refresh()
+{
+    const QString query = m_search->text().trimmed();
+    auto* column = static_cast<QVBoxLayout*>(m_list->layout());
+    emptyLayout(column);
+    column->setSpacing(gap::groups());
+    m_shown = 0;
+    for (const ShortcutGroup& group : std::as_const(m_groups)) {
+        QList<const ShortcutRow*> rows;
+        for (const ShortcutRow& row : group.rows) {
+            if (matches(group, row, query)) {
+                rows << &row;
+            }
+        }
+        if (rows.isEmpty()) {
+            continue;
+        }
+        m_shown += static_cast<int>(rows.size());
+        auto* part = new QVBoxLayout;
+        part->setSpacing(gap::small());
+        part->addWidget(sectionLabel(group.name, m_list));
+        auto* lines = new QVBoxLayout;
+        lines->setSpacing(gap::related());
+        for (const ShortcutRow* row : std::as_const(rows)) {
+            auto* line = new QHBoxLayout;
+            line->setSpacing(gap::items());
+            QLabel* name = label(marked(row->text, query), Role::Body, Tone::Text, m_list);
+            name->setTextFormat(Qt::RichText);
+            name->setWordWrap(true);
+            line->addWidget(name, 1);
+            line->addWidget(capsOf(row->keys, m_list), 0, Qt::AlignVCenter);
+            lines->addLayout(line);
+        }
+        part->addLayout(lines);
+        column->addLayout(part);
+    }
+    m_list->setVisible(m_shown > 0);
+    m_none->setVisible(m_shown == 0);
+    if (m_shown == 0) {
+        m_none->titleLabel()->setText(tr("Nothing matches \u201c%1\u201d").arg(query));
+    }
+}
 
 // ---- Report a problem ----
 

@@ -4,6 +4,7 @@
 #include "tk/ui/text.h"
 
 #include <QFrame>
+#include <QList>
 #include <QString>
 
 class QBoxLayout;
@@ -103,6 +104,31 @@ private:
     bool m_pressed = false;
     bool m_clickable = false;
     bool m_unavailable = false;
+};
+
+/// The details of one thing, a name and its value to a line, each line on a hairline: "Length
+/// 1:02:15", "Model Balanced". Small type, the names muted at the left, the values at the right,
+/// cut at the end with the whole of it in a tooltip.
+class DetailList : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(DetailList)
+
+public:
+    explicit DetailList(QWidget* parent = nullptr);
+    ~DetailList() override;
+
+    /// Adds a line and returns its index.
+    int addRow(const QString& name, const QString& value);
+    void setValue(int row, const QString& value);
+    [[nodiscard]] QString value(int row) const;
+    [[nodiscard]] int count() const { return static_cast<int>(m_values.size()); }
+    /// Removes every line.
+    void clear();
+
+private:
+    QVBoxLayout* m_column;
+    QList<ElidedLabel*> m_values;
 };
 
 /// A column for the rows of one list, a hair apart.

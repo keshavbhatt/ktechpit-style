@@ -7,6 +7,7 @@
 #include <QDragEnterEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
 #include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -14,6 +15,7 @@
 #include <QScrollBar>
 #include <QSignalSpy>
 #include <QTest>
+#include <QToolButton>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -253,6 +255,143 @@ private Q_SLOTS:
         QCOMPARE(links.count(), 2);
         QCOMPARE(testing::allFaults(m_window), QStringList());
         sheet->finish(false);
+    }
+
+    void whatsNewReadsAChangelogRelease()
+    {
+        Release release{u"0.2"_s, {}, u"Faster, and a fix."_s,
+                        {{u"Added"_s, {u"Search by town."_s, u"Duplicate an invoice."_s}},
+                         {u"Fixed"_s, {u"The due date stays put."_s}}}};
+        auto* sheet = new WhatsNewSheet({release});
+        sheet->open(m_window);
+        QTRY_VERIFY(sheet->isVisible());
+        QStringList shown;
+        const auto labels = sheet->findChildren<QLabel*>();
+        for (const QLabel* l : labels) {
+            if (!l->isHidden()) {
+                const auto* words = qobject_cast<const Paragraph*>(l);
+                shown << (words != nullptr ? words->paragraph() : l->text());
+            }
+        }
+        for (const QString& text : {u"Faster, and a fix."_s, u"Added"_s, u"Search by town."_s, u"Duplicate an invoice."_s,
+                                    u"Fixed"_s, u"The due date stays put."_s}) {
+            QVERIFY2(shown.contains(text), qPrintable(text));
+        }
+        QVERIFY2(shown.indexOf(u"Faster, and a fix."_s) < shown.indexOf(u"Added"_s), "the opening line comes first");
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        sheet->finish(false);
+    }
+
+    void aboutOffersLegalNotices()
+    {
+        AboutInfo info;
+        info.appName = u"Invoice Desk"_s;
+        info.version = u"2.4.0"_s;
+        info.mark = u"receipt"_s;
+        info.line = u"Your invoices stay on this computer."_s;
+        info.madeBy = u"Made by Ktechpit."_s;
+        info.legalNotices = true;
+        auto* sheet = new AboutSheet(info);
+        sheet->open(m_window);
+        QTRY_VERIFY(sheet->isVisible());
+        QSignalSpy legal(sheet, &AboutSheet::legalNoticesRequested);
+        QPushButton* link = named(sheet, u"Legal notices"_s);
+        QVERIFY(link != nullptr);
+        link->click();
+        QCOMPARE(legal.count(), 1);
+        QVERIFY(sheet->footLine()->isHidden());
+        const auto labels = sheet->findChildren<QLabel*>();
+        QVERIFY(std::any_of(labels.begin(), labels.end(), [](const QLabel* l) { return l->text() == u"Made by Ktechpit."_s; }));
+        QVERIFY(std::any_of(labels.begin(), labels.end(),
+                            [](const QLabel* l) {
+                                const auto* words = qobject_cast<const Paragraph*>(l);
+                                return words != nullptr && words->paragraph() == u"Your invoices stay on this computer."_s;
+                            }));
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+        sheet->finish(false);
+    }
+
+    void shortcutsSearchNarrowsTheList()
+    {
+        auto* sheet = new ShortcutSheet({{u"general"_s, u"General"_s, {{u"open"_s, u"Open files"_s, u"Ctrl+O"_s}}},
+                                         {u"transcript"_s,
+                                          u"Transcript"_s,
+                                          {{u"edit"_s, u"Edit the line"_s, u"Return|F2"_s},
+                                           {u"zoom"_s, u"Zoom in, zoom out"_s, u"Ctrl++;Ctrl+-"_s}}}},
+                                        u"transcript"_s);
+        sheet->open(m_window);
+        QTRY_VERIFY(sheet->searchField()->hasFocus());
+        QCOMPARE(sheet->shownRows(), 3);
+        const int tall = sheet->height();
+        const auto shownLabels = [sheet] {
+            QStringList out;
+            const auto labels = sheet->findChildren<QLabel*>();
+            for (const QLabel* l : labels) {
+                if (l->isVisibleTo(sheet)) {
+                    out << l->text();
+                }
+            }
+            return out;
+        };
+        QTRY_VERIFY(shownLabels().contains(u"Transcript"_s));
+        QVERIFY2(shownLabels().indexOf(u"Transcript"_s) < shownLabels().indexOf(u"General"_s),
+                 "the group it was opened from comes first");
+        sheet->search(u"f2"_s);
+        QCOMPARE(sheet->shownRows(), 1);
+        sheet->search(u"zoom"_s);
+        QCOMPARE(sheet->shownRows(), 1);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QTRY_COMPARE(sheet->height(), tall);
+        sheet->search(u"nothing like this"_s);
+        QCOMPARE(sheet->shownRows(), 0);
+        QPushButton* clear = named(sheet, u"Clear the search"_s);
+        QTRY_VERIFY(clear != nullptr && clear->isVisible());
+        clear->click();
+        QCOMPARE(sheet->shownRows(), 3);
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        sheet->finish(false);
+    }
+
+    void keysAreWrittenAsTheDesktopWritesThem()
+    {
+        QCOMPARE(keysInWords(u"Return|F2"_s), u"Enter or F2"_s);
+        QCOMPARE(keySequences(u"Ctrl++;Ctrl+-"_s).size(), 2);
+        QCOMPARE(tipWithKeys(u"Edit the line"_s, u"Return|F2"_s), u"Edit the line (Enter or F2)"_s);
+        QCOMPARE(tipWithKeys(u"Edit"_s, {}), u"Edit"_s);
+    }
+
+    void splitButtonOpensItsMenuUnderTheArrow()
+    {
+        const SplitButton split = splitButton(u"Copy text"_s, u"copy"_s, u"More ways to copy"_s, Kind::Default,
+                                              Size::Default, m_window);
+        addMenuItem(split.menu, u"clock"_s, u"Copy text with times"_s);
+        split.widget->move(40, 40);
+        split.widget->show();
+        QTRY_VERIFY(split.more->isVisible());
+        QCOMPARE(split.more->toolTip(), u"More ways to copy"_s);
+        QCOMPARE(split.main->text(), u"Copy text"_s);
+        QVERIFY(split.main->geometry().right() < split.more->geometry().left());
+        split.more->click();
+        QTRY_VERIFY(split.menu->isVisible());
+        const QMargins shadow = split.menu->contentsMargins();
+        const int menuRight = split.menu->geometry().right() - shadow.right();
+        const int arrowRight = split.more->mapToGlobal(QPoint(split.more->width() - 1, 0)).x();
+        QVERIFY2(std::abs(menuRight - arrowRight) <= 1, qPrintable(u"%1 vs %2"_s.arg(menuRight).arg(arrowRight)));
+        split.menu->close();
+        delete split.widget;
+    }
+
+    void detailListShowsNamesAndValues()
+    {
+        auto* list = new DetailList(m_window);
+        list->addRow(u"Length"_s, u"1:02:15"_s);
+        const int model = list->addRow(u"Model"_s, u"Fast"_s);
+        list->setValue(model, u"Balanced"_s);
+        QCOMPARE(list->count(), 2);
+        QCOMPARE(list->value(model), u"Balanced"_s);
+        list->clear();
+        QCOMPARE(list->count(), 0);
+        delete list;
     }
 
     void reportHandsOverWordsAndDetails()

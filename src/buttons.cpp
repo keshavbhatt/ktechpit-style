@@ -4,7 +4,11 @@
 #include "internal.h"
 #include "tk/ui/text.h"
 
+#include <QCoreApplication>
+#include <QHBoxLayout>
+#include <QMenu>
 #include <QPushButton>
+#include <QRegularExpression>
 #include <QTimer>
 #include <QToolButton>
 
@@ -72,6 +76,33 @@ QString tipWithKey(const QString& name, const QKeySequence& key)
     return key.isEmpty() ? name : name + u" ("_s + keyText(key) + u')';
 }
 
+QList<QKeySequence> keySequences(const QString& keys)
+{
+    QList<QKeySequence> out;
+    for (const QString& key : keys.split(QRegularExpression(u"[;|]"_s), Qt::SkipEmptyParts)) {
+        out << QKeySequence::fromString(key, QKeySequence::PortableText);
+    }
+    return out;
+}
+
+QString keysInWords(const QString& keys)
+{
+    QStringList pairs;
+    for (const QString& pair : keys.split(u';', Qt::SkipEmptyParts)) {
+        QStringList either;
+        for (const QString& key : pair.split(u'|', Qt::SkipEmptyParts)) {
+            either << keyText(QKeySequence::fromString(key, QKeySequence::PortableText));
+        }
+        pairs << either.join(u' ' + QCoreApplication::translate("tk::ui", "or") + u' ');
+    }
+    return pairs.join(u", "_s);
+}
+
+QString tipWithKeys(const QString& name, const QString& keys)
+{
+    return keys.isEmpty() ? name : name + u" ("_s + keysInWords(keys) + u')';
+}
+
 QPushButton* button(const QString& text, Kind kind, Size size, const QString& icon, QWidget* parent)
 {
     auto* b = new QPushButton(buttonText(text), parent);
@@ -93,6 +124,41 @@ QToolButton* iconButton(const QString& icon, const QString& tooltip, const QKeyS
         b->setShortcut(key);
     }
     return b;
+}
+
+SplitButton splitButton(const QString& text, const QString& icon, const QString& moreTooltip, Kind kind, Size size,
+                        QWidget* parent)
+{
+    auto* holder = new QWidget(parent);
+    auto* row = new QHBoxLayout(holder);
+    row->setContentsMargins(0, 0, 0, 0);
+    row->setSpacing(1);
+    QPushButton* main = button(text, kind, size, icon, holder);
+    main->setProperty("join", u"end"_s);
+    QToolButton* more = iconButton(u"chevron-down"_s, moreTooltip, {}, kind, size, holder);
+    more->setProperty("join", u"start"_s);
+    more->setFixedWidth(scaled(size == Size::Small ? 22 : 28));
+    auto* menu = new QMenu(more);
+    QObject::connect(more, &QToolButton::clicked, more, [more, menu] {
+        menu->ensurePolished();
+        // The menu's own box, without the room its shadow takes around it.
+        const QMargins shadow = menu->contentsMargins();
+        const int width = menu->sizeHint().width() - shadow.left() - shadow.right();
+        const bool rtl = more->layoutDirection() == Qt::RightToLeft;
+        const QPoint below = more->mapToGlobal(QPoint(rtl ? 0 : more->width() - width, more->height() + 2));
+        menu->popup(below);
+        // The menu knows its width only once shown: line its box up with the arrow's edge.
+        const QRect box = menu->geometry().marginsRemoved(menu->contentsMargins());
+        const int edge = more->mapToGlobal(QPoint(rtl ? 0 : more->width() - 1, 0)).x();
+        const int shift = rtl ? edge - box.left() : edge - box.right();
+        if (shift != 0) {
+            menu->move(menu->pos() + QPoint(shift, 0));
+        }
+    });
+    row->addWidget(main);
+    row->addWidget(more);
+    holder->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    return {holder, main, more, menu};
 }
 
 void setOpensMenu(QPushButton* button)

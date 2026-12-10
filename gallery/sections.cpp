@@ -417,6 +417,17 @@ ListRow* row(const QString& title, const QString& note = {}, const QString& icon
 
 // ---- the sections ----
 
+QWidget* copySplit()
+{
+    const SplitButton split = splitButton(u"Copy text"_s, u"copy"_s, u"More ways to copy"_s);
+    split.main->setToolTip(tipWithKeys(u"Copy all the text"_s, u"Ctrl+Shift+C"_s));
+    addMenuItem(split.menu, u"copy"_s, u"Copy text"_s, QKeySequence(u"Ctrl+Shift+C"_s));
+    addMenuItem(split.menu, u"clock"_s, u"Copy text with times"_s);
+    QObject::connect(split.main, &QPushButton::clicked, split.widget,
+                     [w = split.widget] { showToast(w->window(), u"Text copied"_s); });
+    return split.widget;
+}
+
 QWidget* buttons()
 {
     QList<Spec> main = states(u"Save invoice"_s, Kind::Primary, {});
@@ -459,6 +470,7 @@ QWidget* buttons()
         {u"Long label: the button grows, never cuts"_s, btn(u"Save as PDF and send to Brightside Bakery"_s, Kind::Primary),
          false, true},
         {u"Pro feature: quiet mark, works like any button"_s, pro},
+        {u"Split: the usual way at a click, other ways in the menu"_s, copySplit()},
     };
     return stacked({specs(main, false), specs(plain, false), specs(others)});
 }
@@ -536,6 +548,8 @@ QWidget* choices()
     auto* small = new SegmentBox({u"Grid"_s, u"List"_s}, 1, nullptr, nullptr, SegmentFit::Content,
                                  {u"layout-grid"_s, u"list"_s});
     small->setSmall(true);
+    auto* paid = new SegmentBox({u"Fast"_s, u"Balanced"_s, u"Accurate"_s}, 1);
+    setProMark(paid->segment(2), true);
     auto* off = new SegmentBox({u"kB"_s, u"MB"_s}, 1);
     off->setEnabled(false);
 
@@ -575,6 +589,7 @@ QWidget* choices()
         {u"Segments"_s, new SegmentBox({u"Pick a level"_s, u"Under a size"_s}, 0)},
         {u"Hover on the other"_s, hover},
         {u"Small, with icons"_s, small},
+        {u"A choice that needs Pro"_s, paid},
         {u"Disabled"_s, off},
         {u"Switch off"_s, boxed(new Switch(u"Start with the computer"_s), 230)},
         {u"Switch on"_s, boxed(on, 230)},
@@ -700,6 +715,16 @@ QWidget* tableSection()
                         "of it in a tooltip"_s);
 }
 
+QWidget* details()
+{
+    auto* list = new DetailList;
+    list->addRow(u"Customer"_s, u"Brightside Bakery"_s);
+    list->addRow(u"Issued"_s, u"3 March 2027"_s);
+    list->addRow(u"Due"_s, u"2 April 2027"_s);
+    list->addRow(u"File"_s, u"/home/priya/Documents/Invoices/2027/INV-0024 Brightside Bakery.pdf"_s);
+    return list;
+}
+
 QWidget* cards()
 {
     const auto choice = [](const QString& title, const QString& text) {
@@ -721,6 +746,7 @@ QWidget* cards()
         {u"Number that needs attention"_s, statCard(u"Overdue"_s, u"$1,598.40"_s, u"2 invoices overdue"_s, true), true},
         {u"Clickable, hover"_s, hover, true},
         {u"Chosen"_s, chosen, true},
+        {u"Details of one thing"_s, boxed(details(), 300), true},
     });
 }
 
@@ -929,19 +955,16 @@ Sheet* sendingSheet()
 
 Sheet* shortcutsSheet()
 {
-    auto* sheet = new Sheet(u"Keyboard shortcuts"_s);
-    auto* list = new QVBoxLayout;
-    list->setSpacing(gap::tight());
-    const QList<std::pair<QString, QString>> keys = {
-        {u"New invoice"_s, u"Ctrl+N"_s}, {u"Search"_s, u"Ctrl+K"_s}, {u"Settings"_s, u"Ctrl+,"_s}};
-    for (const auto& [name, key] : keys) {
-        auto* r = new ListRow(name, sheet);
-        r->addAction(keyCaps(key));
-        list->addWidget(r);
-    }
-    sheet->body()->addLayout(list);
-    sheet->setCloseFoot();
-    return sheet;
+    return new ShortcutSheet({{u"general"_s,
+                               u"General"_s,
+                               {{u"new"_s, u"New invoice"_s, u"Ctrl+N"_s},
+                                {u"search"_s, u"Search"_s, u"Ctrl+K"_s},
+                                {u"settings"_s, u"Settings"_s, u"Ctrl+,"_s}}},
+                              {u"invoice"_s,
+                               u"Invoice"_s,
+                               {{u"edit"_s, u"Edit the selected line"_s, u"Enter|F2"_s},
+                                {u"zoom"_s, u"Zoom in, zoom out"_s, u"Ctrl++;Ctrl+-"_s},
+                                {u"print"_s, u"Print"_s, u"Ctrl+P"_s}}}});
 }
 
 QWidget* sheets()
@@ -1084,7 +1107,13 @@ SettingsSheet* settingsSheet()
 
 WhatsNewSheet* whatsNewSheet()
 {
+    Release fromChangelog{u"2.5"_s, {}, u"Faster with long customer lists, and a few fixes."_s,
+                          {{u"Added"_s,
+                            {u"Search the customer list by town or tax number."_s,
+                             u"Duplicate an invoice from its menu."_s}},
+                           {u"Fixed"_s, {u"The due date no longer moves when the invoice date is edited."_s}}}};
     return new WhatsNewSheet({
+        fromChangelog,
         {u"2.4"_s,
          {{u"sparkles"_s, u"Quotations become invoices in one step"_s,
            u"Open an accepted quotation and choose Make invoice."_s},
@@ -1139,6 +1168,24 @@ AboutSheet* aboutSheet()
     QObject::connect(sheet, &AboutSheet::whatsNewRequested, sheet, go(u"whatsnew"_s));
     QObject::connect(sheet, &AboutSheet::reportRequested, sheet, go(u"report"_s));
     QObject::connect(sheet, &AboutSheet::shortcutsRequested, sheet, go(u"sheet"_s));
+    QObject::connect(sheet, &AboutSheet::legalNoticesRequested, sheet,
+                     [sheet] { say(sheet, u"The legal notices would open"_s); });
+    return sheet;
+}
+
+AboutSheet* aboutSheetWithLegal()
+{
+    AboutInfo info;
+    info.appName = u"Invoice Desk"_s;
+    info.version = u"2.4.0"_s;
+    info.mark = u"receipt"_s;
+    info.line = u"Your invoices stay on this computer."_s;
+    info.madeBy = u"Made by Ktechpit."_s;
+    info.legalNotices = true;
+    info.links = {{u"external-link"_s, u"Product page"_s, QUrl(u"https://example.com/invoice-desk"_s)}};
+    auto* sheet = new AboutSheet(info);
+    QObject::connect(sheet, &AboutSheet::legalNoticesRequested, sheet,
+                     [sheet] { say(sheet, u"The legal notices would open"_s); });
     return sheet;
 }
 
@@ -1173,7 +1220,9 @@ QWidget* sharedSheets()
         {{u"Settings, Appearance: the size of text and controls applies at once. Try it"_s, appearance}}, 720));
     column->addWidget(sheetSpecimens({{u"What's new: older versions in the list at the top"_s, whatsNewSheet()},
                                       {u"Report a problem: shows exactly what is sent"_s, reportSheet()},
-                                      {u"About"_s, aboutSheet()}},
+                                      {u"About"_s, aboutSheet()},
+                                      {u"About, with a promise and legal notices"_s, aboutSheetWithLegal()},
+                                      {u"Keyboard shortcuts: search in the title row"_s, shortcutsSheet()}},
                                      480));
     return staged(holder);
 }

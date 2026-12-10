@@ -168,11 +168,19 @@ settings->open(window);
   rows that match, and one button, Close, beside "Changes are saved as you make them." The
   app connects each control and saves as it changes. `addAppearancePage()` gives the page
   every app has.
-- **WhatsNewSheet**: takes a list of `Release` (version, then items with an icon, a title
-  and a line of text), newest first; a list in the title row picks older versions.
+- **WhatsNewSheet**: takes a list of `Release`, newest first; a list in the title row picks
+  older versions. A release is either items with an icon, a title and a line of text, or
+  what the app's changelog says: its opening line (`intro`) and its groups ("Added",
+  "Fixed"), each a list of sentences without icons.
 - **AboutSheet**: takes an `AboutInfo` (name, version, the app's icon, link buttons, other
-  apps). It emits `whatsNewRequested`, `reportRequested`, `shortcutsRequested` and
-  `linkActivated(url)`; the app opens the sheet or the address.
+  apps), with an optional promise under the name (`line`), who made the app (`madeBy`) and a
+  Legal notices link in the foot (`legalNotices`). It emits `whatsNewRequested`,
+  `reportRequested`, `shortcutsRequested`, `legalNoticesRequested` and `linkActivated(url)`;
+  the app opens the sheet or the address.
+- **ShortcutSheet**: Keyboard shortcuts. Takes groups of `ShortcutRow` (an id, the name, the
+  keys in portable text: `"Enter|F2"` for either key) and the id of the group to show first;
+  a search field in the title row narrows the list, and the sheet keeps its height while it
+  does. `tipWithKeys(name, keys)` writes the same keys in a tooltip.
 - **ReportSheet**: one field for what happened, and a box that shows exactly what is sent
   with the report (`reportDetails()` gives the usual lines). It sends nothing itself:
   `openPageRequested(report)` hands the text to the app.

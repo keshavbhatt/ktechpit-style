@@ -128,10 +128,23 @@ struct NewsItem
 };
 
 /// A version and what it brought. Fixes go last, as one item titled "Fixed".
+/// The changes of one kind a version brought, as a changelog writes them: a heading ("Added",
+/// "Fixed") and one sentence for each change.
+struct NewsGroup
+{
+    QString heading;
+    QStringList items;
+};
+
 struct Release
 {
     QString version; ///< "2.4"
     QList<NewsItem> items;
+    /// The line a changelog opens a version with, shown first.
+    QString intro{};
+    /// The version's changes as its changelog groups them, shown after the items, each group
+    /// under its heading as a list without icons.
+    QList<NewsGroup> groups{};
 };
 
 /// What's new: the newest version's items, with a list in the title row to read older ones.
@@ -182,6 +195,14 @@ struct AboutInfo
     QList<AboutLink> links;
     QList<OtherApp> moreApps;
     QKeySequence shortcutsKey = QKeySequence(Qt::CTRL | Qt::Key_Slash);
+    /// One line under the name, before the links: what the app promises ("Your files stay on
+    /// this computer.").
+    QString line;
+    /// Who made the app; "Made by Ktechpit" when empty.
+    QString madeBy;
+    /// Shows a Legal notices link at the left of the foot, which asks for them with
+    /// `legalNoticesRequested`; who made the app then moves to the end of the body.
+    bool legalNotices = false;
 };
 
 /// About: the app's tile, name and version, its links, the rows that open What's new, Report a
@@ -200,10 +221,56 @@ Q_SIGNALS:
     void whatsNewRequested();
     void reportRequested();
     void shortcutsRequested();
+    void legalNoticesRequested();
     void linkActivated(const QUrl& url);
 
 private:
     AboutInfo m_info;
+};
+
+/// One line of the keyboard shortcuts sheet. `keys` is in portable text, as `keySequences`
+/// reads it: "Enter|F2" for two keys that do the same thing.
+struct ShortcutRow
+{
+    QString id; ///< for the app to look the keys up by
+    QString text;
+    QString keys;
+};
+
+/// The shortcuts that work in one place ("Transcript"), under its name.
+struct ShortcutGroup
+{
+    QString id;
+    QString name;
+    QList<ShortcutRow> rows;
+};
+
+/// Keyboard shortcuts: a search field in the title row over the groups, each shortcut's name
+/// with its keys in key caps. A search that finds nothing says so and offers to clear it.
+class ShortcutSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(ShortcutSheet)
+
+public:
+    /// The group with the id `first` (where the sheet was opened from) comes first.
+    explicit ShortcutSheet(const QList<ShortcutGroup>& groups, const QString& first = {}, QWidget* parent = nullptr);
+    ~ShortcutSheet() override;
+
+    [[nodiscard]] QLineEdit* searchField() const { return m_search; }
+    /// Filters the list as typing in the search field does.
+    void search(const QString& text);
+    /// How many shortcuts the search leaves.
+    [[nodiscard]] int shownRows() const { return m_shown; }
+
+private:
+    void refresh();
+
+    QList<ShortcutGroup> m_groups;
+    QLineEdit* m_search;
+    QWidget* m_list;
+    EmptyState* m_none;
+    int m_shown = 0;
 };
 
 struct ReportInfo

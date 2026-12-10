@@ -325,6 +325,57 @@ void ListRow::keyPressEvent(QKeyEvent* event)
     QFrame::keyPressEvent(event);
 }
 
+DetailList::DetailList(QWidget* parent)
+    : QWidget(parent)
+    , m_column(new QVBoxLayout(this))
+{
+    m_column->setContentsMargins(0, 0, 0, 0);
+    m_column->setSpacing(0);
+}
+
+DetailList::~DetailList() = default;
+
+int DetailList::addRow(const QString& name, const QString& value)
+{
+    m_column->addWidget(hairline(this));
+    auto* line = new QWidget(this);
+    auto* row = new QHBoxLayout(line);
+    row->setContentsMargins(0, scaled(5), 0, scaled(5));
+    row->setSpacing(gap::items());
+    QLabel* key = label(name, Role::Small, Tone::Muted, line);
+    key->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    row->addWidget(key);
+    auto* shown = new ElidedLabel(value, line);
+    setRole(shown, Role::Small);
+    shown->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    shown->setAccessibleName(name);
+    row->addWidget(shown, 1);
+    m_column->addWidget(line);
+    m_values << shown;
+    return static_cast<int>(m_values.size()) - 1;
+}
+
+void DetailList::setValue(int row, const QString& value)
+{
+    if (row >= 0 && row < m_values.size()) {
+        m_values.at(row)->setText(value);
+    }
+}
+
+QString DetailList::value(int row) const
+{
+    return row >= 0 && row < m_values.size() ? m_values.at(row)->text() : QString();
+}
+
+void DetailList::clear()
+{
+    while (QLayoutItem* item = m_column->takeAt(0)) {
+        delete item->widget();
+        delete item;
+    }
+    m_values.clear();
+}
+
 QVBoxLayout* listColumn(QWidget* parent)
 {
     auto* column = new QVBoxLayout(parent);

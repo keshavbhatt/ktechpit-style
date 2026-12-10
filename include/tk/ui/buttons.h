@@ -4,9 +4,11 @@
 #include "tk/ui/style.h"
 
 #include <QKeySequence>
+#include <QList>
 #include <QString>
 
 class QAbstractButton;
+class QMenu;
 class QPushButton;
 class QToolButton;
 class QWidget;
@@ -38,6 +40,15 @@ enum class Size
 /// "Print (Ctrl+P)": an action's name and its key, as tooltips write it.
 [[nodiscard]] QString tipWithKey(const QString& name, const QKeySequence& key);
 
+/// Keys written in portable text ("Ctrl+Shift+Z"), where '|' separates two keys that do the
+/// same thing ("Enter|F2") and ';' the keys of two actions named in one line, such as "Zoom in,
+/// zoom out" ("Ctrl++;Ctrl+-"). Every key sequence in `keys`.
+[[nodiscard]] QList<QKeySequence> keySequences(const QString& keys);
+/// Such `keys` as the desktop writes them: "Enter or F2", "Ctrl++, Ctrl+-".
+[[nodiscard]] QString keysInWords(const QString& keys);
+/// "Edit the line (Enter or F2)": an action's name and its keys written in portable text.
+[[nodiscard]] QString tipWithKeys(const QString& name, const QString& keys);
+
 /// A button with words: a verb, or verb and object, that says what happens. `icon` is a Lucide
 /// name drawn before the words. The button grows to fit its label and never cuts it.
 QPushButton* button(const QString& text, Kind kind = Kind::Default, Size size = Size::Default,
@@ -49,6 +60,19 @@ QToolButton* iconButton(const QString& icon, const QString& tooltip, const QKeyS
                         Kind kind = Kind::Flat, Size size = Size::Default, QWidget* parent = nullptr);
 /// A chevron after the words of a button that opens a menu.
 void setOpensMenu(QPushButton* button);
+/// A button with a narrow second part that opens a menu of other ways to do the same thing:
+/// "Copy text", and beside it the arrow to "Copy text with times". The main part does the usual
+/// thing at a click; the two parts meet with square corners. The arrow's tooltip is required.
+struct SplitButton
+{
+    QWidget* widget;   ///< both parts, to put in a layout
+    QPushButton* main;
+    QToolButton* more; ///< opens `menu` under itself, their right edges in line
+    QMenu* menu;       ///< for the app to fill, with addMenuItem
+};
+SplitButton splitButton(const QString& text, const QString& icon, const QString& moreTooltip, Kind kind = Kind::Default,
+                        Size size = Size::Default, QWidget* parent = nullptr);
+
 /// The quiet Pro mark after the words of a control whose feature needs a paid plan.
 void setProMark(QAbstractButton* button, bool shown);
 
