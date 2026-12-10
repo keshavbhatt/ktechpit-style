@@ -34,6 +34,9 @@ namespace tk::ui::testing {
 /// A sheet whose Close button is hidden or has no name or tooltip, or a toast whose dismiss
 /// button has none.
 [[nodiscard]] QStringList overlaysWithoutClose(const QWidget* root);
+/// A dialog window that is open, other than the system's own for files and printing: questions,
+/// forms and messages belong in a sheet inside the window.
+[[nodiscard]] QStringList dialogWindows();
 /// Every guard above, each fault prefixed with its guard's name.
 [[nodiscard]] QStringList allFaults(const QWidget* root);
 

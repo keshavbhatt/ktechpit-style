@@ -103,6 +103,27 @@ public:
     }
 };
 
+// What a sheet holds. In a sheet taller than its window it scrolls at its full height: it is
+// never squeezed to the least its parts would bear.
+class Content : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        const QLayout* body = layout();
+        if (body == nullptr) {
+            return QWidget::minimumSizeHint();
+        }
+        // At the width it is shown at, which its own width is not until it has been laid out.
+        const int across = parentWidget() != nullptr ? parentWidget()->width() : width();
+        const int height = body->hasHeightForWidth() && across > 0 ? body->totalHeightForWidth(across)
+                                                                    : body->totalSizeHint().height();
+        return {body->totalMinimumSize().width(), height};
+    }
+};
+
 // The line beside the buttons, level with their middle while it is one line long.
 QWidget* centred(QWidget* line)
 {
@@ -165,7 +186,7 @@ Sheet::Sheet(const QString& title, QWidget* parent, SheetWidth width)
     , m_titleRow(new QHBoxLayout)
     , m_close(sheetCloseButton(this))
     , m_scroll(new BodyScroll(this))
-    , m_content(new QWidget)
+    , m_content(new Content)
     , m_body(new QVBoxLayout(m_content))
 {
     setObjectName(u"sheet"_s);
@@ -392,10 +413,27 @@ void Sheet::finish(bool wasAccepted)
     }
 }
 
+// The title row and the foot's buttons are the sheet's own: when their sizes change (a font
+// that arrives late, a longer title), the sheet takes its new size.
+bool Sheet::event(QEvent* event)
+{
+    const bool handled = QFrame::event(event);
+    if (event->type() == QEvent::LayoutRequest) {
+        if (const QSize wanted = sizeHint(); wanted != m_placedFor) {
+            m_placedFor = wanted;
+            place();
+        }
+    }
+    return handled;
+}
+
 bool Sheet::eventFilter(QObject* watched, QEvent* event)
 {
-    if (((watched == m_content || watched == m_foot) && event->type() == QEvent::LayoutRequest) ||
-        (watched == m_scrim && event->type() == QEvent::Resize)) {
+    if ((watched == m_content || watched == m_foot) && event->type() == QEvent::LayoutRequest) {
+        // Before the sizes are read: rows inside nested layouts keep their old ones until then.
+        static_cast<QWidget*>(watched)->layout()->activate();
+        place();
+    } else if (watched == m_scrim && event->type() == QEvent::Resize) {
         place();
     }
     return QFrame::eventFilter(watched, event);

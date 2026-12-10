@@ -6,8 +6,10 @@
 #include <QAbstractButton>
 #include <QAbstractItemView>
 #include <QAbstractScrollArea>
+#include <QApplication>
 #include <QButtonGroup>
 #include <QComboBox>
+#include <QDialog> // ui_lint: dialog allowed: the guard that finds them
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -326,7 +328,9 @@ QStringList overflowWithoutBar(const QWidget* root)
         }
         const bool taller = area->widget()->height() > area->viewport()->height() + 1;
         if (taller && !area->verticalScrollBar()->isVisible()) {
-            faults << nameOf(area) + u" holds more than it shows and has no scroll bar"_s;
+            faults << nameOf(area) + u" in "_s + nameOf(area->parentWidget()) +
+                          u" holds %1 px in %2 and has no scroll bar"_s.arg(area->widget()->height())
+                              .arg(area->viewport()->height());
         }
     }
     return faults;
@@ -354,6 +358,21 @@ QStringList overlaysWithoutClose(const QWidget* root)
     return faults;
 }
 
+QStringList dialogWindows()
+{
+    QStringList faults;
+    const auto windows = QApplication::topLevelWidgets();
+    for (const QWidget* window : windows) {
+        const bool systems = window->inherits("QFileDialog") || window->inherits("QPrintDialog") ||
+                             window->inherits("QPrintPreviewDialog") || window->inherits("QPageSetupDialog");
+        if (qobject_cast<const QDialog*>(window) != nullptr && !systems && // ui_lint: dialog allowed: the guard
+            window->isVisible()) {
+            faults << nameOf(window) + u" is a dialog window: use a sheet"_s;
+        }
+    }
+    return faults;
+}
+
 QStringList allFaults(const QWidget* root)
 {
     QStringList faults;
@@ -372,6 +391,7 @@ QStringList allFaults(const QWidget* root)
     add(u"iconsOffTheFirstLine"_s, iconsOffTheFirstLine(root));
     add(u"overflowWithoutBar"_s, overflowWithoutBar(root));
     add(u"overlaysWithoutClose"_s, overlaysWithoutClose(root));
+    add(u"dialogWindows"_s, dialogWindows());
     return faults;
 }
 

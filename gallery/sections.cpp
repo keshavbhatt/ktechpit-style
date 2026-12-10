@@ -1055,13 +1055,7 @@ SettingsSheet* settingsSheet()
     region->addFields({Field::combo(u"Language"_s, {u"Same as the desktop (English)"_s, u"English"_s, u"Deutsch"_s}),
                        Field::combo(u"Dates"_s, {u"12 Dec 2026"_s, u"12/12/2026"_s, u"2026-12-12"_s})});
 
-    SettingsPage* look = sheet->addPage(u"sun"_s, u"Appearance"_s);
-    SettingsSection* theme = look->addSection(u"Theme"_s);
-    auto* themes = new SegmentBox({u"Same as the desktop"_s, u"Light"_s, u"Dark"_s}, static_cast<int>(tk::ui::theme()),
-                                  nullptr, theme);
-    themes->setAccessibleName(u"Theme"_s);
-    QObject::connect(themes, &SegmentBox::currentChanged, sheet, [](int index) { setTheme(static_cast<Theme>(index)); });
-    theme->addRow(themes, u"Theme light dark desktop"_s);
+    sheet->addAppearancePage();
 
     SettingsPage* keys = sheet->addPage(u"keyboard"_s, u"Shortcuts"_s);
     SettingsSection* common = keys->addSection(u"Everywhere"_s);

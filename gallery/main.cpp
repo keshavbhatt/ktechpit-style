@@ -18,7 +18,9 @@ using namespace tk::ui;
 //   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
 //   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
 //   KSTYLE_DEBUG_OPEN=form|confirm|sheet|settings|whatsnew|about|report|drop|droprefuse|toast|menu|list|tip  an overlay or popup, opened before the grab
-//   KSTYLE_DEBUG_LIVE_FONT_PT=<points>   change the text size once the window is up
+//   KSTYLE_DEBUG_LIVE_FONT_PT=<points>   change the desktop's text size once the window is up
+//   KSTYLE_DEBUG_TEXT_SIZE=<1.0 to 1.5>  the app's own size of text and controls, from the start
+//   KSTYLE_DEBUG_LIVE_TEXT_SIZE=<...>    the same, changed once the window is up
 //   KSTYLE_DEBUG_FAULTS=1                print what the guards find, exit 1 if anything
 int main(int argc, char* argv[])
 {
@@ -43,6 +45,9 @@ int main(int argc, char* argv[])
     }
     config.mood = qEnvironmentVariable("KSTYLE_DEBUG_MOOD") == u"stage" ? Mood::Stage : Mood::Refined;
     init(app, config);
+    if (const double size = qEnvironmentVariable("KSTYLE_DEBUG_TEXT_SIZE").toDouble(); size > 0.0) {
+        setTextSize(size);
+    }
 
     const QString theme = qEnvironmentVariable("KSTYLE_DEBUG_THEME");
     if (theme == u"light") {
@@ -65,10 +70,16 @@ int main(int argc, char* argv[])
     }
     window.resize(size);
     window.show();
+    if (const double larger = qEnvironmentVariable("KSTYLE_DEBUG_LIVE_TEXT_SIZE").toDouble(); larger > 0.0) {
+        QTimer::singleShot(150, &window, [larger] { setTextSize(larger); });
+    }
     if (const double pt = qEnvironmentVariable("KSTYLE_DEBUG_LIVE_FONT_PT").toDouble(); pt > 0.0) {
-        QFont live = QApplication::font();
-        live.setPointSizeF(pt);
-        QApplication::setFont(live);
+        // After the window has been shown and styled, as a change of the desktop's setting is.
+        QTimer::singleShot(150, &window, [pt] {
+            QFont live = QApplication::font();
+            live.setPointSizeF(pt);
+            QApplication::setFont(live);
+        });
     }
 
     if (!grabPath.isEmpty() || faults) {

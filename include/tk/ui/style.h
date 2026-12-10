@@ -4,10 +4,12 @@
 #include "tk/ui/tokens.h"
 
 #include <QFont>
+#include <QList>
 #include <QMargins>
 #include <QObject>
 #include <QString>
 
+#include <functional>
 #include <optional>
 
 class QApplication;
@@ -61,6 +63,12 @@ struct Config
     /// see-through parts. Unset: decided from the desktop; where it cannot show such windows
     /// they keep a plain hairline edge.
     std::optional<bool> popupShadows;
+    /// Called when the user picks another theme or another size of text and controls on the
+    /// Settings sheet's Appearance page, for the app to store the choice. The module keeps no
+    /// settings of its own: at the next start the app hands the stored values to `setTheme`
+    /// and `setTextSize`, after `init`.
+    std::function<void(Theme)> storeTheme;
+    std::function<void(qreal)> storeTextSize;
 };
 
 /// Sets the look up: Fusion under a thin style of our own, the palette, the style sheet, the
@@ -71,13 +79,21 @@ void init(QApplication& app, const Config& config);
 void setTheme(Theme theme);
 [[nodiscard]] Theme theme();
 [[nodiscard]] bool isDark();
+/// The app's own "Size of text and controls": 1.0 (the desktop's size, the default), 1.1, 1.25
+/// or 1.5. It multiplies the text scale, so text, spacing and every size grow together, at
+/// once, in windows that are already open. Values outside 1.0 to 1.5 are brought into it.
+void setTextSize(qreal size);
+[[nodiscard]] qreal textSize();
+/// The sizes the setting offers, smallest first.
+[[nodiscard]] const QList<qreal>& textSizeChoices();
 /// Changes the brand or the mood while the app runs (the gallery does; an app has one of each).
 void setConfig(const Config& config);
 [[nodiscard]] const Config& config();
 [[nodiscard]] const Tokens& tokens();
 [[nodiscard]] QColor color(Tone tone);
 
-/// Tells when the theme, the brand, the mood or the desktop's font changed. Colours, fonts,
+/// Tells when the theme, the brand, the mood, the desktop's font or the app's size of text and
+/// controls changed. Colours, fonts,
 /// the gaps and margins of every layout and the fixed sizes of every part follow by themselves,
 /// so a window need not be rebuilt. `scaleChanged` is for code that keeps a size of its own.
 class StyleNotifier : public QObject
@@ -93,13 +109,13 @@ Q_SIGNALS:
 };
 [[nodiscard]] StyleNotifier* notifier();
 
-/// What the desktop's font size means for text and layout.
+/// What the desktop's font size and the app's own size setting mean for text and layout.
 struct TextScale
 {
-    qreal basePt; ///< body text: the desktop's size, never under 10 pt
-    qreal k;      ///< the layout scale: basePt / 10, never over 1.6
+    qreal basePt; ///< body text: 10 pt times the scale, never under the desktop's size or 10 pt
+    qreal k;      ///< the layout scale: max(desktop pt, 10) / 10 times the size, never over 1.6
 };
-[[nodiscard]] TextScale textScaleFor(qreal desktopPt);
+[[nodiscard]] TextScale textScaleFor(qreal desktopPt, qreal size = 1.0);
 /// The point size of `role` at a body size of `basePt`.
 [[nodiscard]] qreal rolePointSize(Role role, qreal basePt, Mood mood);
 /// The layout scale in use (1.0 on a 10 pt desktop).

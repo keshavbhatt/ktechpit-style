@@ -50,12 +50,6 @@ protected:
     }
 };
 
-const QList<int>& textSizes()
-{
-    static const QList<int> sizes = {0, 9, 10, 11, 13, 16, 20};
-    return sizes;
-}
-
 } // namespace
 
 const QList<BrandChoice>& brands()
@@ -75,7 +69,6 @@ Gallery::Gallery(QWidget* parent)
     : QWidget(parent)
     , m_column(new QVBoxLayout(this))
     , m_scroll(new QScrollArea(this))
-    , m_desktopPt(QApplication::font().pointSizeF())
 {
     setWindowTitle(titleWithApp(u"Every part in every state"_s));
     m_column->setContentsMargins(0, 0, 0, 0);
@@ -109,6 +102,7 @@ QWidget* Gallery::buildBar()
     themes->setSmall(true);
     themes->setAccessibleName(u"Theme"_s);
     connect(themes, &SegmentBox::currentChanged, this, [](int index) { setTheme(static_cast<Theme>(index)); });
+    connect(notifier(), &StyleNotifier::changed, themes, [themes] { themes->setCurrent(static_cast<int>(theme())); });
     group(u"Theme"_s, themes);
 
     auto* mood = new SegmentBox({u"Refined"_s, u"Stage"_s}, config().mood == Mood::Stage ? 1 : 0, nullptr, bar);
@@ -141,20 +135,18 @@ QWidget* Gallery::buildBar()
     });
     group(u"App colour"_s, colour);
 
-    auto* text = new QComboBox(bar);
-    text->setAccessibleName(u"Text size"_s);
-    text->setToolTip(u"Text size of the desktop"_s);
-    for (const int pt : textSizes()) {
-        text->addItem(pt == 0 ? u"Desktop"_s : u"%1 pt"_s.arg(pt));
+    QStringList sizes;
+    for (const qreal size : textSizeChoices()) {
+        sizes << u"%1%"_s.arg(qRound(size * 100.0));
     }
-    text->setCurrentIndex(m_textChoice);
-    styleComboPopup(text);
-    connect(text, &QComboBox::currentIndexChanged, this, [this](int index) {
-        m_textChoice = index;
-        QFont f = QApplication::font();
-        f.setPointSizeF(index == 0 ? m_desktopPt : textSizes().at(index));
-        QApplication::setFont(f);
-    });
+    auto* text = new SegmentBox(sizes, static_cast<int>(textSizeChoices().indexOf(textSize())), nullptr, bar);
+    text->setSmall(true);
+    text->setAccessibleName(u"Size of text and controls"_s);
+    text->setToolTip(u"Size of text and controls: 100% follows the desktop"_s);
+    connect(text, &SegmentBox::currentChanged, this, [](int index) { setTextSize(textSizeChoices().at(index)); },
+            Qt::QueuedConnection);
+    connect(notifier(), &StyleNotifier::scaleChanged, text,
+            [text] { text->setCurrent(static_cast<int>(textSizeChoices().indexOf(textSize()))); });
     group(u"Text"_s, text);
 
     QPushButton* narrow = button(u"1024 by 640"_s, Kind::Default, Size::Small, {}, bar);

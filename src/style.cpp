@@ -31,16 +31,21 @@ namespace {
 
 constexpr qreal kFloorPt = 10.0;
 constexpr qreal kScaleCap = 1.6;
+constexpr qreal kSizeLeast = 1.0;
+constexpr qreal kSizeMost = 1.5;
 constexpr qreal kSmallFloorPt = 9.0;
 
 struct State
 {
-    Config config{{QColor(0x1C, 0x71, 0xD8), QColor(0x62, 0xA0, 0xEA), {}}, Mood::Refined, {}, {}};
+    Config config{{QColor(0x1C, 0x71, 0xD8), QColor(0x62, 0xA0, 0xEA), {}}, Mood::Refined, {}, {}, {}, {}};
     Tokens tokens = tokensFor(config.brand, config.mood, false);
     Theme theme = Theme::System;
     bool dark = false;
     qreal basePt = kFloorPt;
     qreal k = 1.0;
+    qreal size = 1.0;      // the app's own size of text and controls
+    qreal desktopPt = 0.0; // what the desktop asked for, before the floor and the app's size
+    qreal appliedPt = 0.0; // what the application font was last set to here
     bool still = false;
     bool rescaling = false;
     StyleNotifier* notifier = nullptr;
@@ -112,9 +117,14 @@ void rescale()
     s.rescaling = true;
     QFont base = QApplication::font();
     // The size the desktop asked for; a font given in pixels has no such size, so measure it.
-    const qreal desktopPt = base.pointSizeF() > 0 ? base.pointSizeF() : QFontInfo(base).pointSizeF();
-    const TextScale scale = textScaleFor(desktopPt);
-    if (desktopPt < scale.basePt) {
+    const qreal nowPt = base.pointSizeF() > 0 ? base.pointSizeF() : QFontInfo(base).pointSizeF();
+    // The application font carries the size set here; any other size is news from the desktop.
+    if (s.appliedPt <= 0.0 || std::abs(nowPt - s.appliedPt) > 0.01) {
+        s.desktopPt = nowPt;
+    }
+    const TextScale scale = textScaleFor(s.desktopPt, s.size);
+    s.appliedPt = scale.basePt;
+    if (std::abs(nowPt - scale.basePt) > 0.01) {
         base.setPointSizeF(scale.basePt);
         QApplication::setFont(base);
     }
@@ -156,7 +166,7 @@ protected:
             rescale();
             return false;
         }
-        if (event->type() == QEvent::Polish && watched->isWidgetType()) {
+        if ((event->type() == QEvent::Polish || event->type() == QEvent::StyleChange) && watched->isWidgetType()) {
             // A style sheet's polish can put back the font a part had when it was first seen.
             const QVariant role = watched->property("role");
             if (role.isValid()) {
@@ -304,10 +314,36 @@ StyleNotifier* notifier()
     return state().notifier;
 }
 
-TextScale textScaleFor(qreal desktopPt)
+TextScale textScaleFor(qreal desktopPt, qreal size)
 {
-    const qreal basePt = std::max(desktopPt, kFloorPt);
-    return {basePt, std::min(basePt / kFloorPt, kScaleCap)};
+    const qreal desktop = std::max(desktopPt, kFloorPt);
+    const qreal k = std::min(desktop / kFloorPt * std::clamp(size, kSizeLeast, kSizeMost), kScaleCap);
+    // Text grows with the scale, and is never smaller than the desktop asked for.
+    return {std::max(desktop, kFloorPt * k), k};
+}
+
+void setTextSize(qreal size)
+{
+    State& s = state();
+    const qreal wanted = std::clamp(size, kSizeLeast, kSizeMost);
+    if (qFuzzyCompare(wanted, s.size)) {
+        return;
+    }
+    s.size = wanted;
+    if (s.notifier != nullptr) {
+        rescale();
+    }
+}
+
+qreal textSize()
+{
+    return state().size;
+}
+
+const QList<qreal>& textSizeChoices()
+{
+    static const QList<qreal> choices = {1.0, 1.1, 1.25, 1.5};
+    return choices;
 }
 
 qreal rolePointSize(Role role, qreal basePt, Mood mood)

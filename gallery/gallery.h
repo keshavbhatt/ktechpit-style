@@ -49,8 +49,6 @@ private:
     QScrollArea* m_scroll;
     QWidget* m_content = nullptr;
     QList<std::pair<QString, QWidget*>> m_sections;
-    qreal m_desktopPt = 0.0;
-    int m_textChoice = 0;
     bool m_rebuilding = false;
 };
 

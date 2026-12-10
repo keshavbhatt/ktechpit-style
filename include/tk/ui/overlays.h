@@ -100,6 +100,7 @@ Q_SIGNALS:
 protected:
     void paintEvent(QPaintEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    bool event(QEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -109,6 +110,7 @@ private:
 
     SheetWidth m_width;
     int m_widthPx = 0;
+    QSize m_placedFor;
     QVBoxLayout* m_column;
     QHBoxLayout* m_titleRow;
     QToolButton* m_close;

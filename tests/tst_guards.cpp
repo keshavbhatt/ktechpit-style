@@ -5,10 +5,12 @@
 #include "tk/ui/ui.h"
 
 #include <QApplication>
+#include <QDialog> // ui_lint: dialog allowed: what the guard must catch
 #include <QLineEdit>
 #include <QPushButton>
 #include <QTest>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -97,6 +99,10 @@ private Q_SLOTS:
         QTest::newRow("form") << u"form"_s;
         QTest::newRow("confirm") << u"confirm"_s;
         QTest::newRow("sheet") << u"sheet"_s;
+        QTest::newRow("settings") << u"settings"_s;
+        QTest::newRow("what's new") << u"whatsnew"_s;
+        QTest::newRow("about") << u"about"_s;
+        QTest::newRow("report") << u"report"_s;
     }
 
     void everyOverlayHasANamedClose()
@@ -190,6 +196,62 @@ private Q_SLOTS:
                  qPrintable(listed(testing::overlaysWithoutClose(&window))));
         toast->actionButton()->click();
         QVERIFY(undone);
+    }
+
+    // The desktop's text size changes while the app runs: spacing, margins and fixed sizes
+    // follow at once, and going back gives the first layout again.
+    void aLiveTextSizeChangeRelaysTheWindow()
+    {
+        const QFont before = QApplication::font();
+        QFont small = before;
+        small.setPointSizeF(10.0);
+        QApplication::setFont(small);
+        QTest::qWait(20);
+        gallery::Gallery window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.growToContent();
+        auto* probe = new QWidget(&window);
+        auto* box = new QVBoxLayout(probe);
+        box->setSpacing(gap::groups());
+        box->setContentsMargins(pad::page(), pad::card(), pad::page(), pad::card());
+        auto* knob = new QWidget(probe);
+        knob->setFixedSize(scaled(36), scaled(36));
+        box->addWidget(knob);
+        const int spacing = box->spacing();
+        const QMargins margins = box->contentsMargins();
+
+        QApplication::setFont(before);
+        QTest::qWait(100);
+        window.growToContent();
+        QTest::qWait(50);
+        window.growToContent();
+        QTest::qWait(50);
+        QVERIFY(gap::groups() > spacing);
+        QCOMPARE(box->spacing(), gap::groups());
+        QCOMPARE(box->contentsMargins(), QMargins(pad::page(), pad::card(), pad::page(), pad::card()));
+        QCOMPARE(knob->size(), QSize(scaled(36), scaled(36)));
+        QVERIFY2(testing::allFaults(&window).isEmpty(), qPrintable(listed(testing::allFaults(&window))));
+
+        QApplication::setFont(small);
+        QTest::qWait(100);
+        QCOMPARE(box->spacing(), spacing);
+        QCOMPARE(box->contentsMargins(), margins);
+        QCOMPARE(knob->size(), QSize(scaled(36), scaled(36)));
+        QApplication::setFont(before);
+        QTest::qWait(50);
+    }
+
+    void anOpenDialogWindowIsAFault()
+    {
+        QVERIFY(testing::dialogWindows().isEmpty());
+        QDialog stray; // ui_lint: dialog allowed: what the guard must catch
+        stray.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&stray));
+        QCOMPARE(testing::dialogWindows().size(), 1);
+        stray.close();
+        QVERIFY(testing::dialogWindows().isEmpty());
     }
 
     void theGuardsCatchFaults()

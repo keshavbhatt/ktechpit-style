@@ -95,6 +95,64 @@ private Q_SLOTS:
         sheet->finish(false);
     }
 
+    // The Appearance page changes the size at once, in the open sheet, and hands the choice
+    // to the app to store.
+    void appearanceSetsTheSizeOfTextAndControlsAtOnce()
+    {
+        QList<qreal> stored;
+        QList<Theme> storedThemes;
+        Config hooked = config();
+        hooked.storeTextSize = [&stored](qreal size) { stored << size; };
+        hooked.storeTheme = [&storedThemes](Theme theme) { storedThemes << theme; };
+        setConfig(hooked);
+
+        SettingsSheet* sheet = settings();
+        sheet->addAppearancePage();
+        sheet->open(m_window);
+        sheet->setCurrentPage(sheet->pageCount() - 1);
+        QTest::qWait(50);
+        const auto boxes = sheet->findChildren<SegmentBox*>();
+        QCOMPARE(boxes.size(), 2);
+        SegmentBox* themes = boxes.at(0);
+        SegmentBox* sizes = boxes.at(1);
+        QCOMPARE(themes->accessibleName(), u"Theme"_s);
+        QCOMPARE(sizes->accessibleName(), u"Size of text and controls"_s);
+        QCOMPARE(sizes->accessibleDescription(), u"Makes everything in the app larger. 100% follows the desktop."_s);
+        QCOMPARE(sizes->segment(0)->text(), u"100%"_s);
+        QCOMPARE(sizes->segment(3)->text(), u"150%"_s);
+        QCOMPARE(sizes->current(), 0);
+        const qreal before = textScale();
+        const int width = sheet->width();
+
+        sizes->segment(2)->click();
+        QTest::qWait(100);
+        QCOMPARE(textSize(), 1.25);
+        QVERIFY(qAbs(textScale() - (before * 1.25)) < 0.0001);
+        QCOMPARE(stored, QList<qreal>({1.25}));
+        QCOMPARE(sheet->width(), std::min(scaled(720), m_window->width() - (2 * pad::page())));
+        QVERIFY(sheet->width() > width);
+        QVERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+
+        setTextSize(1.5);
+        QTest::qWait(50);
+        QCOMPARE(sizes->current(), 3);
+        QCOMPARE(stored, QList<qreal>({1.25}));
+
+        themes->segment(2)->click();
+        QCOMPARE(theme(), Theme::Dark);
+        QCOMPARE(storedThemes, QList<Theme>({Theme::Dark}));
+        themes->segment(1)->click();
+
+        sizes->segment(0)->click();
+        QTest::qWait(100);
+        QCOMPARE(textSize(), 1.0);
+        QCOMPARE(textScale(), before);
+        QCOMPARE(sheet->width(), width);
+        QVERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        sheet->finish(false);
+        setConfig(Config{config().brand, config().mood, config().appName, config().popupShadows, {}, {}});
+    }
+
     void settingsSearchNarrowsPagesAndRows()
     {
         SettingsSheet* sheet = settings();

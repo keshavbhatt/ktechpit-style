@@ -3,6 +3,7 @@
 
 #include <QApplication>
 #include <QLabel>
+#include <QSignalSpy>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -125,6 +126,69 @@ private Q_SLOTS:
         if (desktopPt >= 20.0) {
             QCOMPARE(size::control(), 51);
         }
+    }
+
+    void theAppsSizeMultipliesTheScale_data()
+    {
+        QTest::addColumn<double>("desktopPt");
+        QTest::addColumn<double>("size");
+        QTest::addColumn<double>("k");
+        QTest::addColumn<double>("bodyPt");
+        QTest::newRow("10 pt at 100%") << 10.0 << 1.0 << 1.0 << 10.0;
+        QTest::newRow("10 pt at 110%") << 10.0 << 1.1 << 1.1 << 11.0;
+        QTest::newRow("10 pt at 125%") << 10.0 << 1.25 << 1.25 << 12.5;
+        QTest::newRow("10 pt at 150%") << 10.0 << 1.5 << 1.5 << 15.0;
+        QTest::newRow("9 pt at 150%: the floor first") << 9.0 << 1.5 << 1.5 << 15.0;
+        QTest::newRow("11 pt at 125%") << 11.0 << 1.25 << 1.375 << 13.75;
+        QTest::newRow("13 pt at 150%: the cap") << 13.0 << 1.5 << 1.6 << 16.0;
+        QTest::newRow("20 pt at 150%: never under the desktop") << 20.0 << 1.5 << 1.6 << 20.0;
+        QTest::newRow("under 100% counts as 100%") << 10.0 << 0.9 << 1.0 << 10.0;
+        QTest::newRow("over 150% counts as 150%") << 10.0 << 2.0 << 1.5 << 15.0;
+    }
+
+    void theAppsSizeMultipliesTheScale()
+    {
+        QFETCH(double, desktopPt);
+        QFETCH(double, size);
+        QFETCH(double, k);
+        QFETCH(double, bodyPt);
+        const TextScale scale = textScaleFor(desktopPt, size);
+        QVERIFY(qAbs(scale.k - k) < 0.0001);
+        QVERIFY(qAbs(scale.basePt - bodyPt) < 0.0001);
+    }
+
+    // The guard the decision names: 150% on a 13 pt desktop gives 1.6, not 1.95.
+    void at150PercentOnA13PtDesktopTheScaleIs1Point6()
+    {
+        QFont desktop = QApplication::font();
+        desktop.setPointSizeF(13.0);
+        QApplication::setFont(desktop);
+        QCoreApplication::processEvents();
+        QCOMPARE(textScale(), 1.3);
+
+        QSignalSpy told(notifier(), &StyleNotifier::scaleChanged);
+        setTextSize(1.5);
+        QCOMPARE(textSize(), 1.5);
+        QCOMPARE(textScale(), 1.6);
+        QCOMPARE(told.count(), 1);
+        QCOMPARE(size::control(), qRound(32 * 1.6));
+        QCOMPARE(gap::groups(), scaled(16));
+        QVERIFY(qAbs(font(Role::Body).pointSizeF() - 16.0) < 0.001);
+        QVERIFY(qAbs(QApplication::font().pointSizeF() - 16.0) < 0.001);
+
+        // The desktop's own size changes under it: still multiplied, still capped.
+        desktop.setPointSizeF(10.0);
+        QApplication::setFont(desktop);
+        QCoreApplication::processEvents();
+        QCOMPARE(textScale(), 1.5);
+        QVERIFY(qAbs(font(Role::Body).pointSizeF() - 15.0) < 0.001);
+
+        setTextSize(1.0);
+        QCOMPARE(textScale(), 1.0);
+        QVERIFY(qAbs(QApplication::font().pointSizeF() - 10.0) < 0.001);
+        setTextSize(0.9);
+        QCOMPARE(textSize(), 1.0);
+        QCOMPARE(textSizeChoices(), QList<qreal>({1.0, 1.1, 1.25, 1.5}));
     }
 
     void stageTitlesAreBold()

@@ -97,6 +97,10 @@ void rescale(QWidget* widget, qreal from, qreal to)
 void relayoutAll()
 {
     const auto widgets = QApplication::allWidgets();
+    // A part styled only when it is next measured would change its size after this pass.
+    for (QWidget* widget : widgets) {
+        widget->ensurePolished();
+    }
     for (QWidget* widget : widgets) {
         if (QLayout* layout = widget->layout()) {
             layout->invalidate();

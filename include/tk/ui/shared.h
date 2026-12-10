@@ -40,6 +40,8 @@ public:
     Switch* addSwitch(const QString& text, const QString& note = {});
     /// Up to two fields side by side.
     void addFields(const QList<Field*>& fields);
+    /// A choice with its name, what it does as a second line, and its control under them.
+    void addChoice(const QString& text, const QString& note, QWidget* control);
     /// Any other row. `words` is what the search finds it by.
     void addRow(QWidget* row, const QString& words);
     /// Shows the rows that hold `needle` and hides the others; returns how many show.
@@ -86,6 +88,11 @@ public:
     ~SettingsSheet() override;
 
     SettingsPage* addPage(const QString& icon, const QString& name);
+    /// The Appearance page every app has: the theme (Same as the desktop, Light, Dark) and the
+    /// size of text and controls (100%, 110%, 125%, 150%). Both apply at once and are handed to
+    /// `Config::storeTheme` and `Config::storeTextSize` for the app to store. The app may add
+    /// sections of its own to the page it gets back.
+    SettingsPage* addAppearancePage();
     [[nodiscard]] int currentPage() const;
     void setCurrentPage(int index);
     [[nodiscard]] int pageCount() const { return static_cast<int>(m_pages.size()); }

@@ -25,6 +25,7 @@
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <cmath>
 
 using namespace Qt::StringLiterals;
 
@@ -166,6 +167,35 @@ void SettingsSection::addFields(const QList<Field*>& fields)
     addRow(holder, words);
 }
 
+void SettingsSection::addChoice(const QString& text, const QString& note, QWidget* control)
+{
+    auto* holder = new QWidget(this);
+    auto* column = new QVBoxLayout(holder);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(gap::related());
+    auto* words = new QVBoxLayout;
+    words->setSpacing(0);
+    auto* name = label(text, Role::Body, Tone::Text, holder);
+    name->setWordWrap(true);
+    words->addWidget(name);
+    if (!note.isEmpty()) {
+        auto* second = label(note, Role::Small, Tone::Muted, holder);
+        second->setWordWrap(true);
+        words->addWidget(second);
+    }
+    column->addLayout(words);
+    control->setParent(holder);
+    if (control->accessibleName().isEmpty()) {
+        control->setAccessibleName(text);
+    }
+    control->setAccessibleDescription(note);
+    auto* line = new QHBoxLayout;
+    line->addWidget(control);
+    line->addStretch(1);
+    column->addLayout(line);
+    addRow(holder, text + u' ' + note);
+}
+
 void SettingsSection::addRow(QWidget* row, const QString& words)
 {
     auto* holder = new QWidget(this);
@@ -290,6 +320,63 @@ void SettingsSheet::showPane(QWidget* pane)
         QWidget* each = m_panes->itemAt(i)->widget();
         each->setVisible(each == pane);
     }
+}
+
+SettingsPage* SettingsSheet::addAppearancePage()
+{
+    SettingsPage* page = addPage(u"sun"_s, tr("Appearance"));
+    SettingsSection* look = page->addSection(tr("Look"));
+
+    auto* themes = new SegmentBox({tr("Same as the desktop"), tr("Light"), tr("Dark")}, static_cast<int>(theme()),
+                                  nullptr, look);
+    look->addChoice(tr("Theme"), tr("Light or dark, or the same as the desktop."), themes);
+    connect(themes, &SegmentBox::currentChanged, this, [](int index) {
+        const auto picked = static_cast<Theme>(index);
+        if (picked == theme()) {
+            return;
+        }
+        setTheme(picked);
+        if (config().storeTheme) {
+            config().storeTheme(picked);
+        }
+    });
+
+    const QList<qreal>& choices = textSizeChoices();
+    QStringList names;
+    for (const qreal choice : choices) {
+        names << tr("%1%").arg(qRound(choice * 100.0));
+    }
+    const auto indexOf = [&choices](qreal size) {
+        int nearest = 0;
+        for (int i = 1; i < choices.size(); ++i) {
+            if (std::abs(choices.at(i) - size) < std::abs(choices.at(nearest) - size)) {
+                nearest = i;
+            }
+        }
+        return nearest;
+    };
+    auto* sizes = new SegmentBox(names, indexOf(textSize()), nullptr, look);
+    look->addChoice(tr("Size of text and controls"),
+                    tr("Makes everything in the app larger. 100% follows the desktop."), sizes);
+    // Queued: the row that was clicked is laid out anew by the change.
+    connect(
+        sizes, &SegmentBox::currentChanged, this,
+        [](int index) {
+            const qreal picked = textSizeChoices().at(index);
+            if (qFuzzyCompare(picked, textSize())) {
+                return;
+            }
+            setTextSize(picked);
+            if (config().storeTextSize) {
+                config().storeTextSize(picked);
+            }
+        },
+        Qt::QueuedConnection);
+
+    // Changed from elsewhere (another window, the app's own menu): the page shows it.
+    connect(notifier(), &StyleNotifier::changed, themes, [themes] { themes->setCurrent(static_cast<int>(theme())); });
+    connect(notifier(), &StyleNotifier::scaleChanged, sizes, [sizes, indexOf] { sizes->setCurrent(indexOf(textSize())); });
+    return page;
 }
 
 int SettingsSheet::currentPage() const

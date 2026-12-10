@@ -26,6 +26,8 @@ kstyle_add_test(tst_contrast tst_contrast.cpp)
 kstyle_add_test(tst_accent tst_accent.cpp)
 kstyle_add_test(tst_text_roles tst_text_roles.cpp)
 kstyle_add_test(tst_shared tst_shared.cpp)
+kstyle_add_test(tst_popups tst_popups.cpp)
+kstyle_add_test(tst_progress tst_progress.cpp)
 
 if(KSTYLE_BUILD_GALLERY)
     kstyle_add_test(tst_guards
@@ -43,4 +45,5 @@ if(Python3_FOUND)
     add_test(NAME ui_lint
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/ui_lint.py ${CMAKE_SOURCE_DIR}/src
                 ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/gallery ${CMAKE_SOURCE_DIR}/tests)
+    add_test(NAME ui_lint_self_test COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/ui_lint.py --self-test)
 endif()
