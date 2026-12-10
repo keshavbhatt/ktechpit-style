@@ -940,10 +940,27 @@ Sheet* customerSheet()
     QObject::connect(name->lineEdit(), &QLineEdit::textChanged, sheet, check);
     check();
     QObject::connect(foot.primary, &QPushButton::clicked, sheet, [sheet, edit = name->lineEdit()] {
-        QWidget* window = sheet->window();
         const QString added = edit->text().trimmed();
-        sheet->finish(true);
-        showToast(window, u"%1 added"_s.arg(added));
+        const auto add = [sheet, added] {
+            QWidget* window = sheet->window();
+            sheet->finish(true);
+            showToast(window, u"%1 added"_s.arg(added));
+        };
+        if (added.compare(u"Brightside Bakery"_s, Qt::CaseInsensitive) != 0) {
+            add();
+            return;
+        }
+        // A question from inside the form: it stands in for the form, and Cancel gives the form
+        // back as it was.
+        auto* question = new Sheet(u"Add a second Brightside Bakery?"_s);
+        question->body()->addWidget(new Paragraph(
+            u"Brightside Bakery is a customer already. A second one keeps its own invoices apart."_s, question));
+        const FootButtons ask = question->setFoot(u"Add another"_s);
+        QObject::connect(ask.primary, &QPushButton::clicked, question, [question, add] {
+            question->finish(true);
+            add();
+        });
+        question->openOver(sheet);
     });
     return sheet;
 }

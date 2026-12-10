@@ -84,8 +84,15 @@ public:
     /// return false to keep it open.
     void setCloseGuard(std::function<bool()> mayClose);
 
-    /// Opens the sheet over `window`, dimming it.
+    /// Opens the sheet over `window`, dimming it. A sheet already open there closes.
     void open(QWidget* window);
+    /// Opens the sheet in place of `under`, an open sheet that has a question to ask before it
+    /// goes on (a Pro question, "Replace the file?"). `under` steps aside, still open with
+    /// everything typed in it, and comes back when this one closes. If `under` is not open,
+    /// this is open() over its window.
+    void openOver(Sheet* under);
+    /// The sheet this one stands in for while it is open, or null.
+    [[nodiscard]] Sheet* under() const;
     /// Closes it, giving the focus back. `accepted` tells which signal follows.
     void finish(bool accepted);
     [[nodiscard]] bool isOpen() const { return m_scrim != nullptr; }
@@ -128,6 +135,7 @@ private:
     QPushButton* m_cancel = nullptr;
     QPointer<QWidget> m_scrim;
     QPointer<QWidget> m_opener;
+    QPointer<QWidget> m_under;
     std::function<bool()> m_mayClose;
     bool m_destructive = false;
 };

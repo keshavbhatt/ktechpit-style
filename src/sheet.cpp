@@ -437,6 +437,28 @@ void Sheet::open(QWidget* window)
     }
 }
 
+void Sheet::openOver(Sheet* under)
+{
+    if (under == nullptr) {
+        return;
+    }
+    QWidget* below = under->m_scrim.data();
+    if (below == nullptr) {
+        open(under->window());
+        return;
+    }
+    // Out of sight and out of open()'s way, but kept: it comes back when this one closes.
+    below->setObjectName(u"sheetScrimAside"_s);
+    below->hide();
+    m_under = under;
+    open(below->parentWidget());
+}
+
+Sheet* Sheet::under() const
+{
+    return static_cast<Sheet*>(m_under.data());
+}
+
 void Sheet::requestClose()
 {
     if (m_mayClose && !m_mayClose()) {
@@ -454,6 +476,15 @@ void Sheet::finish(bool wasAccepted)
         scrim->hide();
     } else {
         hide();
+    }
+    // The sheet this one stood in for comes back as it was.
+    auto* under = static_cast<Sheet*>(m_under.data());
+    m_under = nullptr;
+    if (under != nullptr && under->m_scrim) {
+        QWidget* below = under->m_scrim.data();
+        below->setObjectName(u"sheetScrim"_s);
+        below->show();
+        below->raise();
     }
     if (m_opener) {
         m_opener->setFocus(Qt::OtherFocusReason);

@@ -16,6 +16,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolButton>
+#include <QVBoxLayout>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -115,6 +116,43 @@ private Q_SLOTS:
         QVERIFY(thirdGone);
         m_window->activateWindow();
         QVERIFY(QTest::qWaitForWindowActive(m_window));
+    }
+
+    // A question asked from inside a sheet takes its place, and Cancel gives the sheet back as
+    // it was, with what was typed in it.
+    void aQuestionStandsInForItsSheet()
+    {
+        auto* form = new Sheet(u"New customer"_s);
+        Field* name = Field::line(u"Name or company"_s, {}, form);
+        form->body()->addWidget(name);
+        form->setFoot(u"Add customer"_s);
+        form->open(m_window);
+        name->lineEdit()->setText(u"Brightside Bakery"_s);
+
+        auto* question = new Sheet(u"Add a second Brightside Bakery?"_s);
+        const FootButtons ask = question->setFoot(u"Add another"_s);
+        connect(ask.primary, &QPushButton::clicked, question, [question] { question->finish(true); });
+        question->openOver(form);
+        QVERIFY(question->isOpen());
+        QCOMPARE(question->under(), form);
+        QVERIFY(form->isOpen());
+        QVERIFY(!form->isVisible());
+        QCOMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 1);
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+
+        question->finish(false);
+        QVERIFY(form->isOpen());
+        QTRY_VERIFY(form->isVisible());
+        QCOMPARE(name->lineEdit()->text(), u"Brightside Bakery"_s);
+        QCOMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 1);
+
+        // A plain open() still closes the sheet that is open.
+        auto* other = new Sheet(u"Other"_s);
+        other->setCloseFoot();
+        other->open(m_window);
+        QVERIFY(!form->isOpen());
+        other->finish(false);
+        QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
     }
 
     void settingsFitsAndSaysChangesAreSaved()
