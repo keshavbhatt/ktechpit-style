@@ -83,11 +83,10 @@ private Q_SLOTS:
     {
         SettingsSheet* sheet = settings();
         sheet->open(m_window);
-        QTest::qWait(50);
-        QCOMPARE(sheet->width(), scaled(720));
-        QVERIFY2(!scrolls(sheet), "a short page must not scroll");
-        QVERIFY(named(sheet, u"Close"_s) != nullptr);
-        QVERIFY(named(sheet, u"Cancel"_s) == nullptr);
+        QTRY_COMPARE(sheet->width(), scaled(720));
+        QTRY_VERIFY2(!scrolls(sheet), "a short page must not scroll");
+        QTRY_VERIFY(named(sheet, u"Close"_s) != nullptr);
+        QTRY_VERIFY(named(sheet, u"Cancel"_s) == nullptr);
         const auto* line = sheet->findChild<StatusLine*>(u"footLine"_s);
         QVERIFY(line != nullptr);
         QCOMPARE(line->text(), u"Changes are saved as you make them."_s);
@@ -110,7 +109,6 @@ private Q_SLOTS:
         sheet->addAppearancePage();
         sheet->open(m_window);
         sheet->setCurrentPage(sheet->pageCount() - 1);
-        QTest::qWait(50);
         const auto boxes = sheet->findChildren<SegmentBox*>();
         QCOMPARE(boxes.size(), 2);
         SegmentBox* themes = boxes.at(0);
@@ -125,18 +123,16 @@ private Q_SLOTS:
         const int width = sheet->width();
 
         sizes->segment(2)->click();
-        QTest::qWait(100);
-        QCOMPARE(textSize(), 1.25);
-        QVERIFY(qAbs(textScale() - (before * 1.25)) < 0.0001);
-        QCOMPARE(stored, QList<qreal>({1.25}));
-        QCOMPARE(sheet->width(), std::min(scaled(720), m_window->width() - (2 * pad::page())));
-        QVERIFY(sheet->width() > width);
-        QVERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        QTRY_COMPARE(textSize(), 1.25);
+        QTRY_VERIFY(qAbs(textScale() - (before * 1.25)) < 0.0001);
+        QTRY_COMPARE(stored, QList<qreal>({1.25}));
+        QTRY_COMPARE(sheet->width(), std::min(scaled(720), m_window->width() - (2 * pad::page())));
+        QTRY_VERIFY(sheet->width() > width);
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
 
         setTextSize(1.5);
-        QTest::qWait(50);
-        QCOMPARE(sizes->current(), 3);
-        QCOMPARE(stored, QList<qreal>({1.25}));
+        QTRY_COMPARE(sizes->current(), 3);
+        QTRY_COMPARE(stored, QList<qreal>({1.25}));
 
         themes->segment(2)->click();
         QCOMPARE(theme(), Theme::Dark);
@@ -144,11 +140,10 @@ private Q_SLOTS:
         themes->segment(1)->click();
 
         sizes->segment(0)->click();
-        QTest::qWait(100);
-        QCOMPARE(textSize(), 1.0);
-        QCOMPARE(textScale(), before);
-        QCOMPARE(sheet->width(), width);
-        QVERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        QTRY_COMPARE(textSize(), 1.0);
+        QTRY_COMPARE(textScale(), before);
+        QTRY_COMPARE(sheet->width(), width);
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
         sheet->finish(false);
         setConfig(Config{config().brand, config().mood, config().appName, config().popupShadows, {}, {}});
     }
@@ -208,11 +203,10 @@ private Q_SLOTS:
         auto* sheet = new WhatsNewSheet({{u"2.4"_s, {{u"search"_s, u"Search finds amounts"_s, u"Type 1350."_s}}},
                                          {u"2.3"_s, {{u"printer"_s, u"Print several at once"_s, u"Select them."_s}}}});
         sheet->open(m_window);
-        QTest::qWait(50);
-        QCOMPARE(sheet->versionList()->count(), 2);
-        QCOMPARE(sheet->versionList()->currentText(), u"Version 2.4"_s);
-        QVERIFY(!sheet->versionList()->accessibleName().isEmpty());
-        QVERIFY2(!scrolls(sheet), "a short list must not scroll");
+        QTRY_COMPARE(sheet->versionList()->count(), 2);
+        QTRY_COMPARE(sheet->versionList()->currentText(), u"Version 2.4"_s);
+        QTRY_VERIFY(!sheet->versionList()->accessibleName().isEmpty());
+        QTRY_VERIFY2(!scrolls(sheet), "a short list must not scroll");
         const auto has = [sheet](const QString& text) {
             const auto labels = sheet->findChildren<QLabel*>();
             return std::any_of(labels.begin(), labels.end(),
@@ -221,12 +215,11 @@ private Q_SLOTS:
         QVERIFY(has(u"Search finds amounts"_s));
         sheet->versionList()->setCurrentIndex(1);
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-        QTest::qWait(50);
-        QVERIFY2(!scrolls(sheet), "the sheet takes the height of the picked version");
-        QVERIFY(has(u"Print several at once"_s));
-        QVERIFY(!has(u"Search finds amounts"_s));
-        QVERIFY(named(sheet, u"Close"_s) != nullptr);
-        QVERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
+        QTRY_VERIFY2(!scrolls(sheet), "the sheet takes the height of the picked version");
+        QTRY_VERIFY(has(u"Print several at once"_s));
+        QTRY_VERIFY(!has(u"Search finds amounts"_s));
+        QTRY_VERIFY(named(sheet, u"Close"_s) != nullptr);
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
         sheet->finish(false);
     }
 
@@ -240,9 +233,8 @@ private Q_SLOTS:
         info.moreApps = {{u"layers"_s, u"PDF Sumo"_s, u"Every PDF job, offline"_s, QUrl(u"https://example.com/b"_s)}};
         auto* sheet = new AboutSheet(info);
         sheet->open(m_window);
-        QTest::qWait(50);
-        QCOMPARE(sheet->width(), scaled(460));
-        QVERIFY2(!scrolls(sheet), "About must not scroll in a roomy window");
+        QTRY_COMPARE(sheet->width(), scaled(460));
+        QTRY_VERIFY2(!scrolls(sheet), "About must not scroll in a roomy window");
         QSignalSpy news(sheet, &AboutSheet::whatsNewRequested);
         QSignalSpy report(sheet, &AboutSheet::reportRequested);
         QSignalSpy keys(sheet, &AboutSheet::shortcutsRequested);
@@ -267,9 +259,8 @@ private Q_SLOTS:
     {
         auto* sheet = new ReportSheet({{u"Invoice Desk 2.4.0"_s, u"KDE Plasma"_s}, u"nothing from your invoices"_s});
         sheet->open(m_window);
-        QTest::qWait(50);
-        QCOMPARE(sheet->width(), scaled(520));
-        QVERIFY(sheet->textArea()->hasFocus());
+        QTRY_COMPARE(sheet->width(), scaled(520));
+        QTRY_VERIFY(sheet->textArea()->hasFocus());
         const auto* details = sheet->findChild<QLabel*>(u"reportDetails"_s);
         QVERIFY(details != nullptr);
         QCOMPARE(details->text(), u"Invoice Desk 2.4.0\nKDE Plasma"_s);

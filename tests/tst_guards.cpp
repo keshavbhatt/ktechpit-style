@@ -72,22 +72,21 @@ private Q_SLOTS:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         window.growToContent();
-        QTest::qWait(50);
 
-        QVERIFY2(testing::deadButtons(&window).isEmpty(), qPrintable(listed(testing::deadButtons(&window))));
-        QVERIFY2(testing::iconButtonsWithoutTooltip(&window).isEmpty(),
+        QTRY_VERIFY2(testing::deadButtons(&window).isEmpty(), qPrintable(listed(testing::deadButtons(&window))));
+        QTRY_VERIFY2(testing::iconButtonsWithoutTooltip(&window).isEmpty(),
                  qPrintable(listed(testing::iconButtonsWithoutTooltip(&window))));
-        QVERIFY2(testing::unnamedFields(&window).isEmpty(), qPrintable(listed(testing::unnamedFields(&window))));
-        QVERIFY2(testing::greyMainButtonsWithoutReason(&window).isEmpty(),
+        QTRY_VERIFY2(testing::unnamedFields(&window).isEmpty(), qPrintable(listed(testing::unnamedFields(&window))));
+        QTRY_VERIFY2(testing::greyMainButtonsWithoutReason(&window).isEmpty(),
                  qPrintable(listed(testing::greyMainButtonsWithoutReason(&window))));
-        QVERIFY2(testing::clippedText(&window).isEmpty(), qPrintable(listed(testing::clippedText(&window))));
-        QVERIFY2(testing::overlaps(&window).isEmpty(), qPrintable(listed(testing::overlaps(&window))));
-        QVERIFY2(testing::touchingNeighbours(&window).isEmpty(),
+        QTRY_VERIFY2(testing::clippedText(&window).isEmpty(), qPrintable(listed(testing::clippedText(&window))));
+        QTRY_VERIFY2(testing::overlaps(&window).isEmpty(), qPrintable(listed(testing::overlaps(&window))));
+        QTRY_VERIFY2(testing::touchingNeighbours(&window).isEmpty(),
                  qPrintable(listed(testing::touchingNeighbours(&window))));
-        QVERIFY2(testing::iconsOffTheFirstLine(&window).isEmpty(),
+        QTRY_VERIFY2(testing::iconsOffTheFirstLine(&window).isEmpty(),
                  qPrintable(listed(testing::iconsOffTheFirstLine(&window))));
-        QVERIFY2(testing::overflowWithoutBar(&window).isEmpty(), qPrintable(listed(testing::overflowWithoutBar(&window))));
-        QVERIFY2(testing::overlaysWithoutClose(&window).isEmpty(),
+        QTRY_VERIFY2(testing::overflowWithoutBar(&window).isEmpty(), qPrintable(listed(testing::overflowWithoutBar(&window))));
+        QTRY_VERIFY2(testing::overlaysWithoutClose(&window).isEmpty(),
                  qPrintable(listed(testing::overlaysWithoutClose(&window))));
         useMood(Mood::Refined);
         setTheme(Theme::Light);
@@ -134,8 +133,7 @@ private Q_SLOTS:
         }
 
         QTest::keyClick(sheet, Qt::Key_Escape);
-        QTest::qWait(20);
-        QVERIFY(window.findChild<QWidget*>(u"sheetScrim"_s) == nullptr || !window.findChild<QWidget*>(u"sheetScrim"_s)->isVisible());
+        QTRY_VERIFY(window.findChild<QWidget*>(u"sheetScrim"_s) == nullptr || !window.findChild<QWidget*>(u"sheetScrim"_s)->isVisible());
     }
 
     void aDestructiveSheetStartsOnCancel()
@@ -184,11 +182,10 @@ private Q_SLOTS:
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         bool undone = false;
         Toast* toast = showToast(&window, u"3 invoices deleted"_s, u"Undo"_s, [&undone] { undone = true; });
-        QTest::qWait(20);
-        QVERIFY(toast->isVisible());
-        QCOMPARE(toast->dismissButton()->accessibleName(), u"Dismiss"_s);
-        QVERIFY(!toast->dismissButton()->toolTip().isEmpty());
-        QCOMPARE(toast->actionButton()->text(), u"Undo"_s);
+        QTRY_VERIFY(toast->isVisible());
+        QTRY_COMPARE(toast->dismissButton()->accessibleName(), u"Dismiss"_s);
+        QTRY_VERIFY(!toast->dismissButton()->toolTip().isEmpty());
+        QTRY_COMPARE(toast->actionButton()->text(), u"Undo"_s);
         const QRect box(toast->mapTo(&window, QPoint(0, 0)), toast->size());
         QVERIFY(window.rect().contains(box));
         QVERIFY(qAbs(box.center().x() - window.rect().center().x()) <= 1);
@@ -227,18 +224,16 @@ private Q_SLOTS:
         window.growToContent();
         QTest::qWait(50);
         window.growToContent();
-        QTest::qWait(50);
-        QVERIFY(gap::groups() > spacing);
-        QCOMPARE(box->spacing(), gap::groups());
-        QCOMPARE(box->contentsMargins(), QMargins(pad::page(), pad::card(), pad::page(), pad::card()));
-        QCOMPARE(knob->size(), QSize(scaled(36), scaled(36)));
-        QVERIFY2(testing::allFaults(&window).isEmpty(), qPrintable(listed(testing::allFaults(&window))));
+        QTRY_VERIFY(gap::groups() > spacing);
+        QTRY_COMPARE(box->spacing(), gap::groups());
+        QTRY_COMPARE(box->contentsMargins(), QMargins(pad::page(), pad::card(), pad::page(), pad::card()));
+        QTRY_COMPARE(knob->size(), QSize(scaled(36), scaled(36)));
+        QTRY_VERIFY2(testing::allFaults(&window).isEmpty(), qPrintable(listed(testing::allFaults(&window))));
 
         QApplication::setFont(small);
-        QTest::qWait(100);
-        QCOMPARE(box->spacing(), spacing);
-        QCOMPARE(box->contentsMargins(), margins);
-        QCOMPARE(knob->size(), QSize(scaled(36), scaled(36)));
+        QTRY_COMPARE(box->spacing(), spacing);
+        QTRY_COMPARE(box->contentsMargins(), margins);
+        QTRY_COMPARE(knob->size(), QSize(scaled(36), scaled(36)));
         QApplication::setFont(before);
         QTest::qWait(50);
     }
