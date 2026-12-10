@@ -210,8 +210,20 @@ void Paragraph::setParagraph(const QString& text)
     m_text = text;
     QString html = text.toHtmlEscaped();
     html.replace(u'\n', u"<br>"_s);
-    setText(u"<p style=\"line-height:145%; margin:0\">"_s + html + u"</p>"_s);
+    // Qt scales a line's own height; the design asks for 1.45 times the size of the type.
+    const QFontMetricsF metrics(font());
+    const qreal typeSize = QFontInfo(font()).pixelSize();
+    const int percent = std::max(100, qRound(145.0 * typeSize / metrics.height()));
+    setText(u"<p style=\"line-height:%1%; margin:0\">"_s.arg(percent) + html + u"</p>"_s);
     setAccessibleName(text);
+}
+
+void Paragraph::changeEvent(QEvent* event)
+{
+    QLabel::changeEvent(event);
+    if (event->type() == QEvent::FontChange && !m_text.isEmpty()) {
+        setParagraph(m_text);
+    }
 }
 
 NumberLabel::NumberLabel(const QString& text, Role role, QWidget* parent)
@@ -575,7 +587,7 @@ void NoteBox::arrange()
     if (m_button == nullptr) {
         return;
     }
-    const int least = 12 * fontMetrics().horizontalAdvance(u'm');
+    const int least = 12 * QFontInfo(m_words->font()).pixelSize();
     const int needed = (2 * pad::control()) + m_icon->sizeHint().width() + (2 * gap::items()) + least +
                        m_button->sizeHint().width();
     const bool under = width() < needed;

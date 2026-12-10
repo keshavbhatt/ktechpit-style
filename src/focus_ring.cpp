@@ -146,11 +146,56 @@ bool takesRing(const QWidget* widget)
 
 } // namespace
 
+namespace {
+
+// Keeps a pinned ring in the parent its part is in, which may be given after the pin.
+class Pin : public QObject
+{
+public:
+    explicit Pin(QWidget* widget)
+        : QObject(widget)
+        , m_widget(widget)
+    {
+        widget->installEventFilter(this);
+        adopt();
+    }
+    ~Pin() override { delete m_ring; }
+
+protected:
+    bool eventFilter(QObject* /*watched*/, QEvent* event) override
+    {
+        if (event->type() == QEvent::ParentChange || event->type() == QEvent::Show ||
+            event->type() == QEvent::ShowToParent) {
+            adopt();
+        }
+        return false;
+    }
+
+private:
+    void adopt()
+    {
+        QWidget* parent = m_widget->parentWidget();
+        while (parent != nullptr && !parent->isWindow() && parent->parentWidget() != nullptr &&
+               parent->parentWidget()->objectName() != u"qt_scrollarea_viewport") {
+            parent = parent->parentWidget();
+        }
+        if (parent == nullptr || (m_ring && m_ring->parentWidget() == parent)) {
+            return;
+        }
+        delete m_ring;
+        m_ring = new FocusRing(parent);
+        m_ring->setTarget(m_widget, true);
+    }
+
+    QWidget* m_widget;
+    QPointer<FocusRing> m_ring;
+};
+
+} // namespace
+
 void pinFocusRing(QWidget* widget)
 {
-    auto* ring = new FocusRing(widget->parentWidget());
-    ring->setTarget(widget, true);
-    QObject::connect(widget, &QObject::destroyed, ring, &QObject::deleteLater);
+    new Pin(widget);
 }
 
 namespace internal {

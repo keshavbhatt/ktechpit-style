@@ -101,6 +101,9 @@ public:
     void setParagraph(const QString& text);
     [[nodiscard]] QString paragraph() const { return m_text; }
 
+protected:
+    void changeEvent(QEvent* event) override;
+
 private:
     QString m_text;
 };

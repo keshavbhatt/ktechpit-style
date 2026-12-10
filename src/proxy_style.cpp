@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "internal.h"
 #include "paint.h"
+#include "tk/ui/buttons.h"
 #include "tk/ui/icons.h"
 #include "tk/ui/style.h"
 
@@ -60,6 +61,11 @@ QSize menuItemSize(const QStyleOptionMenuItem& item, const QSize& contents, cons
     if (action != nullptr && action->property("pro").toBool()) {
         width += gap::related() + paint::proSize().width();
     }
+    if (item.checkType != QStyleOptionMenuItem::NotCheckable && item.checked) {
+        const QString words = item.text.section(u'\t', 0, 0);
+        width += QFontMetrics(ui::font(Role::BodyStrong)).horizontalAdvance(words) -
+                 QFontMetrics(ui::font(Role::Body)).horizontalAdvance(words) + 1;
+    }
     return {width, size::control() + gap::tight()};
 }
 
@@ -112,7 +118,7 @@ void drawMenuItem(const QStyleOptionMenuItem& item, QPainter* painter, const QWi
     QString text = item.text;
     QString shortcut;
     if (const qsizetype tab = text.indexOf(u'\t'); tab >= 0) {
-        shortcut = text.mid(tab + 1);
+        shortcut = action != nullptr && !action->shortcut().isEmpty() ? keyText(action->shortcut()) : text.mid(tab + 1);
         text = text.left(tab);
     }
     const QRect area(left, row.top(), right - left, row.height());
@@ -187,6 +193,8 @@ public:
             return QFrame::NoFrame;
         case SH_ToolTip_WakeUpDelay:
             return 500;
+        case SH_LineEdit_PasswordCharacter:
+            return 0x2022;
         case SH_Menu_Scrollable:
             return 1;
         default:

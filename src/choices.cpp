@@ -81,7 +81,7 @@ void SegmentBox::setSmall(bool small)
 {
     const auto segments = findChildren<QPushButton*>(u"segment"_s, Qt::FindDirectChildrenOnly);
     for (QPushButton* segment : segments) {
-        segment->setProperty("size", small ? u"sm"_s : u""_s);
+        segment->setProperty("ksize", small ? u"sm"_s : u""_s);
         setRole(segment, small ? Role::Small : Role::Body);
         segment->updateGeometry();
     }

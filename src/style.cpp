@@ -99,6 +99,8 @@ void apply()
     }
 }
 
+void applyRoleFont(QWidget* widget);
+
 void rescale()
 {
     State& s = state();
@@ -120,8 +122,7 @@ void rescale()
     for (QWidget* widget : widgets) {
         const QVariant role = widget->property("role");
         if (role.isValid()) {
-            const QFont f = font(static_cast<Role>(role.toInt()));
-            widget->setFont(widget->property("numeric").toBool() ? numeric(f) : f);
+            applyRoleFont(widget);
         }
     }
     s.rescaling = false;
@@ -141,6 +142,15 @@ protected:
     {
         if (event->type() == QEvent::ApplicationFontChange && watched == qApp) {
             rescale();
+            return false;
+        }
+        if (event->type() == QEvent::Polish && watched->isWidgetType()) {
+            // A style sheet's polish can put back the font a part had when it was first seen.
+            const QVariant role = watched->property("role");
+            if (role.isValid()) {
+                auto* widget = static_cast<QWidget*>(watched);
+                QMetaObject::invokeMethod(widget, [widget] { applyRoleFont(widget); }, Qt::QueuedConnection);
+            }
             return false;
         }
         if (event->type() != QEvent::FocusIn || !watched->isWidgetType()) {
@@ -397,10 +407,23 @@ QFont numeric(QFont font)
     return font;
 }
 
+namespace {
+
+void applyRoleFont(QWidget* widget)
+{
+    const QFont f = font(static_cast<Role>(widget->property("role").toInt()));
+    const QFont wanted = widget->property("numeric").toBool() ? numeric(f) : f;
+    if (widget->font() != wanted || !widget->testAttribute(Qt::WA_SetFont)) {
+        widget->setFont(wanted);
+    }
+}
+
+} // namespace
+
 void setRole(QWidget* widget, Role role)
 {
     widget->setProperty("role", static_cast<int>(role));
-    widget->setFont(widget->property("numeric").toBool() ? numeric(font(role)) : font(role));
+    applyRoleFont(widget);
     if (role == Role::Label) {
         setTone(widget, Tone::Muted);
     }
@@ -408,9 +431,17 @@ void setRole(QWidget* widget, Role role)
 
 void setTone(QWidget* widget, Tone tone)
 {
+    if (widget->property("tone").toString() == toneName(tone)) {
+        return;
+    }
     widget->setProperty("tone", toneName(tone));
+    const bool ownFont = widget->testAttribute(Qt::WA_SetFont);
+    const QFont kept = widget->font();
     widget->style()->unpolish(widget);
     widget->style()->polish(widget);
+    if (ownFont) {
+        widget->setFont(kept);
+    }
 }
 
 bool showsFocusRing(const QWidget* widget)

@@ -73,7 +73,7 @@ Spec specOf(const QWidget* widget, const QString& text)
 {
     Spec s;
     s.kind = widget->property("kind").toString();
-    s.size = widget->property("size").toString();
+    s.size = widget->property("ksize").toString();
     s.glyph = widget->property("glyph").toString();
     s.trail = widget->property("trail").toString();
     s.pro = widget->property("pro").toBool();

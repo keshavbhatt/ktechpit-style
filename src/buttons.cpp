@@ -36,7 +36,7 @@ QString kindName(Kind kind)
 void dress(QAbstractButton* button, Kind kind, Size size, const QString& icon)
 {
     button->setProperty("kind", kindName(kind));
-    button->setProperty("size", size == Size::Small ? u"sm"_s : size == Size::Large ? u"lg"_s : u""_s);
+    button->setProperty("ksize", size == Size::Small ? u"sm"_s : size == Size::Large ? u"lg"_s : u""_s);
     button->setProperty("glyph", icon);
     const bool strong = kind == Kind::Primary || kind == Kind::Destructive;
     setRole(button, size == Size::Small ? (strong ? Role::Label : Role::Small) : strong ? Role::BodyStrong : Role::Body);
@@ -52,9 +52,24 @@ QString buttonText(QString text)
     return text.replace(u'&', u"&&"_s);
 }
 
+QString keyText(const QKeySequence& key)
+{
+    QStringList parts = key.toString(QKeySequence::NativeText).split(u'+');
+    for (QString& part : parts) {
+        if (part == u"Return") {
+            part = u"Enter"_s;
+        } else if (part == u"Del") {
+            part = u"Delete"_s;
+        } else if (part == u"Ins") {
+            part = u"Insert"_s;
+        }
+    }
+    return parts.join(u'+');
+}
+
 QString tipWithKey(const QString& name, const QKeySequence& key)
 {
-    return key.isEmpty() ? name : name + u" ("_s + key.toString(QKeySequence::NativeText) + u')';
+    return key.isEmpty() ? name : name + u" ("_s + keyText(key) + u')';
 }
 
 QPushButton* button(const QString& text, Kind kind, Size size, const QString& icon, QWidget* parent)
@@ -126,11 +141,12 @@ void setBusy(QAbstractButton* button, const QString& busyText)
         }
         return;
     }
+    const int idleWidth = button->isVisible() ? button->width() : button->sizeHint().width();
     button->setProperty("busy", busy);
     button->setAttribute(Qt::WA_TransparentForMouseEvents, busy);
     if (busy) {
         button->setProperty("idleText", button->text());
-        button->setMinimumWidth(button->width());
+        button->setMinimumWidth(idleWidth);
         button->setText(buttonText(busyText));
         button->setAccessibleDescription(busyText);
         if (timer == nullptr) {

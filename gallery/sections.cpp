@@ -189,22 +189,100 @@ QWidget* column(const QList<QWidget*>& parts, int spacing = -1)
     for (QWidget* part : parts) {
         const bool fills = part->sizePolicy().horizontalPolicy() == QSizePolicy::Expanding ||
                            part->sizePolicy().horizontalPolicy() == QSizePolicy::MinimumExpanding ||
-                           part->hasHeightForWidth();
+                           part->hasHeightForWidth() || qobject_cast<Field*>(part) != nullptr ||
+                           (part->layout() != nullptr && part->layout()->hasHeightForWidth());
         box->addWidget(part, 0, fills ? Qt::Alignment() : Qt::AlignLeft);
     }
     return holder;
 }
 
+// Parts side by side, going on to the next line where the room ends.
+class FlowLayout : public QLayout
+{
+public:
+    explicit FlowLayout(QWidget* parent)
+        : QLayout(parent)
+    {
+        setContentsMargins(0, 0, 0, 0);
+    }
+    ~FlowLayout() override { qDeleteAll(m_items); }
+
+    void addItem(QLayoutItem* item) override { m_items.append(item); }
+    [[nodiscard]] int count() const override { return static_cast<int>(m_items.size()); }
+    [[nodiscard]] QLayoutItem* itemAt(int index) const override { return m_items.value(index); }
+    QLayoutItem* takeAt(int index) override
+    {
+        return index >= 0 && index < m_items.size() ? m_items.takeAt(index) : nullptr;
+    }
+    [[nodiscard]] bool hasHeightForWidth() const override { return true; }
+    [[nodiscard]] int heightForWidth(int width) const override { return arrange(QRect(0, 0, width, 0), false); }
+    [[nodiscard]] QSize sizeHint() const override
+    {
+        int width = 0;
+        int height = 0;
+        for (const QLayoutItem* item : m_items) {
+            width += item->sizeHint().width() + gap::related();
+            height = std::max(height, item->sizeHint().height());
+        }
+        return {std::max(0, width - gap::related()), height};
+    }
+    [[nodiscard]] QSize minimumSize() const override
+    {
+        QSize least;
+        for (const QLayoutItem* item : m_items) {
+            least = least.expandedTo(item->minimumSize());
+        }
+        return least;
+    }
+    void setGeometry(const QRect& rect) override
+    {
+        QLayout::setGeometry(rect);
+        arrange(rect, true);
+    }
+
+private:
+    int arrange(const QRect& rect, bool apply) const
+    {
+        const int space = gap::related();
+        int x = rect.left();
+        int y = rect.top();
+        int line = 0;
+        QList<std::pair<QLayoutItem*, QPoint>> row;
+        const auto flush = [&] {
+            if (apply) {
+                for (const auto& [item, at] : std::as_const(row)) {
+                    const QSize s = item->sizeHint();
+                    item->setGeometry(QRect(at.x(), at.y() + ((line - s.height()) / 2), s.width(), s.height()));
+                }
+            }
+            row.clear();
+        };
+        for (QLayoutItem* item : m_items) {
+            const QSize s = item->sizeHint();
+            if (x > rect.left() && x + s.width() > rect.right() + 1) {
+                flush();
+                x = rect.left();
+                y += line + space;
+                line = 0;
+            }
+            row.append({item, QPoint(x, y)});
+            x += s.width() + space;
+            line = std::max(line, s.height());
+        }
+        flush();
+        return y + line - rect.top();
+    }
+
+    QList<QLayoutItem*> m_items;
+};
+
 QWidget* rowOf(const QList<QWidget*>& parts)
 {
     auto* holder = new QWidget;
-    auto* box = new QHBoxLayout(holder);
-    box->setContentsMargins(0, 0, 0, 0);
-    box->setSpacing(gap::related());
+    auto* flow = new FlowLayout(holder);
     for (QWidget* part : parts) {
-        box->addWidget(part, 0, Qt::AlignVCenter);
+        flow->addWidget(part);
     }
-    box->addStretch(1);
     return holder;
 }
 
@@ -229,7 +307,9 @@ QWidget* specs(const QList<Spec>& items, bool wide = true)
         auto* caption = label(spec.caption, Role::Small, Tone::Faint, cell);
         caption->setWordWrap(true);
         box->addWidget(caption);
-        box->addWidget(spec.part, 0, spec.stretch ? Qt::Alignment() : Qt::AlignLeft);
+        const bool fills = spec.stretch || spec.part->hasHeightForWidth() ||
+                           (spec.part->layout() != nullptr && spec.part->layout()->hasHeightForWidth());
+        box->addWidget(spec.part, 0, fills ? Qt::Alignment() : Qt::AlignLeft);
         box->addStretch(1);
         grid->addSpec(cell, spec.two);
     }
@@ -306,13 +386,12 @@ QMenu* inlineMenu()
 
 QWidget* listCard(const QList<ListRow*>& rows)
 {
-    auto* card = new Card;
-    card->body()->setContentsMargins(pad::list(), pad::list(), pad::list(), pad::list());
-    card->body()->setSpacing(gap::tight());
+    auto* holder = new QWidget;
+    QVBoxLayout* column = listColumn(holder);
     for (ListRow* row : rows) {
-        card->body()->addWidget(row);
+        column->addWidget(row);
     }
-    return card;
+    return holder;
 }
 
 ListRow* row(const QString& title, const QString& note = {}, const QString& icon = {})
@@ -524,22 +603,18 @@ QWidget* listRows()
     down->setProperty("kstate", u"pressed"_s);
 
     auto* busy = new ListRow(u"Scan 0042.pdf"_s);
-    busy->setFileName(true);
     busy->setThumb(u"file-text"_s);
     busy->setBusy(u"Reading page 3 of 23..."_s);
     auto* locked = new ListRow(u"Bank statement Nov.pdf"_s);
-    locked->setFileName(true);
     locked->setThumb(u"lock"_s);
     locked->setNote(u"Locked with a password. Skipped unless you unlock it."_s, State::Warning, true);
     locked->addAction(btn(u"Unlock"_s, Kind::Default, {}, {}, Size::Small));
     auto* damaged = new ListRow(u"Old contract.pdf"_s);
-    damaged->setFileName(true);
     damaged->setThumb(u"circle-alert"_s);
     damaged->setNote(u"This file is damaged and cannot be read."_s, State::Error, true);
     damaged->addAction(btn(u"Try Repair"_s, Kind::Default, {}, {}, Size::Small));
     auto* tooLong = new ListRow(
         u"Minutes of the annual general meeting of the residents association, final signed copy.pdf"_s);
-    tooLong->setFileName(true);
     tooLong->setThumb(u"file-text"_s);
     tooLong->setNote(u"4 pages · 310 kB · Documents › Association › 2026 › Signed"_s);
     tooLong->setMeta(u"Yesterday"_s);
@@ -551,7 +626,6 @@ QWidget* listRows()
 
     const auto ordered = [](const QString& title, const QString& pages) {
         auto* r = new ListRow(title);
-        r->setFileName(true);
         r->setGrip(true);
         r->setThumb(u"file-text"_s);
         r->setNote(pages);
@@ -763,7 +837,9 @@ QWidget* menus()
     QMenu* menu = inlineMenu();
     fillInvoiceMenu(menu, true);
     const auto toast = [](const QString& text, const QString& action = {}, State state = State::Success) {
-        return withShadow(new Toast(text, action, state), radius::card());
+        QWidget* host = withShadow(new Toast(text, action, state), radius::card());
+        host->setMaximumWidth(host->sizeHint().width());
+        return host;
     };
     return specs({
         {u"Menu"_s, menu},
@@ -877,7 +953,7 @@ Rail* invoiceRail(bool folded)
     rail->setAutoFold(false);
     rail->addPlace(u"house"_s, u"Overview"_s);
     rail->addPlace(u"file-text"_s, u"Invoices"_s);
-    QAbstractButton* quotations = rail->addPlace(u"file"_s, u"Quotations"_s);
+    QAbstractButton* quotations = rail->addPlace(u"receipt"_s, u"Quotations"_s);
     rail->addPlace(u"wallet"_s, u"Payments"_s);
     rail->addGap();
     rail->addPlace(u"users"_s, u"Customers"_s);

@@ -121,7 +121,9 @@ private:
 void fitArea(QPlainTextEdit* area)
 {
     const QFontMetrics fm(area->font());
-    const int lines = std::clamp(static_cast<int>(area->document()->size().height()), 2, 6);
+    const int wanted = static_cast<int>(area->document()->size().height());
+    const int lines = std::clamp(wanted, 2, 6);
+    area->setVerticalScrollBarPolicy(wanted > 6 ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
     const int frame = (2 * scaled(7)) + 2 + qRound(2 * area->document()->documentMargin());
     area->setFixedHeight((lines * fm.lineSpacing()) + frame);
 }
@@ -306,7 +308,7 @@ void setTrailingWidget(QLineEdit* edit, QWidget* widget)
 QToolButton* fieldButton(const QString& icon, const QString& tooltip, const QKeySequence& key)
 {
     QToolButton* b = iconButton(icon, tooltip, {}, Kind::Flat, Size::Default);
-    b->setProperty("size", u"field"_s);
+    b->setProperty("ksize", u"field"_s);
     b->setToolTip(tipWithKey(tooltip, key));
     b->setFocusPolicy(Qt::TabFocus);
     return b;
@@ -314,8 +316,8 @@ QToolButton* fieldButton(const QString& icon, const QString& tooltip, const QKey
 
 void setUnit(QLineEdit* edit, const QString& unit)
 {
-    edit->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-    edit->setFont(numeric(ui::font(Role::Body)));
+    edit->setProperty("numeric", true);
+    setRole(edit, Role::Body);
     auto* words = label(unit, Role::Body, Tone::Muted);
     words->setObjectName(u"fieldUnit"_s);
     words->setAttribute(Qt::WA_TransparentForMouseEvents);

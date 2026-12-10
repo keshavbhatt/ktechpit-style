@@ -144,6 +144,8 @@ public:
     [[nodiscard]] QString text() const { return m_text; }
     [[nodiscard]] QPushButton* actionButton() const { return m_action; }
     [[nodiscard]] QToolButton* dismissButton() const { return m_dismiss; }
+    /// As wide as its words on one line, up to 520 px; past that the words wrap.
+    [[nodiscard]] QSize sizeHint() const override;
 
 Q_SIGNALS:
     void actionTriggered();

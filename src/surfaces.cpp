@@ -190,9 +190,8 @@ EmptyState::EmptyState(const QString& icon, const QString& title, const QString&
     column->addWidget(m_title);
     setTone(m_text, Tone::Muted);
     m_text->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    m_text->setMaximumWidth(46 * m_text->fontMetrics().averageCharWidth());
     m_text->setVisible(!text.isEmpty());
-    column->addWidget(m_text, 0, Qt::AlignHCenter);
+    column->addWidget(m_text);
     m_actionRow->setContentsMargins(0, gap::items(), 0, 0);
     m_actionRow->setSpacing(gap::related());
     m_actions->hide();
@@ -203,6 +202,17 @@ EmptyState::EmptyState(const QString& icon, const QString& title, const QString&
 }
 
 EmptyState::~EmptyState() = default;
+
+void EmptyState::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    const int widest = 46 * m_text->fontMetrics().horizontalAdvance(u'0');
+    const int room = width() - (2 * pad::page());
+    const int side = std::max(0, (room - widest) / 2);
+    if (m_text->contentsMargins().left() != side) {
+        m_text->setContentsMargins(side, 0, side, 0);
+    }
+}
 
 void EmptyState::addAction(QPushButton* action)
 {

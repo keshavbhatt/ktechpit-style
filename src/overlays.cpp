@@ -14,6 +14,7 @@
 #include <QPainter>
 #include <QPushButton>
 #include <QShortcut>
+#include <QtMath>
 #include <QTextLayout>
 #include <QTextOption>
 #include <QTimer>
@@ -122,8 +123,8 @@ private:
     {
         const QWidget* window = parentWidget();
         const int reach = shadowReach();
-        const int widest = std::min(scaled(520), window->width() - (2 * pad::page())) + (2 * reach);
-        const int width = std::min(sizeHint().width(), widest);
+        const int widest = window->width() - (2 * pad::page()) + (2 * reach);
+        const int width = std::min(m_toast->sizeHint().width() + (2 * reach), widest);
         const int height = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width) : sizeHint().height();
         setGeometry((window->width() - width) / 2, window->height() - pad::page() - height + reach + 6 + lower, width,
                     height);
@@ -172,6 +173,20 @@ Toast::Toast(const QString& text, const QString& action, State state, QWidget* p
 }
 
 Toast::~Toast() = default;
+
+QSize Toast::sizeHint() const
+{
+    const QLabel* words = findChild<QLabel*>(u"toastText"_s, Qt::FindDirectChildrenOnly);
+    const QMargins edge = layout()->contentsMargins();
+    int others = edge.left() + edge.right() + size::icon() + m_dismiss->sizeHint().width() + (2 * layout()->spacing());
+    if (m_action != nullptr) {
+        others += m_action->sizeHint().width() + layout()->spacing();
+    }
+    const int widest = scaled(520);
+    const int text = std::min(words->fontMetrics().horizontalAdvance(m_text) + 2, std::max(widest - others, scaled(120)));
+    const int width = others + text;
+    return {width, layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width) : layout()->sizeHint().height()};
+}
 
 void Toast::paintEvent(QPaintEvent* /*event*/)
 {
@@ -237,6 +252,7 @@ QAction* addDangerItem(QMenu* menu, const QString& icon, const QString& text, co
 void setProMark(QAction* action, bool shown)
 {
     action->setProperty("pro", shown);
+    Q_EMIT action->changed();
 }
 
 // ---- specimens ----
@@ -252,58 +268,71 @@ public:
         , m_key(std::move(key))
     {
         setObjectName(u"tipSpecimen"_s);
-        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+        QSizePolicy policy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        policy.setHeightForWidth(true);
+        setSizePolicy(policy);
         setAccessibleName(m_text);
     }
 
-    [[nodiscard]] QSize sizeHint() const override
+    [[nodiscard]] QSize sizeHint() const override { return boxFor(scaled(320)); }
+    [[nodiscard]] QSize minimumSizeHint() const override
     {
-        const QRect words = textBox();
-        const int key = m_key.isEmpty() ? 0 : gap::related() + QFontMetrics(ui::font(Role::Small)).horizontalAdvance(m_key);
-        return {words.width() + key + (2 * scaled(10)), words.height() + (2 * scaled(5))};
+        return {std::min(sizeHint().width(), scaled(120)), QFontMetrics(ui::font(Role::Small)).height() + (2 * padY())};
     }
+    [[nodiscard]] bool hasHeightForWidth() const override { return true; }
+    [[nodiscard]] int heightForWidth(int width) const override { return boxFor(width).height(); }
 
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
         const Tokens& t = tokens();
         QPainter p(this);
-        const QRectF box(rect());
+        const QRectF box(QPointF(0, 0), QSizeF(boxFor(width())));
         paint::fillRounded(&p, box, radius::control, t.elevated);
         paint::strokeRounded(&p, box, radius::control, t.border, 1.0);
         p.setFont(ui::font(Role::Small));
         p.setPen(t.text);
-        const QRect words = textBox().translated(scaled(10), scaled(5));
-        QTextOption wrap(Qt::AlignLeft | Qt::AlignTop);
+        const int keyWidth = keyRoom();
+        const QRectF words = box.adjusted(padX(), padY(), -padX() - keyWidth, -padY());
+        QTextOption wrap(Qt::AlignLeft | Qt::AlignVCenter);
         wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
-        p.drawText(QRectF(words), m_text, wrap);
+        p.drawText(words, m_text, wrap);
         if (!m_key.isEmpty()) {
             p.setPen(t.muted);
-            p.drawText(QRect(words.right() + 1 + gap::related(), words.top(), width(), words.height()),
-                       Qt::AlignLeft | Qt::AlignVCenter, m_key);
+            p.drawText(QRectF(words.right() + gap::related(), words.top(), keyWidth, words.height()),
+                       static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter), m_key);
         }
     }
 
 private:
-    [[nodiscard]] QRect textBox() const
+    [[nodiscard]] static int padX() { return scaled(10); }
+    [[nodiscard]] static int padY() { return scaled(5); }
+    [[nodiscard]] int keyRoom() const
+    {
+        return m_key.isEmpty() ? 0 : gap::related() + QFontMetrics(ui::font(Role::Small)).horizontalAdvance(m_key) + 1;
+    }
+
+    // The box the tip takes when it may be `room` px wide at most.
+    [[nodiscard]] QSize boxFor(int room) const
     {
         const QFontMetrics fm(ui::font(Role::Small));
-        const int widest = scaled(320) - (2 * scaled(10));
-        if (fm.horizontalAdvance(m_text) <= widest) {
-            return {0, 0, fm.horizontalAdvance(m_text) + 1, fm.height()};
+        const int widest = std::min(room, scaled(320)) - (2 * padX()) - keyRoom();
+        const int oneLine = fm.horizontalAdvance(m_text) + 2;
+        if (oneLine <= widest) {
+            return {oneLine + keyRoom() + (2 * padX()), fm.height() + (2 * padY())};
         }
         QTextOption wrap;
         wrap.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
         QTextLayout text(m_text, ui::font(Role::Small));
         text.setTextOption(wrap);
         text.beginLayout();
-        int lines = 0;
+        qreal height = 0;
         for (QTextLine line = text.createLine(); line.isValid(); line = text.createLine()) {
-            line.setLineWidth(widest);
-            ++lines;
+            line.setLineWidth(std::max(widest, 1));
+            height += line.height();
         }
         text.endLayout();
-        return {0, 0, widest, lines * fm.lineSpacing()};
+        return {std::max(widest, 1) + keyRoom() + (2 * padX()), qCeil(height) + (2 * padY())};
     }
 
     QString m_text;

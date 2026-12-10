@@ -94,6 +94,9 @@ public:
     void setLoading(const QString& words);
     [[nodiscard]] QLabel* titleLabel() const { return m_title; }
 
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
 private:
     QWidget* m_disc;
     QLabel* m_title;

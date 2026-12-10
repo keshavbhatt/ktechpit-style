@@ -216,6 +216,9 @@ void styleTable(QTableView* view)
     view->viewport()->setMouseTracking(true);
     view->viewport()->installEventFilter(new RowHover(view));
     view->viewport()->setAutoFillBackground(false);
+    QPalette quiet = view->palette();
+    quiet.setColor(QPalette::Highlight, Qt::transparent);
+    view->setPalette(quiet);
 }
 
 } // namespace tk::ui

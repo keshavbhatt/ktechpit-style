@@ -72,7 +72,7 @@ void setLeadingIcon(QLineEdit* edit, const QString& icon);
 void setTrailingWidget(QLineEdit* edit, QWidget* widget);
 /// A flat icon button sized to sit inside a field (show password, clear, browse).
 QToolButton* fieldButton(const QString& icon, const QString& tooltip, const QKeySequence& key = {});
-/// A unit after a number ("MB"): the digits are right-aligned in fixed-width figures.
+/// A unit after a number ("MB"), in muted type at the end of the field; the digits are fixed-width.
 void setUnit(QLineEdit* edit, const QString& unit);
 /// Keeps the start of a text too long for its field in view while the field is not being typed
 /// in, with the whole of it in a tooltip.

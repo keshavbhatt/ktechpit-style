@@ -21,6 +21,20 @@ namespace gallery {
 
 namespace {
 
+// The page behind the specimens: a shade off the page colour, so each stage shows.
+class Backdrop : public QWidget
+{
+public:
+    using QWidget::QWidget;
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        QPainter p(this);
+        p.fillRect(rect(), mix(tokens().bg, tokens().text, 0.06));
+    }
+};
+
 const QList<int>& textSizes()
 {
     static const QList<int> sizes = {0, 9, 10, 11, 13, 16, 20};
@@ -147,11 +161,14 @@ void Gallery::rebuild()
     m_bar = buildBar();
     m_column->insertWidget(0, m_bar);
 
-    auto* page = new Page;
+    auto* page = new Backdrop;
+    auto* body = new QVBoxLayout(page);
+    body->setContentsMargins(pad::page(), pad::page(), pad::page(), pad::page());
+    body->setSpacing(gap::sections() + gap::items());
     m_sections.clear();
     auto* head = new PageHead(u"Every part in every state"_s, page);
     head->setSubtitle(u"States are frozen here so they can be compared; hover and the keyboard still work."_s);
-    page->body()->addWidget(head);
+    body->addWidget(head);
     const QList<Section> sections = buildSections(page);
     for (const Section& section : sections) {
         auto* holder = new QWidget(page);
@@ -165,10 +182,10 @@ void Gallery::rebuild()
         box->addWidget(why);
         box->addSpacing(gap::small());
         box->addWidget(section.body);
-        page->body()->addWidget(holder);
+        body->addWidget(holder);
         m_sections.append({section.id, holder});
     }
-    page->body()->addStretch(1);
+    body->addStretch(1);
     m_content = page;
     m_scroll->setWidget(page);
     m_scroll->verticalScrollBar()->setValue(at);
@@ -199,7 +216,7 @@ bool Gallery::grab(const QString& path, bool sections)
 void Gallery::paintEvent(QPaintEvent* /*event*/)
 {
     QPainter p(this);
-    p.fillRect(rect(), tokens().bg);
+    p.fillRect(rect(), mix(tokens().bg, tokens().text, 0.06));
 }
 
 } // namespace gallery

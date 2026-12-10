@@ -33,6 +33,8 @@ enum class Size
 
 /// `text` for a button, whose "&" would otherwise mark a shortcut letter.
 [[nodiscard]] QString buttonText(QString text);
+/// A key as it is written on the keyboard: "Ctrl+P", "Enter", "Delete".
+[[nodiscard]] QString keyText(const QKeySequence& key);
 /// "Print (Ctrl+P)": an action's name and its key, as tooltips write it.
 [[nodiscard]] QString tipWithKey(const QString& name, const QKeySequence& key);
 
