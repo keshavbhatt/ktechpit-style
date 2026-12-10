@@ -8,6 +8,7 @@
 #include <QAbstractScrollArea>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QDialog> // ui_lint: dialog allowed: the guard that finds them
 #include <QLabel>
@@ -165,8 +166,13 @@ QStringList unnamedFields(const QWidget* root)
     for (const QWidget* widget : under(root)) {
         const bool input = qobject_cast<const QLineEdit*>(widget) != nullptr ||
                            qobject_cast<const QPlainTextEdit*>(widget) != nullptr ||
-                           qobject_cast<const QComboBox*>(widget) != nullptr;
-        if (!input || !shown(widget, root) || qobject_cast<const QComboBox*>(widget->parentWidget()) != nullptr) {
+                           qobject_cast<const QComboBox*>(widget) != nullptr ||
+                           qobject_cast<const QAbstractSpinBox*>(widget) != nullptr;
+        // The text part of a combo box or a number box speaks with the box's name.
+        const QWidget* box = widget->parentWidget();
+        const bool part = qobject_cast<const QComboBox*>(box) != nullptr ||
+                          qobject_cast<const QAbstractSpinBox*>(box) != nullptr;
+        if (!input || !shown(widget, root) || part) {
             continue;
         }
         if (widget->accessibleName().isEmpty()) {

@@ -22,6 +22,8 @@
   open no longer leaves the window dimmed.
 - A question asked from inside a sheet, such as "Add a second customer of that name?", takes
   the sheet's place, and Cancel brings the sheet back with what was typed in it.
+- A sheet widens to fit long button names in its foot instead of cutting them.
+- The field check names a number box once, not again for the text inside it.
 - Icon tiles, and the app's mark with its name for an app whose toolbar carries it in place
   of a rail.
 

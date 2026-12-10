@@ -348,6 +348,12 @@ void Sheet::setWidthPx(int px)
 QSize Sheet::sizeHint() const
 {
     int width = m_widthPx > 0 ? scaled(m_widthPx) : widthOf(m_width);
+    // Never narrower than its foot: a long way out ("Transcribe the first file") beside Cancel
+    // and the main button widens the sheet rather than being cut.
+    if (m_foot != nullptr) {
+        const QMargins around = m_column->contentsMargins() + contentsMargins();
+        width = std::max(width, m_foot->minimumSizeHint().width() + around.left() + around.right() + (2 * frameWidth()));
+    }
     if (const QWidget* scrim = m_scrim.data(); scrim != nullptr) {
         width = std::min(width, scrim->width() - (2 * pad::page()));
     }

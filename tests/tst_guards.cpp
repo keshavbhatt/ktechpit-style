@@ -8,6 +8,7 @@
 #include <QDialog> // ui_lint: dialog allowed: what the guard must catch
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSpinBox>
 #include <QTest>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -149,6 +150,32 @@ private Q_SLOTS:
         QCOMPARE(QApplication::focusWidget(), sheet->cancelButton());
         QTest::keyClick(sheet->cancelButton(), Qt::Key_Return);
         QVERIFY(sheet->isOpen());
+        sheet->finish(false);
+    }
+
+    // A sheet widens for a foot of long button names rather than cutting them; a number box
+    // is named once, not once more for its text part.
+    void aSheetFitsItsFootAndANumberBoxIsNamedOnce()
+    {
+        QWidget window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* sheet = new Sheet(u"Transcribe 4 files with Pro"_s);
+        sheet->setWidthPx(360);
+        auto* number = new QSpinBox(sheet);
+        number->setAccessibleName(u"Characters per line"_s);
+        sheet->body()->addWidget(number);
+        const FootButtons foot = sheet->setFoot(u"Choose a plan"_s);
+        connect(foot.primary, &QPushButton::clicked, sheet, [sheet] { sheet->finish(true); });
+        QPushButton* way = button(u"Transcribe the first file and leave the rest"_s);
+        connect(way, &QPushButton::clicked, sheet, [sheet] { sheet->finish(false); });
+        sheet->addFootLead(way);
+        sheet->open(&window);
+        QTRY_VERIFY2(testing::allFaults(&window).isEmpty(), qPrintable(listed(testing::allFaults(&window))));
+        QVERIFY(sheet->width() > scaled(360));
+        number->setAccessibleName({});
+        QCOMPARE(testing::unnamedFields(&window).size(), 1);
         sheet->finish(false);
     }
 
