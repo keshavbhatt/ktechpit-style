@@ -10,6 +10,7 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
@@ -41,7 +42,24 @@ public:
         window->installEventFilter(this);
     }
 
-    [[nodiscard]] Sheet* sheet() const { return m_sheet; }
+    // Its window is going, the sheet still open: the sheet goes first, while the scrim is whole.
+    ~Scrim() override
+    {
+        if (!m_released) {
+            delete m_sheet.data();
+        }
+    }
+    Q_DISABLE_COPY_MOVE(Scrim)
+
+    /// The sheet it dims the window for; null once that sheet has closed.
+    [[nodiscard]] Sheet* sheet() const { return m_released ? nullptr : m_sheet.data(); }
+    /// The sheet closed: the scrim only waits to be deleted, and no new sheet may take it for an
+    /// open one.
+    void release()
+    {
+        m_released = true;
+        setObjectName(QString());
+    }
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override
@@ -56,22 +74,28 @@ protected:
     {
         QPainter p(this);
         p.fillRect(rect(), tokens().scrim);
-        paintShadow(&p, QRectF(m_sheet->geometry()), radius::sheet);
+        if (const Sheet* sheet = this->sheet()) {
+            paintShadow(&p, QRectF(sheet->geometry()), radius::sheet);
+        }
     }
 
     void mousePressEvent(QMouseEvent* event) override
     {
-        if (!m_sheet->geometry().contains(event->pos())) {
-            m_sheet->requestClose();
+        if (Sheet* sheet = this->sheet(); sheet != nullptr && !sheet->geometry().contains(event->pos())) {
+            sheet->requestClose();
         }
     }
 
     bool focusNextPrevChild(bool next) override
     {
+        Sheet* sheet = this->sheet();
+        if (sheet == nullptr) {
+            return true;
+        }
         QList<QWidget*> stops;
-        const auto all = m_sheet->findChildren<QWidget*>();
+        const auto all = sheet->findChildren<QWidget*>();
         for (QWidget* w : all) {
-            if (w->isVisibleTo(m_sheet) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) != 0 &&
+            if (w->isVisibleTo(sheet) && w->isEnabled() && (w->focusPolicy() & Qt::TabFocus) != 0 &&
                 w->focusProxy() == nullptr) {
                 stops.append(w);
             }
@@ -86,7 +110,8 @@ protected:
     }
 
 private:
-    Sheet* m_sheet;
+    QPointer<Sheet> m_sheet;
+    bool m_released = false;
 };
 
 // The body's scroll area. Qt's own keeps the size its content first asked for; a sheet must be
@@ -213,7 +238,16 @@ Sheet::Sheet(const QString& title, QWidget* parent, SheetWidth width)
     m_content->installEventFilter(this);
 }
 
-Sheet::~Sheet() = default;
+Sheet::~Sheet()
+{
+    // Deleted while open, by its owner rather than by closing: the scrim must not stay behind
+    // dimming the window and pointing at a sheet that is gone.
+    if (m_scrim) {
+        auto* scrim = static_cast<Scrim*>(m_scrim.data());
+        scrim->release();
+        scrim->deleteLater();
+    }
+}
 
 void Sheet::ensureFoot()
 {
@@ -348,7 +382,9 @@ void Sheet::open(QWidget* window)
 {
     const auto open = window->findChildren<QWidget*>(u"sheetScrim"_s, Qt::FindDirectChildrenOnly);
     for (QWidget* other : open) {
-        static_cast<Scrim*>(other)->sheet()->finish(false);
+        if (Sheet* sheet = static_cast<Scrim*>(other)->sheet()) {
+            sheet->finish(false);
+        }
     }
     m_opener = QApplication::focusWidget();
     auto* scrim = new Scrim(window, this);
@@ -414,6 +450,7 @@ void Sheet::finish(bool wasAccepted)
     QPointer<QWidget> scrim = m_scrim;
     m_scrim = nullptr;
     if (scrim) {
+        static_cast<Scrim*>(scrim.data())->release();
         scrim->hide();
     } else {
         hide();

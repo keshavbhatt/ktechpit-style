@@ -43,7 +43,8 @@ FootButtons footButtons(QWidget* parent, const QString& primary, const QList<QWi
 /// A sheet: drawn inside the window over a scrim, without system window chrome. A title row
 /// with a Close button that has a name, the body, and the foot on a hairline. It closes by its
 /// buttons, the Close button, Esc and a click on the scrim; Tab stays inside it; the focus
-/// returns to the control that opened it. One sheet at a time.
+/// returns to the control that opened it. One sheet at a time. Closing deletes the sheet once
+/// control is back in the event loop: read what it holds when `closed` is sent, not after.
 class Sheet : public QFrame
 {
     Q_OBJECT

@@ -81,6 +81,42 @@ private Q_SLOTS:
 
     void cleanupTestCase() { delete m_window; }
 
+    // A sheet opened right after another closed, before the closed one is deleted, opens; a
+    // sheet deleted while open takes its dimming with it; a window closed over an open sheet
+    // goes quietly.
+    void sheetsComeAndGoInAnyOrder()
+    {
+        auto* first = new Sheet(u"First"_s);
+        bool firstGone = false;
+        connect(first, &QObject::destroyed, this, [&firstGone] { firstGone = true; });
+        first->setCloseFoot();
+        first->open(m_window);
+        first->finish(false);
+        auto* second = new Sheet(u"Second"_s);
+        second->setCloseFoot();
+        second->open(m_window);
+        QVERIFY(second->isOpen());
+        QTRY_VERIFY(firstGone);
+        QVERIFY(second->isOpen());
+
+        delete second;
+        QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+
+        auto* window = new QWidget;
+        window->resize(800, 600);
+        window->show();
+        auto* third = new Sheet(u"Third"_s);
+        bool thirdGone = false;
+        connect(third, &QObject::destroyed, this, [&thirdGone] { thirdGone = true; });
+        third->setCloseFoot();
+        third->open(window);
+        delete window;
+        QVERIFY(thirdGone);
+        m_window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_window));
+    }
+
     void settingsFitsAndSaysChangesAreSaved()
     {
         SettingsSheet* sheet = settings();

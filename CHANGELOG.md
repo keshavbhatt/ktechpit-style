@@ -18,6 +18,8 @@
 - A status line can carry an icon of its own, such as a folder beside where files are saved.
 - A pane in the panel colour, for the side of a split view, with hairlines on the edges
   asked for, and the padding inside a pane.
+- A sheet opened just as another closes no longer crashes, and a sheet removed while it is
+  open no longer leaves the window dimmed.
 - Icon tiles, and the app's mark with its name for an app whose toolbar carries it in place
   of a rail.
 
