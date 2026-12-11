@@ -232,12 +232,17 @@ public:
     /// Markup the app wrote, as Paragraph::setRichParagraph takes: its links send linkActivated.
     void setRichText(const QString& html);
     [[nodiscard]] QPushButton* actionButton() const { return m_button; }
+    /// A small Dismiss button (x) at the end of the line, for a note shown once: it hides the box
+    /// and sends dismissed().
+    void setDismissible(bool dismissible);
+    [[nodiscard]] QToolButton* dismissButton() const { return m_dismiss; }
     [[nodiscard]] QLabel* words() const { return m_words; }
     [[nodiscard]] QWidget* mark() const;
 
 Q_SIGNALS:
     void actionTriggered();
     void linkActivated(const QString& href);
+    void dismissed();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -250,6 +255,7 @@ private:
     Icon* m_icon;
     Paragraph* m_words;
     QPushButton* m_button = nullptr;
+    QToolButton* m_dismiss = nullptr;
     QBoxLayout* m_outer;
     QBoxLayout* m_line;
     bool m_under = false;

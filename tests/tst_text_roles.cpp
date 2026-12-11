@@ -8,6 +8,8 @@
 #include <QLabel>
 #include <QSignalSpy>
 #include <QTest>
+#include <QPushButton>
+#include <QToolButton>
 #include <QTextCursor>
 #include <QTextDocument>
 
@@ -223,6 +225,27 @@ private Q_SLOTS:
         QSignalSpy links(&note, &NoteBox::linkActivated);
         Q_EMIT note.words()->linkActivated(u"#more"_s);
         QCOMPARE(links.count(), 1);
+    }
+
+    void aNoteShownOnceCanBeDismissed()
+    {
+        QWidget window;
+        window.resize(720, 200);
+        auto* note = new NoteBox(State::Note, u"Your trial has ended."_s, u"What it adds"_s, &window);
+        note->setGeometry(0, 0, 720, 80);
+        QVERIFY(note->dismissButton() == nullptr);
+        note->setDismissible(true);
+        QToolButton* x = note->dismissButton();
+        QVERIFY(x != nullptr);
+        QCOMPARE(x->toolTip(), u"Dismiss"_s);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        // The action keeps its place before Dismiss, which ends the line.
+        QVERIFY(note->actionButton()->geometry().right() < x->geometry().left());
+        QSignalSpy gone(note, &NoteBox::dismissed);
+        x->click();
+        QCOMPARE(gone.count(), 1);
+        QVERIFY(note->isHidden());
     }
 
     void aLinkInTextIsUnderlined()

@@ -632,6 +632,31 @@ void NoteBox::setRichText(const QString& html)
 
 NoteBox::~NoteBox() = default;
 
+void NoteBox::setDismissible(bool dismissible)
+{
+    if (dismissible == (m_dismiss != nullptr)) {
+        return;
+    }
+    if (!dismissible) {
+        delete m_dismiss;
+        m_dismiss = nullptr;
+        return;
+    }
+    m_dismiss = iconButton(u"x"_s, tr("Dismiss"), {}, Kind::Flat, Size::Small, this);
+    m_line->addWidget(m_dismiss, 0, Qt::AlignTop);
+    connect(m_dismiss, &QToolButton::clicked, this, [this] {
+        hide();
+        Q_EMIT dismissed();
+    });
+    // Its own height takes the same room as a small action button's.
+    if (m_button == nullptr) {
+        const int lift = scaled(3);
+        m_outer->setContentsMargins(pad::control(), pad::row() - lift, pad::control(), pad::row() - lift);
+        m_words->setContentsMargins(0, lift, 0, lift);
+        m_icon->setLineOf(m_words, 3);
+    }
+}
+
 QWidget* NoteBox::mark() const
 {
     return m_icon;
@@ -644,7 +669,8 @@ void NoteBox::arrange()
     }
     const int least = 12 * QFontInfo(m_words->font()).pixelSize();
     const int needed = (2 * pad::control()) + m_icon->sizeHint().width() + (2 * gap::items()) + least +
-                       m_button->sizeHint().width();
+                       m_button->sizeHint().width() +
+                       (m_dismiss != nullptr ? gap::items() + m_dismiss->sizeHint().width() : 0);
     const bool under = width() < needed;
     if (under == m_under) {
         return;
@@ -655,7 +681,9 @@ void NoteBox::arrange()
         m_outer->addWidget(m_button, 0, Qt::AlignRight);
     } else {
         m_outer->removeWidget(m_button);
-        m_line->addWidget(m_button, 0, Qt::AlignTop);
+        // Before Dismiss, which stays last on the line.
+        m_line->insertWidget(m_dismiss != nullptr ? m_line->indexOf(m_dismiss) : m_line->count(), m_button, 0,
+                             Qt::AlignTop);
     }
 }
 
