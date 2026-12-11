@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- On Wayland a drop-down's list opens right under its field again, instead of a little to the
+  right and below it.
 - The list of pages in Settings stands apart from the sheet in the light theme too, on the
   page's grey, instead of blending into the white sheet.
 - A question that stands in for a sheet and is closed in any way gives the sheet back, with

@@ -4,6 +4,8 @@
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QComboBox>
+#include <QGuiApplication>
+#include <QWindow>
 #include <QMenu>
 #include <QTest>
 #include <QToolTip>
@@ -130,6 +132,13 @@ private Q_SLOTS:
         QVERIFY(box.width() >= list->width());
         QVERIFY2(popup->rect().marginsRemoved(around).contains(list->view()->geometry()),
                  "the rows sit inside the box, not on the shadow");
+        if (QGuiApplication::platformName().startsWith(u"wayland"_s)) {
+            // The compositor places the list from this rectangle, not from the window's
+            // position: moved by the shadow, the box lands under the field.
+            const QRect field(list->mapTo(list->window(), QPoint(0, 0)), list->size());
+            QCOMPARE(popup->windowHandle()->property("_q_waylandPopupAnchorRect").toRect(),
+                     field.translated(-around.left(), -around.top()));
+        }
         list->hidePopup();
         QTRY_VERIFY(!popup->isVisible());
 

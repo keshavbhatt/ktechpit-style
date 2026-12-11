@@ -124,6 +124,9 @@ int main(int argc, char* argv[])
             }
             QApplication::exit(code);
         });
+    } else if (qEnvironmentVariableIsSet("KSTYLE_DEBUG_OPEN")) {
+        // Opened and left open, to be looked at on a real desktop.
+        QTimer::singleShot(300, &window, [&window] { gallery::openOverlay(&window, qEnvironmentVariable("KSTYLE_DEBUG_OPEN")); });
     }
     return QApplication::exec();
 }

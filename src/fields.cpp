@@ -10,6 +10,8 @@
 #include <QAbstractItemView>
 #include <QAbstractTextDocumentLayout>
 #include <QComboBox>
+#include <QGuiApplication>
+#include <QWindow>
 #include <QEvent>
 #include <QKeyEvent>
 #include <QLabel>
@@ -469,6 +471,7 @@ protected:
             popup->setMinimumWidth(list.width() + shadow.left() + shadow.right());
             popup->setContentsMargins(shadow);
             popup->setGeometry(list.marginsAdded(shadow));
+            anchorOnWayland(popup, shadow);
             break;
         }
         case QEvent::Hide:
@@ -495,6 +498,23 @@ protected:
     }
 
 private:
+    // On Wayland the compositor places a drop-down's list under the field itself, from the
+    // field's rectangle, and ignores the window's position: the room taken for the shadow would
+    // push the list right and down by the shadow's size. Qt reads this property in place of the
+    // field's rectangle, so the rectangle moves up and left by the shadow instead (right, when
+    // the layout runs right to left, as Qt mirrors the placement then).
+    void anchorOnWayland(QWidget* popup, const QMargins& shadow) const
+    {
+        QWindow* handle = popup->windowHandle();
+        if (handle == nullptr || shadow.isNull() || !QGuiApplication::platformName().startsWith(u"wayland")) {
+            return;
+        }
+        const bool rtl = QGuiApplication::layoutDirection() == Qt::RightToLeft;
+        QRect field(m_combo->mapTo(m_combo->window(), QPoint(0, 0)), m_combo->size());
+        field.translate(rtl ? shadow.right() : -shadow.left(), -shadow.top());
+        handle->setProperty("_q_waylandPopupAnchorRect", field);
+    }
+
     QComboBox* m_combo;
 };
 

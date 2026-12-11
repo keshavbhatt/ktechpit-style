@@ -219,7 +219,11 @@ they grow with the text size. `scripts/ui_lint.py <dir>` reports raw numbers.
 scripts/dev-build.sh
 scripts/dev-run.sh
 scripts/dev-run.sh --ctest
+scripts/test-on-wayland.sh
 ```
+
+The normal test run draws offscreen. `test-on-wayland.sh` runs the popup tests again on a
+private virtual KWin, where the compositor places popups itself (it needs `kwin_wayland`).
 
 The gallery reads these for screenshots and checks:
 
