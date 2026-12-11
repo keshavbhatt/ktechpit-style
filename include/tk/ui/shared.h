@@ -198,6 +198,9 @@ struct AboutInfo
     QString appName;
     QString version;
     QString mark; ///< the app's icon, as in its rail
+    /// The app's own icon drawn as it is, in place of `mark` on the app's colour: for an icon that
+    /// is a full picture already.
+    QIcon picture{};
     /// What the Copy button beside the version puts on the clipboard: version, packaging and
     /// platform, for a problem report.
     QString versionDetails;

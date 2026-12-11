@@ -46,11 +46,18 @@ public:
         setAttribute(Qt::WA_TransparentForMouseEvents);
     }
 
+    /// Draws `picture` as the whole tile, when there is one.
+    void setPicture(const QIcon& picture) { m_picture = picture; }
+
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
         const Tokens& t = tokens();
         QPainter p(this);
+        if (!m_picture.isNull()) {
+            m_picture.paint(&p, rect());
+            return;
+        }
         paint::fillRounded(&p, QRectF(rect()), m_brand ? radius::card() : radius::control,
                            m_brand ? t.accentStrong : t.fill);
         const int side = m_brand ? size::iconLarge() : size::icon();
@@ -61,6 +68,7 @@ protected:
 
 private:
     QString m_icon;
+    QIcon m_picture;
     bool m_brand;
 };
 
@@ -566,7 +574,9 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
     auto* head = new QHBoxLayout;
     inset(head);
     head->setSpacing(gap::groups());
-    head->addWidget(new Tile(info.mark, 56, true, this));
+    auto* mark = new Tile(info.mark, 56, true, this);
+    mark->setPicture(info.picture);
+    head->addWidget(mark);
     auto* names = new QVBoxLayout;
     names->setSpacing(0);
     names->addWidget(label(info.appName, Role::Heading, Tone::Text, this));
