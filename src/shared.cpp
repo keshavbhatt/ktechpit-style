@@ -877,12 +877,13 @@ ShortcutSheet::ShortcutSheet(const QList<ShortcutGroup>& groups, const QString& 
     m_search->setParent(this);
     m_search->setFixedWidth(scaled(170));
     titleRow()->insertWidget(titleRow()->count() - 1, m_search);
+    m_list->setObjectName(u"shortcutList"_s);
     new QVBoxLayout(m_list);
     m_list->layout()->setContentsMargins(0, 0, 0, 0);
     QPushButton* clear = button(tr("Clear the search"), Kind::Default, Size::Default, {}, m_none);
     connect(clear, &QPushButton::clicked, m_search, &QLineEdit::clear);
     m_none->addAction(clear);
-    // A steady height, so the sheet does not jump while the search narrows the list.
+    // Keeps the height of the whole list, so the sheet does not jump while the search narrows it.
     auto* area = new QWidget(this);
     auto* stack = new QVBoxLayout(area);
     stack->setContentsMargins(0, 0, 0, 0);
@@ -894,11 +895,21 @@ ShortcutSheet::ShortcutSheet(const QList<ShortcutGroup>& groups, const QString& 
     setCloseFoot();
     connect(m_search, &QLineEdit::textChanged, this, &ShortcutSheet::refresh);
     refresh();
-    area->setMinimumHeight(m_list->sizeHint().height());
+    m_area = area;
+    m_list->installEventFilter(this);
     m_search->setFocus();
 }
 
 ShortcutSheet::~ShortcutSheet() = default;
+
+bool ShortcutSheet::eventFilter(QObject* watched, QEvent* event)
+{
+    // The names wrap, so the height of the whole list is only known at the width it is given.
+    if (watched == m_list && event->type() == QEvent::Resize && m_search->text().isEmpty()) {
+        m_area->setMinimumHeight(m_list->heightForWidth(m_list->width()));
+    }
+    return Sheet::eventFilter(watched, event);
+}
 
 void ShortcutSheet::search(const QString& text)
 {

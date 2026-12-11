@@ -625,6 +625,8 @@ private Q_SLOTS:
         QTRY_VERIFY(sheet->searchField()->hasFocus());
         QCOMPARE(sheet->shownRows(), 3);
         const int tall = sheet->height();
+        const QWidget* list = sheet->findChild<QWidget*>(u"shortcutList"_s);
+        QTRY_COMPARE(list->parentWidget()->height(), list->height());
         const auto shownLabels = [sheet] {
             QStringList out;
             const auto labels = sheet->findChildren<QLabel*>();

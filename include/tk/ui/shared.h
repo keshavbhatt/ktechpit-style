@@ -322,12 +322,16 @@ public:
     /// How many shortcuts the search leaves.
     [[nodiscard]] int shownRows() const { return m_shown; }
 
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
 private:
     void refresh();
 
     QList<ShortcutGroup> m_groups;
     QLineEdit* m_search;
     QWidget* m_list;
+    QWidget* m_area = nullptr;
     EmptyState* m_none;
     int m_shown = 0;
 };

@@ -3,6 +3,8 @@
 ## 0.2.0 (unreleased)
 
 - About and the rail can show the app's own icon as it is, for an app whose icon is a full picture.
+- The keyboard shortcuts sheet is as tall as its list: no empty stretch under it, and no scroll
+  bar with nothing to scroll.
 - On a chosen segment the Pro mark is drawn like the label beside it; in dark it nearly vanished on the lifted piece.
 - In dark, the chosen segment stands clear of its track on every surface, in a sheet too; it was close to the track and to a segment under the pointer.
 - A note can show work under way, such as a download, as a progress line in place of its
