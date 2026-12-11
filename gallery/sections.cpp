@@ -618,6 +618,8 @@ QWidget* choices()
     small->setSmall(true);
     auto* paid = new SegmentBox({u"Fast"_s, u"Balanced"_s, u"Accurate"_s}, 1);
     setProMark(paid->segment(2), true);
+    auto* paidChosen = new SegmentBox({u"Fast"_s, u"Balanced"_s, u"Accurate"_s}, 2);
+    setProMark(paidChosen->segment(2), true);
     auto* off = new SegmentBox({u"kB"_s, u"MB"_s}, 1);
     off->setEnabled(false);
 
@@ -658,6 +660,7 @@ QWidget* choices()
         {u"Hover on the other"_s, hover},
         {u"Small, with icons"_s, small},
         {u"A choice that needs Pro"_s, paid},
+        {u"The Pro choice, chosen: the mark follows the label"_s, paidChosen},
         {u"Disabled"_s, off},
         {u"Switch off"_s, boxed(new Switch(u"Start with the computer"_s), 230)},
         {u"Switch on"_s, boxed(on, 230)},

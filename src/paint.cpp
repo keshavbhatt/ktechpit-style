@@ -243,13 +243,13 @@ QSize proSize()
     return {QFontMetrics(proFont()).horizontalAdvance(u"Pro"_s) + (2 * scaled(6)), scaled(18)};
 }
 
-void proMark(QPainter* painter, const QRectF& box)
+void proMark(QPainter* painter, const QRectF& box, bool onChosen)
 {
     const Tokens& t = tokens();
-    strokeRounded(painter, box, radius::xs, t.outline, 1.0);
+    strokeRounded(painter, box, radius::xs, onChosen ? t.proEdgeOn : t.outline, 1.0);
     painter->save();
     painter->setFont(proFont());
-    painter->setPen(t.muted);
+    painter->setPen(onChosen ? t.text : t.muted);
     painter->drawText(box, Qt::AlignCenter, u"Pro"_s);
     painter->restore();
 }
@@ -377,7 +377,7 @@ void button(QPainter* painter, const QStyleOption* option, const QWidget* widget
             painter->scale(-1, 1);
             painter->translate(-(x + (mark.width() / 2.0)), 0);
         }
-        proMark(painter, QRectF(x, middle - (mark.height() / 2.0), mark.width(), mark.height()));
+        proMark(painter, QRectF(x, middle - (mark.height() / 2.0), mark.width(), mark.height()), s.segment() && checked);
         if (mirrored) {
             painter->restore();
         }

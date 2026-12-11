@@ -80,6 +80,7 @@ struct Tokens
 
     QColor fieldFill;  ///< inside a field: input, or a filled pill in Stage
     QColor segmentOn;  ///< the raised piece of a segment box; in dark see-through, drawn over the track
+    QColor proEdgeOn;  ///< the Pro mark's edge on a chosen segment, see-through over the piece
     QColor washTop;    ///< where the wash behind a page title starts; invalid without one
     bool dark = false;
     Mood mood = Mood::Refined;

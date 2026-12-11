@@ -242,6 +242,9 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
     // In dark the chosen segment is a lift over its own track, so it stands out the same on a page,
     // a panel, a sheet or a bar.
     t.segmentOn = dark ? tint(t.text, 0.22) : t.elevated;
+    // On a chosen segment the Pro mark follows the label: its word in text, its edge strong enough
+    // to keep 3:1 on the lifted piece.
+    t.proEdgeOn = tint(t.text, 0.65);
     if (mood == Mood::Stage) {
         t.washTop = mix(t.bg, t.accentStrong, dark ? 0.26 : 0.14);
     }

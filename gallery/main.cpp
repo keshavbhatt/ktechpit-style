@@ -17,7 +17,7 @@ using namespace tk::ui;
 //   KSTYLE_DEBUG_WINDOW_SIZE=<w>x<h>     KSTYLE_DEBUG_GRAB=<png>, then quit
 //   KSTYLE_DEBUG_GRAB_FULL=1             the window as tall as its content
 //   KSTYLE_DEBUG_GRAB_SECTIONS=1         also one png per section
-//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|settings|whatsnew|about|report|drop|droprefuse|toast|menu|list|tip  an overlay or popup, opened before the grab
+//   KSTYLE_DEBUG_OPEN=form|confirm|sheet|settings|appearance|whatsnew|about|report|drop|droprefuse|toast|menu|list|tip  an overlay or popup, opened before the grab
 //   KSTYLE_DEBUG_LIVE_FONT_PT=<points>   change the desktop's text size once the window is up
 //   KSTYLE_DEBUG_TEXT_SIZE=<1.0 to 1.5>  the app's own size of text and controls, from the start
 //   KSTYLE_DEBUG_LIVE_TEXT_SIZE=<...>    the same, changed once the window is up

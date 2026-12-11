@@ -30,7 +30,7 @@ void indicator(QPainter* painter, const QRectF& box, bool radio, Qt::CheckState 
 
 [[nodiscard]] QFont proFont();
 [[nodiscard]] QSize proSize();
-void proMark(QPainter* painter, const QRectF& box);
+void proMark(QPainter* painter, const QRectF& box, bool onChosen = false);
 
 [[nodiscard]] QSize buttonSize(const QWidget* button, const QString& text);
 void button(QPainter* painter, const QStyleOption* option, const QWidget* button, const QString& text);

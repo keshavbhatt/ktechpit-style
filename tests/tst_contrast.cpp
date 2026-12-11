@@ -136,6 +136,24 @@ private Q_SLOTS:
         }
     }
 
+    // The Pro mark on a chosen segment reads like the label beside it: its word as text, its edge
+    // at 3:1 like any other edge, in both themes and wherever the segment box sits.
+    void aProMarkReadsOnAChosenSegment()
+    {
+        for (const Mood mood : {Mood::Refined, Mood::Stage}) {
+            for (const bool dark : {false, true}) {
+                const Tokens t = tokensFor(Brand{QColor(kApps[0].brand), {}, {}}, mood, dark);
+                for (const QColor& back : {t.panel, t.bg, t.elevated, t.sheetSide, t.bar}) {
+                    const QColor chosen = over(t.segmentOn, over(t.fill, back));
+                    const QString where = u"%1 %2 %3"_s.arg(mood == Mood::Stage ? u"stage"_s : u"refined"_s,
+                                                            dark ? u"dark"_s : u"light"_s, back.name());
+                    QVERIFY2(contrast(over(t.proEdgeOn, chosen), chosen) >= 3.0, qPrintable(where + u" edge"_s));
+                    QVERIFY2(contrast(t.text, chosen) >= 4.5, qPrintable(where + u" word"_s));
+                }
+            }
+        }
+    }
+
     void whiteOnBlackIsTwentyOne()
     {
         QCOMPARE(qRound(contrast(QColor(Qt::white), QColor(Qt::black)) * 100), 2100);

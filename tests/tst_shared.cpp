@@ -203,6 +203,34 @@ private Q_SLOTS:
         QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
     }
 
+    // In dark the Pro mark on a chosen segment is drawn like its label, in text: the muted word it
+    // has elsewhere nearly vanished on the lifted piece.
+    void aProMarkOnAChosenSegmentIsDrawnInText()
+    {
+        setTheme(Theme::Dark);
+        QWidget holder;
+        auto* box = new SegmentBox({u"Fast"_s, QString()}, 1, nullptr, &holder, SegmentFit::Content);
+        setProMark(box->segment(1), true);
+        box->adjustSize();
+        holder.resize(box->size());
+        holder.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&holder));
+        const QImage image = box->grab().toImage();
+        const QRect mark = box->segment(1)->geometry();
+        const QColor piece = image.pixelColor(mark.left() + 3, mark.top() + 3);
+        double best = 0;
+        for (int y = mark.top(); y <= mark.bottom(); ++y) {
+            for (int x = mark.left(); x <= mark.right(); ++x) {
+                best = std::max(best, contrast(image.pixelColor(x, y), piece));
+            }
+        }
+        holder.close();
+        setTheme(Theme::Light);
+        m_window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_window));
+        QVERIFY2(best >= 4.5, qPrintable(u"the word reaches %1:1 on the chosen piece"_s.arg(best, 0, 'f', 2)));
+    }
+
     // A row's progress words change in place: the label stays, so nothing under it jumps.
     void aRowsProgressKeepsItsLabel()
     {
