@@ -158,6 +158,17 @@ void ListRow::setNote(const QString& note, State state, bool wraps)
     m_idleNote = note;
     m_noteState = state;
     m_noteWraps = wraps;
+    // Words that change often, such as a download's progress, keep their label: a new one would
+    // flash in before the layout places it, and the rows under it would jump.
+    if (m_note != nullptr && !note.isEmpty() && (qobject_cast<ElidedLabel*>(m_note) == nullptr) == wraps) {
+        if (m_note->text() != note) {
+            m_note->setText(note);
+        }
+        setTone(m_note, stateTone(state));
+        setAccessibleDescription(note);
+        restyle();
+        return;
+    }
     delete m_note;
     m_note = nullptr;
     if (!note.isEmpty()) {

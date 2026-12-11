@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A list row whose words change often, such as a download's progress, keeps its place: the
+  rows under it no longer jump.
 - A note that loses its Dismiss button sits as it did before it had one.
 - A person icon, for an Account entry in a menu.
 - A note can carry a Dismiss button, for a line shown once, such as news at the top of a page.

@@ -203,6 +203,23 @@ private Q_SLOTS:
         QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
     }
 
+    // A row's progress words change in place: the label stays, so nothing under it jumps.
+    void aRowsProgressKeepsItsLabel()
+    {
+        ListRow row(u"Fast"_s);
+        row.setNote(u"Quick drafts and clear speech"_s, State::Note, true);
+        row.setBusy(u"Downloading, 1 MB of 148 MB"_s);
+        const QLabel* label = row.noteLabel();
+        QVERIFY(label != nullptr);
+        row.setBusy(u"Downloading, 2 MB of 148 MB"_s);
+        QCOMPARE(row.noteLabel(), label);
+        QCOMPARE(label->text(), u"Downloading, 2 MB of 148 MB"_s);
+        row.setBusy({});
+        QVERIFY(row.noteLabel() != nullptr);
+        QCOMPARE(row.noteLabel()->text(), u"Quick drafts and clear speech"_s);
+        QVERIFY(row.noteLabel()->wordWrap());
+    }
+
     // Rows that only show something sit in line with their section's words, with no fill
     // under the pointer.
     void aFlushRowLinesUpWithItsSection()
