@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- An app can give the fill of its main buttons itself, for a colour the mood would change, such as
+  a red that turns coral in Stage.
 - A choice in a drop-down list can carry the Pro mark.
 - About and the rail can show the app's own icon as it is, for an app whose icon is a full picture.
 - The keyboard shortcuts sheet is as tall as its list: no empty stretch under it, and no scroll
