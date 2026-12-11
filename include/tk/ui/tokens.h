@@ -79,7 +79,7 @@ struct Tokens
     QColor accentText;
 
     QColor fieldFill;  ///< inside a field: input, or a filled pill in Stage
-    QColor segmentOn;  ///< the raised piece of a segment box
+    QColor segmentOn;  ///< the raised piece of a segment box; in dark see-through, drawn over the track
     QColor washTop;    ///< where the wash behind a page title starts; invalid without one
     bool dark = false;
     Mood mood = Mood::Refined;

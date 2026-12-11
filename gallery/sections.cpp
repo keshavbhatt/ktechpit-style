@@ -1469,6 +1469,10 @@ void openOverlay(QWidget* window, const QString& which)
         shortcutsSheet()->open(window);
     } else if (which == u"settings") {
         settingsSheet()->open(window);
+    } else if (which == u"appearance") {
+        SettingsSheet* sheet = settingsSheet();
+        sheet->setCurrentPage(1);
+        sheet->open(window);
     } else if (which == u"whatsnew") {
         whatsNewSheet()->open(window);
     } else if (which == u"about") {

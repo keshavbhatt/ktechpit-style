@@ -239,7 +239,9 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
         t.link = mix(t.link, dark ? kWhite : kBlack, 0.04);
     }
     t.fieldFill = mood == Mood::Stage ? mix(t.panel, t.text, 0.09) : t.input;
-    t.segmentOn = dark ? mix(t.panel, t.text, 0.16) : t.elevated;
+    // In dark the chosen segment is a lift over its own track, so it stands out the same on a page,
+    // a panel, a sheet or a bar.
+    t.segmentOn = dark ? tint(t.text, 0.22) : t.elevated;
     if (mood == Mood::Stage) {
         t.washTop = mix(t.bg, t.accentStrong, dark ? 0.26 : 0.14);
     }

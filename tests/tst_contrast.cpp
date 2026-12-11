@@ -118,6 +118,24 @@ private Q_SLOTS:
         }
     }
 
+    // In dark the chosen segment has no shadow, so its colour alone must stand clear of the track
+    // and of a segment under the pointer, wherever a segment box sits: a page, a panel, a sheet, a bar.
+    void aChosenSegmentStandsOutInDark()
+    {
+        for (const Mood mood : {Mood::Refined, Mood::Stage}) {
+            const Tokens t = tokensFor(Brand{QColor(kApps[0].brand), {}, {}}, mood, true);
+            for (const QColor& back : {t.panel, t.bg, t.elevated, t.sheetSide, t.bar}) {
+                const QColor track = over(t.fill, back);
+                const QColor hovered = over(t.hover, track);
+                const QColor chosen = over(t.segmentOn, track);
+                const QString where = (mood == Mood::Stage ? u"stage "_s : u"refined "_s) + back.name();
+                QVERIFY2(contrast(chosen, track) >= 1.8, qPrintable(where + u" against the track"_s));
+                QVERIFY2(contrast(chosen, hovered) >= 1.4, qPrintable(where + u" against a hovered segment"_s));
+                QVERIFY2(contrast(t.text, chosen) >= 4.5, qPrintable(where + u" words on it"_s));
+            }
+        }
+    }
+
     void whiteOnBlackIsTwentyOne()
     {
         QCOMPARE(qRound(contrast(QColor(Qt::white), QColor(Qt::black)) * 100), 2100);

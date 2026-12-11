@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- In dark, the chosen segment stands clear of its track on every surface, in a sheet too; it was close to the track and to a segment under the pointer.
 - A note can show work under way, such as a download, as a progress line in place of its
   words, with its button beside it.
 - A list row whose words change often, such as a download's progress, keeps its place: the
