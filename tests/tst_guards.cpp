@@ -6,6 +6,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QComboBox>
 #include <QDialog> // ui_lint: dialog allowed: what the guard must catch
 #include <QHBoxLayout>
 #include <QLineEdit>
@@ -221,6 +222,30 @@ private Q_SLOTS:
         window.resize(1024, 640);
         QTRY_VERIFY(findButton->isVisible());
         QVERIFY(bar->moreButton()->isHidden());
+    }
+
+    void aLongChoiceIsCutWithItsWholeNameInTheTip()
+    {
+        QWidget window;
+        window.resize(1024, 640);
+        auto* column = new QVBoxLayout(&window);
+        auto* combo = new QComboBox(&window);
+        combo->setAccessibleName(u"Microphone"_s);
+        const QString long_ = u"Core Ultra 200H/200V Series Processors HD Audio Microphones"_s;
+        combo->addItems({long_, u"Headset"_s});
+        combo->setFixedWidth(scaled(220));
+        column->addWidget(combo);
+        column->addStretch();
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QTRY_COMPARE(combo->toolTip(), long_);
+        combo->setCurrentIndex(1);
+        QTRY_VERIFY(combo->toolTip().isEmpty());
+        // A tooltip the app set is its own.
+        combo->setToolTip(u"The microphone to record from"_s);
+        combo->setCurrentIndex(0);
+        QTest::qWait(50);
+        QCOMPARE(combo->toolTip(), u"The microphone to record from"_s);
     }
 
     void aFormSaysWhyItsButtonIsGrey()

@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A choice too long for its box ends in "..." with the whole of it in the tooltip, instead of
+  running under the arrow.
 - A toolbar keeps hidden what the app hid: folding and unfolding for the window's width no
   longer shows it again, it does not count toward the bar's narrowest width, and a More
   button never opens an empty menu.

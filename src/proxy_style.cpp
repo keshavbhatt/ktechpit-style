@@ -7,7 +7,9 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QAbstractItemView>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QMenu>
 #include <QEvent>
 #include <QLabel>
@@ -17,6 +19,8 @@
 #include <QPushButton>
 #include <QRadioButton>
 #include <QStyleFactory>
+#include <QStyleOptionComboBox>
+#include <QStylePainter>
 #include <QStyleOptionButton>
 #include <QStyleOptionMenuItem>
 #include <QStyleOptionToolButton>
@@ -257,6 +261,9 @@ public:
             menu->setContentsMargins(popupMargins(menu, paint::Lift::Floating));
             menu->removeEventFilter(this);
             menu->installEventFilter(this);
+        } else if (auto* combo = qobject_cast<QComboBox*>(widget)) {
+            combo->removeEventFilter(this);
+            combo->installEventFilter(this);
         } else if (widget->inherits("QTipLabel")) {
             // The pointer may be over a tip's shadow: it must not take the mouse from what is under it.
             widget->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -273,6 +280,9 @@ public:
 
     bool eventFilter(QObject* watched, QEvent* event) override
     {
+        if (auto* combo = qobject_cast<QComboBox*>(watched)) {
+            return event->type() == QEvent::Paint && paintCutCombo(combo);
+        }
         if (auto* menu = qobject_cast<QMenu*>(watched)) {
             if (event->type() == QEvent::Show) {
                 placeMenu(menu);
@@ -286,6 +296,53 @@ public:
             settleTip(static_cast<QWidget*>(watched));
         }
         return QProxyStyle::eventFilter(watched, event);
+    }
+
+    /// A choice too long for its box (a microphone's full name) ends in "..." with the whole of it
+    /// in the tooltip, as a cut label does, instead of running under the arrow. A choice that fits
+    /// is left to the usual painting.
+    static bool paintCutCombo(QComboBox* combo)
+    {
+        static const char* const autoTip = "kComboTip";
+        if (combo->isEditable()) {
+            return false;
+        }
+        QStyle* style = combo->style();
+        QStyleOptionComboBox opt;
+        opt.initFrom(combo);
+        opt.editable = false;
+        opt.frame = combo->hasFrame();
+        opt.subControls = QStyle::SC_All;
+        opt.currentText = combo->currentText();
+        opt.currentIcon = combo->itemIcon(combo->currentIndex());
+        opt.iconSize = combo->iconSize();
+        opt.textAlignment = Qt::AlignLeft | Qt::AlignVCenter;
+        if (combo->view() != nullptr && combo->view()->isVisible()) {
+            opt.state |= QStyle::State_On;
+        }
+        QRect field = style->subControlRect(QStyle::CC_ComboBox, &opt, QStyle::SC_ComboBoxEditField, combo);
+        if (!opt.currentIcon.isNull()) {
+            field.setLeft(field.left() + opt.iconSize.width() + 4);
+        }
+        const int room = field.width() - 2;
+        const bool cut = combo->fontMetrics().horizontalAdvance(opt.currentText) > room;
+        // The tooltip follows the cut; one the app set itself is never touched.
+        const bool tipIsOurs = combo->toolTip().isEmpty() || combo->property(autoTip).toBool();
+        if (tipIsOurs) {
+            const QString tip = cut ? opt.currentText : QString();
+            if (combo->toolTip() != tip) {
+                combo->setToolTip(tip);
+            }
+            combo->setProperty(autoTip, cut);
+        }
+        if (!cut) {
+            return false;
+        }
+        opt.currentText = combo->fontMetrics().elidedText(opt.currentText, Qt::ElideRight, room);
+        QStylePainter painter(combo);
+        painter.drawComplexControl(QStyle::CC_ComboBox, opt);
+        painter.drawControl(QStyle::CE_ComboBoxLabel, opt);
+        return true;
     }
 
     void drawPrimitive(PrimitiveElement element, const QStyleOption* option, QPainter* painter,
