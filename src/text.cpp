@@ -640,6 +640,12 @@ void NoteBox::setDismissible(bool dismissible)
     if (!dismissible) {
         delete m_dismiss;
         m_dismiss = nullptr;
+        // Without a button on the line the words sit at the box's own padding again.
+        if (m_button == nullptr) {
+            m_outer->setContentsMargins(pad::control(), pad::row(), pad::control(), pad::row());
+            m_words->setContentsMargins(0, 0, 0, 0);
+            m_icon->setLineOf(m_words, 0);
+        }
         return;
     }
     m_dismiss = iconButton(u"x"_s, tr("Dismiss"), {}, Kind::Flat, Size::Small, this);

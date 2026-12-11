@@ -7,6 +7,7 @@
 #include <QImage>
 #include <QLabel>
 #include <QSignalSpy>
+#include <QLayout>
 #include <QTest>
 #include <QPushButton>
 #include <QToolButton>
@@ -246,6 +247,19 @@ private Q_SLOTS:
         x->click();
         QCOMPARE(gone.count(), 1);
         QVERIFY(note->isHidden());
+    }
+
+    void aNoteDismissedOnceAndBackIsAsItWas()
+    {
+        // A plain note that gains Dismiss and loses it again keeps the padding it started with.
+        NoteBox plain(State::Note, u"Saved in Documents."_s);
+        NoteBox note(State::Note, u"Saved in Documents."_s);
+        note.setDismissible(true);
+        note.setDismissible(false);
+        QVERIFY(note.dismissButton() == nullptr);
+        QCOMPARE(note.layout()->contentsMargins(), plain.layout()->contentsMargins());
+        QCOMPARE(note.words()->contentsMargins(), plain.words()->contentsMargins());
+        QCOMPARE(note.sizeHint(), plain.sizeHint());
     }
 
     void aLinkInTextIsUnderlined()
