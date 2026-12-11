@@ -136,6 +136,7 @@ private:
     QPointer<QWidget> m_scrim;
     QPointer<QWidget> m_opener;
     QPointer<QWidget> m_under;
+    void restoreUnder();
     std::function<bool()> m_mayClose;
     bool m_destructive = false;
 };

@@ -13,6 +13,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTest>
+#include <QMenu>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -222,6 +223,21 @@ private Q_SLOTS:
         window.resize(1024, 640);
         QTRY_VERIFY(findButton->isVisible());
         QVERIFY(bar->moreButton()->isHidden());
+
+        // Hidden through its action while folded into More, it stays hidden when the bar
+        // unfolds, and leaves the More menu.
+        window.resize(200, 640);
+        QTRY_VERIFY(findButton->isHidden());
+        find->setVisible(false);
+        window.resize(1024, 640);
+        QTest::qWait(30);
+        QVERIFY(findButton->isHidden());
+        window.resize(200, 640);
+        QTest::qWait(30);
+        QVERIFY(!bar->moreButton()->menu()->actions().contains(find));
+        find->setVisible(true);
+        window.resize(1024, 640);
+        QTRY_VERIFY(findButton->isVisible());
     }
 
     void aLongChoiceIsCutWithItsWholeNameInTheTip()

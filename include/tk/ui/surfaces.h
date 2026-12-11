@@ -208,7 +208,8 @@ public:
     ~ToolBar() override;
 
     /// A flat icon button for `action` (its icon name is the action's "glyph" property): the
-    /// tooltip is the action's text and shortcut.
+    /// tooltip is the action's text and shortcut. Show and hide it through the action
+    /// (`setVisible`), which folding into the More menu respects.
     QToolButton* addAction(QAction* action);
     /// Any other widget: a button with words, a value between two buttons, a search field.
     void addWidget(QWidget* widget);

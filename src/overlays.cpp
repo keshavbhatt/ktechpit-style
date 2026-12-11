@@ -13,6 +13,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPushButton>
+#include <QScreen>
 #include <QShortcut>
 #include <QtMath>
 #include <QTextLayout>
@@ -241,8 +242,14 @@ void popUnder(QMenu* menu, QWidget* button)
     const QRect box = menu->geometry().marginsRemoved(menu->contentsMargins());
     const int edge = button->mapToGlobal(QPoint(rtl ? 0 : button->width() - 1, 0)).x();
     const int shift = rtl ? edge - box.left() : edge - box.right();
-    if (shift != 0) {
-        menu->move(menu->pos() + QPoint(shift, 0));
+    QPoint at = menu->pos() + QPoint(shift, 0);
+    // Kept on the button's screen: at a screen's edge it must not spill onto the next one.
+    if (const QScreen* screen = button->screen()) {
+        const QRect room = screen->availableGeometry();
+        at.setX(std::clamp(at.x(), room.left() - shadow.left(), std::max(room.left() - shadow.left(), room.right() + 1 + shadow.right() - menu->width())));
+    }
+    if (at != menu->pos()) {
+        menu->move(at);
     }
 }
 

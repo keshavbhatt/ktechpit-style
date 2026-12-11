@@ -415,6 +415,11 @@ QToolButton* ToolBar::addAction(QAction* action)
     b->setEnabled(action->isEnabled());
     connect(b, &QToolButton::clicked, action, &QAction::trigger);
     connect(action, &QAction::enabledChanged, b, &QWidget::setEnabled);
+    b->setVisible(action->isVisible());
+    connect(action, &QAction::visibleChanged, this, [this, b, action] {
+        b->setVisible(action->isVisible());
+        fold();
+    });
     QWidget::addAction(action);
     m_items.append({b, action, false, m_group});
     m_row->insertWidget(m_row->count() - 1, b);
@@ -466,8 +471,16 @@ void ToolBar::fold()
         return;
     }
     m_folding = true;
+    const auto wanted = [this](const QWidget* widget) {
+        for (const Item& item : std::as_const(m_items)) {
+            if (item.widget == widget && item.action != nullptr) {
+                return item.action->isVisible();
+            }
+        }
+        return true;
+    };
     for (const QPointer<QWidget>& widget : std::as_const(m_folded)) {
-        if (widget != nullptr) {
+        if (widget != nullptr && wanted(widget)) {
             widget->show();
         }
     }

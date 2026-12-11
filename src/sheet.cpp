@@ -241,7 +241,9 @@ Sheet::Sheet(const QString& title, QWidget* parent, SheetWidth width)
 Sheet::~Sheet()
 {
     // Deleted while open, by its owner rather than by closing: the scrim must not stay behind
-    // dimming the window and pointing at a sheet that is gone.
+    // dimming the window and pointing at a sheet that is gone, and the sheet it stood in for
+    // comes back.
+    restoreUnder();
     if (m_scrim) {
         auto* scrim = static_cast<Scrim*>(m_scrim.data());
         scrim->release();
@@ -348,7 +350,7 @@ void Sheet::setWidthPx(int px)
 QSize Sheet::sizeHint() const
 {
     int width = m_widthPx > 0 ? scaled(m_widthPx) : widthOf(m_width);
-    // Never narrower than its foot: a long way out ("Transcribe the first file") beside Cancel
+    // Never narrower than its foot: a long way out ("Convert the first file and leave the rest") beside Cancel
     // and the main button widens the sheet rather than being cut.
     if (m_foot != nullptr) {
         const QMargins around = m_column->contentsMargins() + contentsMargins();
@@ -389,7 +391,12 @@ void Sheet::open(QWidget* window)
     const auto open = window->findChildren<QWidget*>(u"sheetScrim"_s, Qt::FindDirectChildrenOnly);
     for (QWidget* other : open) {
         if (Sheet* sheet = static_cast<Scrim*>(other)->sheet()) {
+            // One sheet at a time: a stand-in goes together with the sheet it stood in for.
+            QPointer<Sheet> below = sheet->under();
             sheet->finish(false);
+            if (below) {
+                below->finish(false);
+            }
         }
     }
     m_opener = QApplication::focusWidget();
@@ -453,11 +460,14 @@ void Sheet::openOver(Sheet* under)
         open(under->window());
         return;
     }
+    // Read before hiding it, which moves the focus away from the control that asked.
+    const QPointer<QWidget> opener = QApplication::focusWidget();
     // Out of sight and out of open()'s way, but kept: it comes back when this one closes.
     below->setObjectName(u"sheetScrimAside"_s);
     below->hide();
     m_under = under;
     open(below->parentWidget());
+    m_opener = opener;
 }
 
 Sheet* Sheet::under() const
@@ -483,15 +493,7 @@ void Sheet::finish(bool wasAccepted)
     } else {
         hide();
     }
-    // The sheet this one stood in for comes back as it was.
-    auto* under = static_cast<Sheet*>(m_under.data());
-    m_under = nullptr;
-    if (under != nullptr && under->m_scrim) {
-        QWidget* below = under->m_scrim.data();
-        below->setObjectName(u"sheetScrim"_s);
-        below->show();
-        below->raise();
-    }
+    restoreUnder();
     if (m_opener) {
         m_opener->setFocus(Qt::OtherFocusReason);
     }
@@ -503,6 +505,19 @@ void Sheet::finish(bool wasAccepted)
     Q_EMIT closed();
     if (scrim) {
         scrim->deleteLater();
+    }
+}
+
+// The sheet this one stood in for comes back as it was.
+void Sheet::restoreUnder()
+{
+    auto* under = static_cast<Sheet*>(m_under.data());
+    m_under = nullptr;
+    if (under != nullptr && under->m_scrim) {
+        QWidget* below = under->m_scrim.data();
+        below->setObjectName(u"sheetScrim"_s);
+        below->show();
+        below->raise();
     }
 }
 

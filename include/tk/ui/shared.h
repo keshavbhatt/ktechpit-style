@@ -241,7 +241,7 @@ struct ShortcutRow
     QString keys;
 };
 
-/// The shortcuts that work in one place ("Transcript"), under its name.
+/// The shortcuts that work in one place ("Editor"), under its name.
 struct ShortcutGroup
 {
     QString id;

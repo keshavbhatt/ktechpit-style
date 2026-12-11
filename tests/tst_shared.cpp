@@ -13,6 +13,7 @@
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QScreen>
 #include <QSignalSpy>
 #include <QTest>
 #include <QToolButton>
@@ -151,6 +152,49 @@ private Q_SLOTS:
         other->setCloseFoot();
         other->open(m_window);
         QVERIFY(!form->isOpen());
+        other->finish(false);
+        QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
+    }
+
+    // A question deleted while it stands in gives its sheet back; focus returns to the control
+    // that asked; an unrelated sheet opened meanwhile closes both, leaving one sheet.
+    void aStandInLeavesNothingBehind()
+    {
+        auto* form = new Sheet(u"New customer"_s);
+        Field* name = Field::line(u"Name or company"_s, {}, form);
+        form->body()->addWidget(name);
+        form->setFoot(u"Add customer"_s);
+        form->open(m_window);
+        name->lineEdit()->setFocus();
+        QTRY_VERIFY(name->lineEdit()->hasFocus());
+
+        auto* question = new Sheet(u"Add a second one?"_s);
+        question->setFoot(u"Add another"_s);
+        question->openOver(form);
+        delete question;
+        QVERIFY(form->isOpen());
+        QTRY_VERIFY(form->isVisible());
+        QCOMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 1);
+        QCOMPARE(m_window->findChildren<QWidget*>(u"sheetScrimAside"_s).size(), 0);
+
+        name->lineEdit()->setFocus();
+        QTRY_VERIFY(name->lineEdit()->hasFocus());
+        auto* again = new Sheet(u"Add a second one?"_s);
+        again->setFoot(u"Add another"_s);
+        again->openOver(form);
+        again->finish(false);
+        QTRY_VERIFY(name->lineEdit()->hasFocus());
+
+        auto* asking = new Sheet(u"Add a second one?"_s);
+        asking->setFoot(u"Add another"_s);
+        asking->openOver(form);
+        auto* other = new Sheet(u"Other"_s);
+        other->setCloseFoot();
+        other->open(m_window);
+        QVERIFY(!asking->isOpen());
+        QVERIFY(!form->isOpen());
+        QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 1);
+        QCOMPARE(m_window->findChildren<QWidget*>(u"sheetScrimAside"_s).size(), 0);
         other->finish(false);
         QTRY_COMPARE(m_window->findChildren<QWidget*>(u"sheetScrim"_s).size(), 0);
     }
@@ -478,7 +522,7 @@ private Q_SLOTS:
         const SplitButton split = splitButton(u"Copy text"_s, u"copy"_s, u"More ways to copy"_s, Kind::Default,
                                               Size::Default, m_window);
         addMenuItem(split.menu, u"clock"_s, u"Copy text with times"_s);
-        split.widget->move(40, 40);
+        split.widget->move(400, 40);
         split.widget->show();
         QTRY_VERIFY(split.more->isVisible());
         QCOMPARE(split.more->toolTip(), u"More ways to copy"_s);
@@ -490,6 +534,15 @@ private Q_SLOTS:
         const int menuRight = split.menu->geometry().right() - shadow.right();
         const int arrowRight = split.more->mapToGlobal(QPoint(split.more->width() - 1, 0)).x();
         QVERIFY2(std::abs(menuRight - arrowRight) <= 1, qPrintable(u"%1 vs %2"_s.arg(menuRight).arg(arrowRight)));
+        split.menu->close();
+
+        // At the screen's left edge, lining up with the arrow would push the menu off it: the
+        // menu stays on the screen instead.
+        split.widget->move(0, 40);
+        split.more->click();
+        QTRY_VERIFY(split.menu->isVisible());
+        const int menuLeft = split.menu->geometry().left() + split.menu->contentsMargins().left();
+        QVERIFY(menuLeft >= split.more->screen()->availableGeometry().left());
         split.menu->close();
         delete split.widget;
     }
@@ -524,7 +577,7 @@ private Q_SLOTS:
         QCOMPARE(asked.first().first().toString(), u"It closed.\n\nInvoice Desk 2.4.0\nKDE Plasma"_s);
         QVERIFY(named(sheet, u"Copy details"_s) != nullptr);
         QVERIFY(named(sheet, u"Cancel"_s) != nullptr);
-        QCOMPARE(testing::allFaults(m_window), QStringList());
+        { const QStringList faults = testing::allFaults(m_window); QVERIFY2(faults.isEmpty(), qPrintable(faults.join(u"\n"_s))); }
         sheet->finish(false);
     }
 
