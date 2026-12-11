@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- Files held over a window wash the whole of it, with the page faintly under the box, instead
+  of a box that left the window's edge bare.
 - A number box looks like a text field, with small up and down arrows at its end.
 - A choice too long for its box ends in "..." with the whole of it in the tooltip, instead of
   running under the arrow.

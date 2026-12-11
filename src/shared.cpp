@@ -873,8 +873,8 @@ void DropArea::clear()
 
 void DropArea::place()
 {
-    const int inset = scaled(12);
-    setGeometry(parentWidget()->rect().adjusted(inset, inset, -inset, -inset));
+    // The whole window: the wash leaves no edge of the page bare; the box sits inside it.
+    setGeometry(parentWidget()->rect());
 }
 
 bool DropArea::eventFilter(QObject* watched, QEvent* event)
@@ -931,12 +931,16 @@ void DropArea::paintEvent(QPaintEvent* /*event*/)
     const Tokens& t = tokens();
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const QRectF box = QRectF(rect()).adjusted(1, 1, -1, -1);
-    // Nearly solid, so the words stay readable over whatever the window shows.
-    QColor under = t.bg;
-    under.setAlphaF(0.97F);
-    paint::fillRounded(&p, box, radius::card(), under);
-    p.setBrush(m_verdict.takes ? t.accentSoft : t.fill);
+    // A wash over the whole window: the page stays faintly there, so it is clear what the files
+    // land on, and the words stay readable over it.
+    QColor wash = t.bg;
+    wash.setAlphaF(0.9F);
+    p.fillRect(rect(), wash);
+    const qreal inset = scaled(12) + 1;
+    const QRectF box = QRectF(rect()).adjusted(inset, inset, -inset, -inset);
+    QColor tint = m_verdict.takes ? t.accentSoft : t.fill;
+    tint.setAlphaF(0.75F);
+    p.setBrush(tint);
     QPen edge(m_verdict.takes ? t.accentStrong : t.outline, 2.0);
     edge.setStyle(Qt::DashLine);
     p.setPen(edge);

@@ -560,8 +560,8 @@ private Q_SLOTS:
         QVERIFY(enter.isAccepted());
         QCOMPARE(enter.dropAction(), Qt::CopyAction);
         QCOMPARE(drop->accessibleName(), u"Drop to add 1 PDF"_s);
-        const int inset = scaled(12);
-        QCOMPARE(drop->geometry(), window.rect().adjusted(inset, inset, -inset, -inset));
+        // The wash covers the whole window, so no edge of the page is left bare.
+        QCOMPARE(drop->geometry(), window.rect());
         QVERIFY(drop->testAttribute(Qt::WA_TransparentForMouseEvents));
 
         QDragLeaveEvent leave;
