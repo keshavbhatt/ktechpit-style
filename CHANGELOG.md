@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A tooltip's words take the app's theme, so they stay readable when the app is light and the
+  desktop dark, or the other way round.
 - A link inside text is underlined, so it stands out from small or grey words around it.
 - A number box is the same height as a text field beside it, so forms line up and need less
   room.

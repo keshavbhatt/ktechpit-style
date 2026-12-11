@@ -215,6 +215,24 @@ private Q_SLOTS:
         QVERIFY(tip->contentsMargins().left() > 0);
         QToolTip::hideText();
     }
+
+    void aTooltipsWordsFollowTheAppsTheme()
+    {
+        // The desktop's tooltip colours (here dark) must not reach a tooltip of a light app.
+        QPalette desktop = QToolTip::palette();
+        desktop.setColor(QPalette::ToolTipText, Qt::white);
+        desktop.setColor(QPalette::ToolTipBase, Qt::black);
+        QToolTip::setPalette(desktop);
+        for (const Theme theme : {Theme::Light, Theme::Dark, Theme::Light}) {
+            setTheme(theme);
+            QCOMPARE(QToolTip::palette().color(QPalette::ToolTipText), tokens().text);
+            QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), tokens().elevated);
+        }
+        QToolTip::showText(m_window->mapToGlobal(QPoint(80, 80)), u"Print"_s, m_window);
+        QTRY_VERIFY(tipWindow() != nullptr);
+        QCOMPARE(tipWindow()->palette().color(QPalette::ToolTipText), tokens().text);
+        QToolTip::hideText();
+    }
 };
 
 QTEST_MAIN(PopupsTest)

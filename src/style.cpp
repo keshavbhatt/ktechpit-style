@@ -87,6 +87,10 @@ void applyPalette()
         p.setColor(QPalette::Disabled, role, t.faint);
     }
     QApplication::setPalette(p);
+    // Tooltips keep a palette of their own, taken from the desktop's theme and not changed by the
+    // application's: the box is drawn in the app's colours, so the words must be too, or a light
+    // app on a dark desktop gets light words on a light box.
+    QToolTip::setPalette(p);
 }
 
 void apply()
