@@ -6,6 +6,7 @@
 #include "tk/ui/icons.h"
 
 #include <QApplication>
+#include <QLabel>
 #include <QEvent>
 #include <QFocusEvent>
 #include <QFontDatabase>
@@ -99,6 +100,13 @@ void apply()
     }
     const auto widgets = QApplication::allWidgets();
     for (QWidget* widget : widgets) {
+        // A label's links take their colour from the palette when its text is set, and keep it:
+        // set again, they take the new theme's.
+        if (auto* words = qobject_cast<QLabel*>(widget); words != nullptr && words->text().contains(u"<a "_s)) {
+            const QString text = words->text();
+            words->clear();
+            words->setText(text);
+        }
         widget->update();
     }
     if (s.notifier != nullptr) {

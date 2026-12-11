@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- Links inside text take the new colour when the theme changes, so they stay easy to read
+  after switching from dark to light or back.
 - On Wayland, a drop-down list with no room under its field opens right above it, and a menu
   near the bottom of the screen right above its point, instead of a shadow's height away.
 - A More apps sheet: every app from Ktechpit with its own icon, its line, and Get or

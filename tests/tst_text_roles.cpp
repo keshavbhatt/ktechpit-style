@@ -4,6 +4,7 @@
 #include "tk/ui/text.h"
 
 #include <QApplication>
+#include <QImage>
 #include <QLabel>
 #include <QSignalSpy>
 #include <QTest>
@@ -220,6 +221,30 @@ private Q_SLOTS:
         QSignalSpy links(&note, &NoteBox::linkActivated);
         Q_EMIT note.words()->linkActivated(u"#more"_s);
         QCOMPARE(links.count(), 1);
+    }
+
+    void aLinkTakesTheNewThemesColour()
+    {
+        setTheme(Theme::Dark);
+        QWidget window;
+        auto* line = label(u"or %1."_s.arg(inlineLink(u"#choose"_s, u"choose files"_s)), Role::Small, Tone::Muted, &window);
+        line->setTextFormat(Qt::RichText);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QCOMPARE(line->palette().color(QPalette::Link), tokens().link);
+        setTheme(Theme::Light);
+        QCoreApplication::processEvents();
+        QCOMPARE(line->palette().color(QPalette::Link), tokens().link);
+        const QImage shot = line->grab().toImage();
+        bool dark = false;
+        for (int y = 0; y < shot.height() && !dark; ++y) {
+            for (int x = 0; x < shot.width() && !dark; ++x) {
+                const QColor c = shot.pixelColor(x, y);
+                dark = std::abs(c.red() - tokens().link.red()) + std::abs(c.green() - tokens().link.green()) +
+                           std::abs(c.blue() - tokens().link.blue()) < 40;
+            }
+        }
+        QVERIFY2(dark, "the link is drawn in the light theme's colour");
     }
 
     void aStatusLineCanCarryAnIconOfItsOwn()
