@@ -404,8 +404,18 @@ public:
         , m_combo(combo)
     {}
 
+    // QComboBox::insertSeparator marks its row this way. It is drawn as a menu's separator is:
+    // a hairline in a short row, not a row of choice height left empty.
+    [[nodiscard]] static bool isSeparator(const QModelIndex& index)
+    {
+        return index.data(Qt::AccessibleDescriptionRole).toString() == u"separator"_s;
+    }
+
     [[nodiscard]] QSize sizeHint(const QStyleOptionViewItem& /*option*/, const QModelIndex& index) const override
     {
+        if (isSeparator(index)) {
+            return {0, 1 + (2 * gap::small())};
+        }
         const QFontMetrics fm(ui::font(Role::BodyStrong));
         const int width = (2 * pad::row()) + size::icon() + gap::items() +
                           fm.horizontalAdvance(index.data(Qt::DisplayRole).toString());
@@ -415,6 +425,12 @@ public:
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override
     {
         const Tokens& t = tokens();
+        if (isSeparator(index)) {
+            painter->fillRect(QRect(option.rect.left() + pad::row(), option.rect.center().y(),
+                                    option.rect.width() - (2 * pad::row()), 1),
+                              t.border);
+            return;
+        }
         const int half = gap::tight() / 2;
         const QRect row = option.rect.adjusted(0, half, 0, -(gap::tight() - half));
         const bool current = index.row() == m_combo->currentIndex();

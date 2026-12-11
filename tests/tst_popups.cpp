@@ -149,6 +149,29 @@ private Q_SLOTS:
         delete list;
     }
 
+    void aListSeparatorIsAHairlineNotAnEmptyRow()
+    {
+        auto* list = new QComboBox(m_window);
+        list->addItems({u"Detect automatically"_s, u"English"_s, u"Spanish"_s});
+        list->insertSeparator(1);
+        styleComboPopup(list);
+        list->setGeometry(60, 60, 200, list->sizeHint().height());
+        list->show();
+        list->showPopup();
+        QWidget* popup = list->view()->window();
+        QVERIFY(QTest::qWaitForWindowExposed(popup));
+        QAbstractItemView* view = list->view();
+        const int choice = view->visualRect(list->model()->index(0, 0)).height();
+        const int separator = view->visualRect(list->model()->index(1, 0)).height();
+        QVERIFY2(separator * 3 <= choice, qPrintable(u"separator %1 px, choice %2 px"_s.arg(separator).arg(choice)));
+        // The arrow keys still step over it.
+        view->setCurrentIndex(list->model()->index(0, 0));
+        QTest::keyClick(view, Qt::Key_Down);
+        QCOMPARE(view->currentIndex().row(), 2);
+        list->hidePopup();
+        delete list;
+    }
+
     void aTooltipLetsClicksThrough()
     {
         useShadows(true);

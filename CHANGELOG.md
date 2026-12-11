@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A separator in a drop-down list is a thin line, as in menus, instead of an empty row.
 - The box shown when files cannot be dropped is a soft step again, not a dark block.
 - Links inside note boxes are deep enough to read on every note colour, for every app colour.
 - On Wayland a drop-down's list opens right under its field again, instead of a little to the

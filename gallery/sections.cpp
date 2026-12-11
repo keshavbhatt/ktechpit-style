@@ -381,9 +381,12 @@ Field* lineField(const QString& name, const QString& placeholder, const QString&
     return field;
 }
 
+// The choice that changes the originals stands apart, after a separator.
 Field* saveCombo()
 {
-    return Field::combo(u"Save"_s, {u"Next to each original"_s, u"In one folder..."_s, u"Replace the originals"_s});
+    Field* field = Field::combo(u"Save"_s, {u"Next to each original"_s, u"In one folder..."_s, u"Replace the originals"_s});
+    field->comboBox()->insertSeparator(2);
+    return field;
 }
 
 // A menu drawn in place, for looking at.
@@ -540,6 +543,7 @@ QWidget* dropDowns()
     current->setCheckable(true);
     current->setChecked(true);
     QAction* under = list->addAction(u"In one folder..."_s);
+    list->addSeparator();
     list->addAction(u"Replace the originals"_s);
     list->setActiveAction(under);
     return specs({
@@ -1377,23 +1381,20 @@ void openOverlay(QWidget* window, const QString& which)
     } else if (which == u"tip") {
         QToolTip::showText(window->mapToGlobal(QPoint(pad::page(), pad::page())), tipWithKey(u"Print"_s, QKeySequence(Qt::CTRL | Qt::Key_P)), window);
     } else if (which == u"list") {
-        // The drop-down specimen, once the window is up: a popup asked for before that has
-        // nothing to open from on Wayland.
-        QTimer::singleShot(1200, window, [window] {
-            const auto lists = window->findChildren<QComboBox*>();
-            for (QComboBox* list : lists) {
-                if (list->currentText() == u"Next to each original" && list->isVisible()) {
-                    for (QWidget* up = list->parentWidget(); up != nullptr; up = up->parentWidget()) {
-                        if (auto* area = qobject_cast<QScrollArea*>(up)) {
-                            area->ensureWidgetVisible(list, 0, scaled(120));
-                            break;
-                        }
+        // The drop-down specimen, scrolled into view first: a popup opens from where its field is.
+        const auto lists = window->findChildren<QComboBox*>();
+        for (QComboBox* list : lists) {
+            if (list->currentText() == u"Next to each original" && list->isVisible()) {
+                for (QWidget* up = list->parentWidget(); up != nullptr; up = up->parentWidget()) {
+                    if (auto* area = qobject_cast<QScrollArea*>(up)) {
+                        area->ensureWidgetVisible(list, 0, scaled(120));
+                        break;
                     }
-                    QTimer::singleShot(300, list, [list] { list->showPopup(); });
-                    return;
                 }
+                QTimer::singleShot(100, list, [list] { list->showPopup(); });
+                return;
             }
-        });
+        }
     }
 }
 
