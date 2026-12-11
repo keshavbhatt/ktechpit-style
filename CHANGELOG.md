@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- A question that stands in for a sheet and is closed in any way gives the sheet back, with
+  the focus on the control that asked. A menu opened at the edge of a screen stays on that
+  screen.
 - A progress line puts its count under the words when both do not fit on one line, instead of
   squeezing the words into a narrow column.
 - Files held over a window wash the whole of it, with the page faintly under the box, instead
