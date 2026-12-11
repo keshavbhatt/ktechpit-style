@@ -300,6 +300,7 @@ public:
         if (auto* menu = qobject_cast<QMenu*>(watched)) {
             if (event->type() == QEvent::Show) {
                 placeMenu(menu);
+                shadowOnWayland(menu, popupMargins(menu, paint::Lift::Floating));
             } else if (event->type() == QEvent::MouseButtonPress && isLifted(menu) &&
                        !menuBox(menu).contains(static_cast<QMouseEvent*>(event)->position().toPoint())) {
                 // A press on the shadow is a press outside the menu.

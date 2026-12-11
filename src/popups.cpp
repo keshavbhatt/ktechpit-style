@@ -11,6 +11,9 @@
 #include <QPixmapCache>
 #include <QVariant>
 #include <QWidget>
+#include <QWindow>
+#include <qpa/qplatformwindow.h>
+#include <qpa/qplatformwindow_p.h>
 
 #include <array>
 #include <cmath>
@@ -28,6 +31,7 @@ namespace {
 
 constexpr char kShadowed[] = "kShadow";
 constexpr char kPlacedAt[] = "kPlacedAt";
+constexpr char kWaylandShadow[] = "kWaylandShadow";
 
 struct Layer
 {
@@ -192,6 +196,31 @@ bool isLifted(const QWidget* popup)
 QMargins popupMargins(const QWidget* popup, paint::Lift lift)
 {
     return isLifted(popup) ? paint::shadowMargins(lift) : QMargins();
+}
+
+void shadowOnWayland(QWidget* popup, const QMargins& shadow)
+{
+#if QT_CONFIG(wayland)
+    QWindow* window = popup->windowHandle();
+    if (shadow.isNull() || window == nullptr || window->handle() == nullptr ||
+        !QGuiApplication::platformName().startsWith(u"wayland") ||
+        window->property(kWaylandShadow).value<QMargins>() == shadow) {
+        return;
+    }
+    auto* wayland = window->nativeInterface<QNativeInterface::Private::QWaylandWindow>();
+    if (wayland == nullptr) {
+        return;
+    }
+    // Qt grows the window by the margins it is given; the caller has already made the room.
+    QPlatformWindow* platform = window->handle();
+    const QRect kept = platform->geometry();
+    wayland->setCustomMargins(shadow);
+    platform->setGeometry(kept);
+    window->setProperty(kWaylandShadow, QVariant::fromValue(shadow));
+#else
+    Q_UNUSED(popup)
+    Q_UNUSED(shadow)
+#endif
 }
 
 void settleTip(QWidget* tip)

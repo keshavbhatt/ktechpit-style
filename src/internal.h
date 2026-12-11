@@ -26,6 +26,11 @@ bool liftPopup(QWidget* popup);
 [[nodiscard]] bool isLifted(const QWidget* popup);
 /// The room around a lifted popup's box; none for one that is not lifted.
 [[nodiscard]] QMargins popupMargins(const QWidget* popup, paint::Lift lift);
+/// On Wayland, tells the compositor that `shadow` around a lifted popup is not part of it, so it
+/// places and flips the box itself: a list or menu with no room below opens right above its
+/// field or point, not a shadow's height away. Call while the window is not yet shown, with its
+/// geometry already holding the shadow's room or not yet: the geometry is kept as it is.
+void shadowOnWayland(QWidget* popup, const QMargins& shadow);
 /// Moves a tooltip so its box, not its shadow, sits where Qt put the window.
 void settleTip(QWidget* tip);
 /// Brings every layout and fixed size made at the old text scale to the new one.

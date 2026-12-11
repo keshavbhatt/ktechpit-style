@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- On Wayland, a drop-down list with no room under its field opens right above it, and a menu
+  near the bottom of the screen right above its point, instead of a shadow's height away.
 - A More apps sheet: every app from Ktechpit with its own icon, its line, and Get or
   Installed, with a search and Refresh. Only the list scrolls, never the sheet around it.
 - About shows the other apps with their own icons and can link to the whole list with See all

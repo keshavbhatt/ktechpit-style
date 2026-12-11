@@ -33,7 +33,10 @@ if(KSTYLE_TOP_LEVEL)
     endif()
 endif()
 
-find_package(Qt6 ${KSTYLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Svg)
+# GuiPrivate: on Wayland a popup tells the compositor which part of it is the shadow, through
+# Qt's private native interface. Each app builds against the Qt it runs with, so this holds.
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
+find_package(Qt6 ${KSTYLE_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Svg GuiPrivate)
 if(KSTYLE_TOP_LEVEL)
     qt_standard_project_setup()
     include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SnapSdkWorkaround.cmake)
@@ -97,7 +100,7 @@ add_library(ktechpit::style ALIAS ktechpit_style)
 set_target_properties(ktechpit_style PROPERTIES AUTOMOC ON CXX_STANDARD 20 CXX_STANDARD_REQUIRED ON)
 target_include_directories(ktechpit_style PUBLIC include PRIVATE src)
 target_compile_definitions(ktechpit_style PRIVATE ${KSTYLE_DEFINITIONS})
-target_link_libraries(ktechpit_style PUBLIC Qt6::Widgets PRIVATE Qt6::Svg)
+target_link_libraries(ktechpit_style PUBLIC Qt6::Widgets PRIVATE Qt6::Svg Qt6::GuiPrivate)
 kstyle_set_warnings(ktechpit_style)
 
 # On X11 a window can only have see-through parts while a compositor runs; asking needs libxcb.

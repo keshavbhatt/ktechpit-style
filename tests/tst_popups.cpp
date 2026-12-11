@@ -101,6 +101,22 @@ private Q_SLOTS:
         delete menu;
     }
 
+    void aMenuTellsWaylandWhereItsShadowIs()
+    {
+        if (!QGuiApplication::platformName().startsWith(u"wayland"_s)) {
+            QSKIP("Only Wayland places popups itself");
+        }
+        useShadows(true);
+        QMenu* menu = menuAt(m_window, m_window->mapToGlobal(QPoint(60, 60)));
+        QVERIFY(QTest::qWaitForWindowExposed(menu));
+        // Near the bottom of the screen the compositor flips the menu above the point: told
+        // where the shadow is, it flips the box, not the window with its shadow.
+        QCOMPARE(menu->windowHandle()->property("kWaylandShadow").value<QMargins>(), shadowMargins());
+        QCOMPARE(menu->size(), menu->sizeHint());
+        menu->close();
+        delete menu;
+    }
+
     void withoutSeeThroughWindowsAMenuKeepsItsHairline()
     {
         useShadows(false);
@@ -135,11 +151,11 @@ private Q_SLOTS:
         QVERIFY2(popup->rect().marginsRemoved(around).contains(list->view()->geometry()),
                  "the rows sit inside the box, not on the shadow");
         if (QGuiApplication::platformName().startsWith(u"wayland"_s)) {
-            // The compositor places the list from this rectangle, not from the window's
-            // position: moved by the shadow, the box lands under the field.
+            // The compositor places the list from the field's rectangle, and knows the shadow is
+            // not part of the list: under the field or right above it, never a shadow away.
             const QRect field(list->mapTo(list->window(), QPoint(0, 0)), list->size());
-            QCOMPARE(popup->windowHandle()->property("_q_waylandPopupAnchorRect").toRect(),
-                     field.translated(-around.left(), -around.top()));
+            QCOMPARE(popup->windowHandle()->property("_q_waylandPopupAnchorRect").toRect(), field);
+            QCOMPARE(popup->windowHandle()->property("kWaylandShadow").value<QMargins>(), around);
         }
         list->hidePopup();
         QTRY_VERIFY(!popup->isVisible());
