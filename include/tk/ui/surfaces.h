@@ -4,6 +4,7 @@
 #include "tk/ui/style.h"
 
 #include <QFrame>
+#include <QIcon>
 #include <QKeySequence>
 #include <QList>
 #include <QString>
@@ -259,6 +260,8 @@ public:
     Rail(const QString& appName, const QString& markIcon, QWidget* parent = nullptr);
     ~Rail() override;
 
+    /// The app's own icon in place of the mark, for an app whose icon is a full picture.
+    void setPicture(const QIcon& picture);
     /// A place, opened with Ctrl+1 to Ctrl+9 in the order they are added.
     QAbstractButton* addPlace(const QString& icon, const QString& name);
     /// Something that is not a place: Settings, More (the main menu).
