@@ -38,6 +38,21 @@ using namespace tk::ui;
 
 namespace gallery {
 
+namespace {
+
+// A specimen further down the page is scrolled to before it opens: a popup opens from where it is.
+void scrollIntoView(QWidget* widget)
+{
+    for (QWidget* up = widget->parentWidget(); up != nullptr; up = up->parentWidget()) {
+        if (auto* area = qobject_cast<QScrollArea*>(up)) {
+            area->ensureWidgetVisible(widget, 0, scaled(120));
+            return;
+        }
+    }
+}
+
+} // namespace
+
 void openOverlay(QWidget* window, const QString& which);
 
 namespace {
@@ -399,6 +414,39 @@ QMenu* inlineMenu()
     return menu;
 }
 
+// An open drop-down's list drawn in place, right under `field` and as wide as it, as the real
+// list opens. It keeps its hairline edge and leaves out the shadow, which would need room outside
+// the specimen; the real list, opened from the field, has it.
+class ListInPlace : public QWidget
+{
+public:
+    ListInPlace(QMenu* list, QWidget* field)
+        : m_list(list)
+        , m_field(field)
+    {
+        list->setParent(this);
+        field->installEventFilter(this);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+    }
+
+    [[nodiscard]] QSize sizeHint() const override { return {m_field->width(), m_list->sizeHint().height()}; }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        if (watched == m_field && event->type() == QEvent::Resize) {
+            m_list->setMinimumWidth(m_field->width());
+            m_list->setGeometry(0, 0, m_field->width(), m_list->sizeHint().height());
+            updateGeometry();
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+private:
+    QMenu* m_list;
+    QWidget* m_field;
+};
+
 QWidget* listCard(const QList<ListRow*>& rows)
 {
     auto* holder = new QWidget;
@@ -458,6 +506,12 @@ QWidget* buttons()
 
     QPushButton* exports = btn(u"Export"_s);
     setOpensMenu(exports);
+    auto* exportMenu = new QMenu(exports);
+    addMenuItem(exportMenu, u"file-text"_s, u"Export as PDF"_s);
+    tk::ui::setProMark(addMenuItem(exportMenu, u"layers"_s, u"Export as spreadsheet"_s), true);
+    QObject::connect(exports, &QPushButton::clicked, exportMenu, [exports, exportMenu] {
+        exportMenu->popup(exports->mapToGlobal(QPoint(0, exports->height() + 2)));
+    });
     QPushButton* pro = btn(u"Batch rename"_s);
     setProMark(pro, true);
     const QList<Spec> others = {
@@ -539,6 +593,7 @@ QWidget* dropDowns()
     Field* open = saveCombo();
     freeze(open->comboBox(), u"focus"_s);
     QMenu* list = inlineMenu();
+    list->setProperty("kShadow", false);
     QAction* current = list->addAction(u"Next to each original"_s);
     current->setCheckable(true);
     current->setChecked(true);
@@ -550,7 +605,7 @@ QWidget* dropDowns()
         {u"Closed"_s, saveCombo(), true},
         {u"Focus"_s, focus, true},
         {u"Disabled"_s, off, true},
-        {u"Open"_s, column({open, list}), true},
+        {u"Open"_s, column({open, new ListInPlace(list, open->comboBox())}, scaled(2)), true},
     });
 }
 
@@ -1380,17 +1435,21 @@ void openOverlay(QWidget* window, const QString& which)
         menu->popup(window->mapToGlobal(QPoint(pad::page(), pad::page())));
     } else if (which == u"tip") {
         QToolTip::showText(window->mapToGlobal(QPoint(pad::page(), pad::page())), tipWithKey(u"Print"_s, QKeySequence(Qt::CTRL | Qt::Key_P)), window);
+    } else if (which == u"export") {
+        const auto buttons = window->findChildren<QPushButton*>();
+        for (QPushButton* button : buttons) {
+            if (button->text() == u"Export" && button->isVisible()) {
+                scrollIntoView(button);
+                QTimer::singleShot(100, button, [button] { button->click(); });
+                return;
+            }
+        }
     } else if (which == u"list") {
         // The drop-down specimen, scrolled into view first: a popup opens from where its field is.
         const auto lists = window->findChildren<QComboBox*>();
         for (QComboBox* list : lists) {
             if (list->currentText() == u"Next to each original" && list->isVisible()) {
-                for (QWidget* up = list->parentWidget(); up != nullptr; up = up->parentWidget()) {
-                    if (auto* area = qobject_cast<QScrollArea*>(up)) {
-                        area->ensureWidgetVisible(list, 0, scaled(120));
-                        break;
-                    }
-                }
+                scrollIntoView(list);
                 QTimer::singleShot(100, list, [list] { list->showPopup(); });
                 return;
             }
