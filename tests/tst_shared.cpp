@@ -2,6 +2,8 @@
 #include "tk/ui/testing.h"
 #include "tk/ui/ui.h"
 
+#include <QImage>
+#include <QPixmap>
 #include <QApplication>
 #include <QComboBox>
 #include <QDragEnterEvent>
@@ -18,6 +20,8 @@
 #include <QTest>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -411,6 +415,102 @@ private Q_SLOTS:
         named(sheet, u"Product page"_s)->click();
         QCOMPARE(links.count(), 2);
         QCOMPARE(testing::allFaults(m_window), QStringList());
+        sheet->finish(false);
+    }
+
+    void aboutLinksToTheWholeListWithTheAppsOwnIcons()
+    {
+        AboutInfo info;
+        info.appName = u"Invoice Desk"_s;
+        info.version = u"2.4.0"_s;
+        info.mark = u"receipt"_s;
+        QPixmap own(48, 48);
+        own.fill(Qt::red);
+        OtherApp app{u"layers"_s, u"PDF Sumo"_s, u"Every PDF job, offline"_s, QUrl(u"https://example.com/b"_s)};
+        app.picture = QIcon(own);
+        info.moreApps = {app};
+        auto* plain = new AboutSheet(info);
+        QVERIFY2(named(plain, u"See all apps"_s) == nullptr, "See all apps shows only when the host has the list");
+        delete plain;
+        info.allApps = true;
+        auto* sheet = new AboutSheet(info);
+        sheet->open(m_window);
+        QSignalSpy all(sheet, &AboutSheet::allAppsRequested);
+        QPushButton* see = named(sheet, u"See all apps"_s);
+        QVERIFY(see != nullptr);
+        see->click();
+        QCOMPARE(all.count(), 1);
+        // The app's own icon is drawn, not the glyph on a tile.
+        const auto rows = sheet->findChildren<ListRow*>();
+        ListRow* card = *std::find_if(rows.begin(), rows.end(), [](ListRow* r) { return r->toolTip().contains(u"example.com/b"_s); });
+        QTRY_VERIFY(card->isVisible());
+        const QImage shot = card->grab().toImage();
+        bool red = false;
+        for (int y = 0; y < shot.height() && !red; ++y) {
+            for (int x = 0; x < shot.width() / 3 && !red; ++x) {
+                const QColor c = shot.pixelColor(x, y);
+                red = c.red() > 200 && c.green() < 60 && c.blue() < 60;
+            }
+        }
+        QVERIFY2(red, "the card shows the app's own icon");
+        QCOMPARE(testing::allFaults(m_window), QStringList());
+        sheet->finish(false);
+    }
+
+    void moreAppsSearchesAndAsks()
+    {
+        const auto app = [](const QString& name, const QString& line, bool installed) {
+            OtherApp other{u"layers"_s, name, line, QUrl(u"https://example.com/"_s + name)};
+            other.id = name.toLower();
+            other.installed = installed;
+            return other;
+        };
+        auto* sheet = new MoreAppsSheet;
+        sheet->setApps({app(u"Omnidict"_s, u"Offline dictionary for any language, with 600 free dictionaries"_s, true),
+                        app(u"Glate"_s, u"Translate text"_s, false), app(u"PixelFx"_s, u"Quick image retouching"_s, false)});
+        sheet->setStatus(u"3 apps."_s);
+        sheet->open(m_window);
+        QCOMPARE(sheet->shownApps(), 3);
+        QVERIFY(sheet->searchField()->hasFocus() || !m_window->isActiveWindow());
+        QSignalSpy gets(sheet, &MoreAppsSheet::getRequested);
+        QSignalSpy links(sheet, &MoreAppsSheet::linkActivated);
+        QSignalSpy refreshes(sheet, &MoreAppsSheet::refreshRequested);
+        const auto buttons = sheet->findChildren<QPushButton*>();
+        const auto gettable = std::count_if(buttons.begin(), buttons.end(), [](QPushButton* b) { return b->text() == u"Get"; });
+        QCOMPARE(gettable, 2);
+        QPushButton* get = *std::find_if(buttons.begin(), buttons.end(),
+                                         [](QPushButton* b) { return b->toolTip().contains(u"Glate"_s); });
+        get->click();
+        QCOMPARE(gets.count(), 1);
+        QCOMPARE(gets.first().first().toString(), u"glate"_s);
+        named(sheet, u"Refresh"_s)->click();
+        QCOMPARE(refreshes.count(), 1);
+        sheet->setRefreshing(true);
+        QVERIFY(!named(sheet, u"Refresh"_s)->isEnabled());
+        sheet->setRefreshing(false);
+        // The search looks in the names and the lines.
+        sheet->searchField()->setText(u"dictionar"_s);
+        QCOMPARE(sheet->shownApps(), 1);
+        ListRow* shown = nullptr;
+        QTRY_VERIFY([&] {
+            const auto cards = sheet->findChildren<ListRow*>();
+            for (ListRow* card : cards) {
+                if (card->isVisible() && card->height() >= size::row()) {
+                    shown = card;
+                }
+            }
+            return shown != nullptr;
+        }());
+        QTest::mouseClick(shown, Qt::LeftButton, {}, QPoint(scaled(20), shown->height() / 2));
+        QCOMPARE(links.count(), 1);
+        QCOMPARE(links.first().first().toUrl(), QUrl(u"https://example.com/Omnidict"_s));
+        sheet->searchField()->setText(u"zzz"_s);
+        QCOMPARE(sheet->shownApps(), 0);
+        QVERIFY(named(sheet, u"Clear the search"_s) != nullptr);
+        QTRY_VERIFY(named(sheet, u"Clear the search"_s)->isVisible());
+        named(sheet, u"Clear the search"_s)->click();
+        QCOMPARE(sheet->shownApps(), 3);
+        QTRY_VERIFY2(testing::allFaults(m_window).isEmpty(), qPrintable(testing::allFaults(m_window).join(u'\n')));
         sheet->finish(false);
     }
 

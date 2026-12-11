@@ -237,7 +237,7 @@ The gallery reads these for screenshots and checks:
 | `KSTYLE_DEBUG_LIVE_FONT_PT` | change the desktop text size once the window is up |
 | `KSTYLE_DEBUG_TEXT_SIZE` | the app's size of text and controls, `1.0` to `1.5` |
 | `KSTYLE_DEBUG_LIVE_TEXT_SIZE` | the same, changed once the window is up |
-| `KSTYLE_DEBUG_OPEN` | `form`, `confirm`, `sheet`, `settings`, `whatsnew`, `about`, `report`, `drop`, `droprefuse`, `toast`, `menu`, `list` or `tip` |
+| `KSTYLE_DEBUG_OPEN` | `form`, `confirm`, `sheet`, `settings`, `whatsnew`, `about`, `report`, `moreapps`, `drop`, `droprefuse`, `toast`, `menu`, `list` or `tip` |
 | `KSTYLE_DEBUG_GRAB` | write a PNG of the window to this path and quit |
 | `KSTYLE_DEBUG_GRAB_FULL` | `1`: grab the whole page, not only what the window shows |
 | `KSTYLE_DEBUG_FAULTS` | `1`: print what the checks find; exit 1 if anything |

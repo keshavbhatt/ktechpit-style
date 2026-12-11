@@ -31,11 +31,25 @@ public:
         setAttribute(Qt::WA_TransparentForMouseEvents);
     }
 
+    Tile(QIcon picture, QWidget* parent)
+        : QWidget(parent)
+        , m_picture(std::move(picture))
+        , m_thumb(false)
+    {
+        setFixedSize(scaled(36), scaled(36));
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+    }
+
 protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
         const Tokens& t = tokens();
         QPainter p(this);
+        if (!m_picture.isNull()) {
+            // The picture is the whole tile, as it is: no fill behind it, faint when unusable.
+            m_picture.paint(&p, rect(), Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled);
+            return;
+        }
         paint::fillRounded(&p, QRectF(rect()), m_thumb ? radius::xs : radius::control, m_thumb ? t.sunk : t.fill);
         const QColor fore = isEnabled() ? t.muted : t.faint;
         if (icons::exists(m_content)) {
@@ -51,6 +65,7 @@ protected:
 
 private:
     QString m_content;
+    QIcon m_picture;
     bool m_thumb;
 };
 
@@ -126,6 +141,11 @@ void ListRow::setLeadingIcon(const QString& icon)
 void ListRow::setTile(const QString& iconOrLetters)
 {
     setLead(new Tile(iconOrLetters, false, this));
+}
+
+void ListRow::setPicture(const QIcon& picture)
+{
+    setLead(new Tile(picture, this));
 }
 
 void ListRow::setThumb(const QString& icon)

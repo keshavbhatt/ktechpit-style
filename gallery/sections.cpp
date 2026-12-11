@@ -1234,6 +1234,60 @@ ReportSheet* reportSheet()
     return sheet;
 }
 
+// A stand-in for an app's own icon: its glyph on a coloured square, as a store icon would be.
+QIcon appPicture(const QString& glyph, const QColor& colour)
+{
+    const int side = 72;
+    QPixmap picture(side, side);
+    picture.fill(Qt::transparent);
+    QPainter p(&picture);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(colour);
+    p.drawRoundedRect(QRectF(4, 4, side - 8, side - 8), 16, 16);
+    p.drawPixmap(18, 18, icons::pixmap(glyph, Qt::white, 36));
+    p.end();
+    return QIcon(picture);
+}
+
+QList<OtherApp> otherApps()
+{
+    const auto app = [](const QString& glyph, const QColor& colour, const QString& name, const QString& line,
+                        bool installed = false) {
+        OtherApp other{glyph, name, line, QUrl(u"https://example.com/"_s + name.toLower().remove(u' ')), {}, {}, installed};
+        other.picture = appPicture(glyph, colour);
+        other.id = name.toLower().remove(u' ');
+        return other;
+    };
+    return {app(u"layers"_s, QColor(0xD9, 0x3A, 0x2B), u"PDF Sumo"_s, u"Every PDF job, offline: merge, split, compress and sign"_s),
+            app(u"book-open"_s, QColor(0x1F, 0x6F, 0xD1), u"Omnidict"_s, u"Offline dictionary for any language"_s, true),
+            app(u"type"_s, QColor(0x2E, 0x8B, 0x57), u"Glate"_s, u"Translate text between languages"_s),
+            app(u"image"_s, QColor(0x8E, 0x44, 0xAD), u"PixelFx"_s, u"Quick image retouching"_s),
+            app(u"pencil"_s, QColor(0x25, 0x3F, 0xC8), u"Paraphrase"_s, u"Private grammar checker and rewriter that runs offline"_s),
+            app(u"file-text"_s, QColor(0x6D, 0x3C, 0xE0), u"Transcriber"_s, u"Recordings into text and subtitles, on this computer"_s)};
+}
+
+MoreAppsSheet* moreAppsSheet()
+{
+    auto* sheet = new MoreAppsSheet;
+    const QList<OtherApp> apps = otherApps();
+    sheet->setApps(apps);
+    sheet->setStatus(u"%1 apps."_s.arg(apps.size()));
+    QObject::connect(sheet, &MoreAppsSheet::refreshRequested, sheet, [sheet, count = apps.size()] {
+        sheet->setRefreshing(true);
+        sheet->setStatus(u"Getting the latest list..."_s);
+        QTimer::singleShot(900, sheet, [sheet, count] {
+            sheet->setRefreshing(false);
+            sheet->setStatus(u"Up to date: %1 apps."_s.arg(count));
+        });
+    });
+    QObject::connect(sheet, &MoreAppsSheet::getRequested, sheet,
+                     [sheet](const QString& id) { say(sheet, u"The software centre would open on %1"_s.arg(id)); });
+    QObject::connect(sheet, &MoreAppsSheet::linkActivated, sheet,
+                     [sheet](const QUrl& url) { say(sheet, u"%1 would open in the browser"_s.arg(url.toDisplayString())); });
+    return sheet;
+}
+
 AboutSheet* aboutSheet()
 {
     AboutInfo info;
@@ -1244,8 +1298,8 @@ AboutSheet* aboutSheet()
     info.links = {{u"external-link"_s, u"Product page"_s, QUrl(u"https://example.com/invoice-desk"_s)},
                   {u"external-link"_s, u"Source code"_s, QUrl(u"https://example.com/invoice-desk/source"_s)},
                   {u"heart"_s, u"Donate"_s, QUrl(u"https://example.com/donate"_s)}};
-    info.moreApps = {{u"layers"_s, u"PDF Sumo"_s, u"Every PDF job, offline"_s, QUrl(u"https://example.com/pdf-sumo"_s)},
-                     {u"book-open"_s, u"Omnidict"_s, u"Offline dictionary"_s, QUrl(u"https://example.com/omnidict"_s)}};
+    info.moreApps = otherApps().mid(0, 2);
+    info.allApps = true;
     auto* sheet = new AboutSheet(info);
     QObject::connect(sheet, &AboutSheet::linkActivated, sheet,
                      [sheet](const QUrl& url) { say(sheet, u"%1 would open in the browser"_s.arg(url.toDisplayString())); });
@@ -1262,6 +1316,7 @@ AboutSheet* aboutSheet()
     QObject::connect(sheet, &AboutSheet::whatsNewRequested, sheet, go(u"whatsnew"_s));
     QObject::connect(sheet, &AboutSheet::reportRequested, sheet, go(u"report"_s));
     QObject::connect(sheet, &AboutSheet::shortcutsRequested, sheet, go(u"sheet"_s));
+    QObject::connect(sheet, &AboutSheet::allAppsRequested, sheet, go(u"moreapps"_s));
     QObject::connect(sheet, &AboutSheet::legalNoticesRequested, sheet,
                      [sheet] { say(sheet, u"The legal notices would open"_s); });
     return sheet;
@@ -1318,6 +1373,8 @@ QWidget* sharedSheets()
                                       {u"About, with a promise and legal notices"_s, aboutSheetWithLegal()},
                                       {u"Keyboard shortcuts: search in the title row"_s, shortcutsSheet()}},
                                      480));
+    column->addWidget(sheetSpecimens(
+        {{u"More apps: every app with its own icon, from the main menu or See all apps in About"_s, moreAppsSheet()}}, 640));
     return staged(holder);
 }
 
@@ -1396,6 +1453,7 @@ QWidget* live()
         {u"What's new"_s, opener(u"What's new"_s, u"whatsnew"_s)},
         {u"About"_s, opener(u"About Invoice Desk"_s, u"about"_s)},
         {u"Report a problem"_s, opener(u"Report a problem..."_s, u"report"_s)},
+        {u"More apps"_s, opener(u"More apps from Ktechpit"_s, u"moreapps"_s)},
     });
 }
 
@@ -1417,6 +1475,8 @@ void openOverlay(QWidget* window, const QString& which)
         aboutSheet()->open(window);
     } else if (which == u"report") {
         reportSheet()->open(window);
+    } else if (which == u"moreapps") {
+        moreAppsSheet()->open(window);
     } else if (which == u"drop" || which == u"droprefuse") {
         auto* drop = window->findChild<DropArea*>(u"galleryDrop"_s, Qt::FindDirectChildrenOnly);
         if (drop == nullptr) {

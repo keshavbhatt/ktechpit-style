@@ -112,6 +112,42 @@ public:
     }
 };
 
+// A list that asks for a good height but gives it up first when the window is short, so the
+// sheet around it does not scroll as well.
+class GivingScroll : public QScrollArea
+{
+public:
+    GivingScroll(int wanted, int least, QWidget* parent)
+        : QScrollArea(parent)
+        , m_wanted(wanted)
+        , m_least(least)
+    {
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
+    }
+
+    [[nodiscard]] QSize sizeHint() const override { return {QScrollArea::sizeHint().width(), wanted() - m_give}; }
+    [[nodiscard]] int wanted() const { return scaled(m_wanted); }
+    [[nodiscard]] int spare() const { return scaled(m_wanted) - scaled(m_least); }
+    /// How much of its wanted height it gives back, at most `spare()`.
+    void setGive(int give)
+    {
+        if (give != m_give) {
+            m_give = give;
+            updateGeometry();
+        }
+    }
+    [[nodiscard]] int give() const { return m_give; }
+    [[nodiscard]] QSize minimumSizeHint() const override
+    {
+        return {QScrollArea::minimumSizeHint().width(), scaled(m_least)};
+    }
+
+private:
+    int m_wanted;
+    int m_least;
+    int m_give = 0;
+};
+
 bool holds(const QString& words, const QString& needle)
 {
     return needle.isEmpty() || words.contains(needle, Qt::CaseInsensitive);
@@ -590,17 +626,30 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
             &AboutSheet::shortcutsRequested);
     body()->addWidget(rows);
 
-    if (!info.moreApps.isEmpty()) {
+    if (!info.moreApps.isEmpty() || info.allApps) {
         auto* more = new QVBoxLayout;
         inset(more);
         more->setSpacing(gap::items());
-        more->addWidget(sectionLabel(tr("More apps from Ktechpit"), this));
+        auto* heading = new QHBoxLayout;
+        heading->setSpacing(gap::items());
+        heading->addWidget(sectionLabel(tr("More apps from Ktechpit"), this), 1);
+        if (info.allApps) {
+            QPushButton* all = button(tr("See all apps"), Kind::Link, Size::Default, {}, this);
+            all->setToolTip(tr("The whole list, with search"));
+            connect(all, &QPushButton::clicked, this, &AboutSheet::allAppsRequested);
+            heading->addWidget(all);
+        }
+        more->addLayout(heading);
         auto* grid = new QGridLayout;
         grid->setSpacing(gap::related());
         for (qsizetype i = 0; i < info.moreApps.size(); ++i) {
             const OtherApp& app = info.moreApps.at(i);
             auto* row = new ListRow(app.name, this);
-            row->setTile(app.icon);
+            if (app.picture.isNull()) {
+                row->setTile(app.icon);
+            } else {
+                row->setPicture(app.picture);
+            }
             row->setNote(app.line);
             row->setFilled(true);
             row->setClickable(true);
@@ -629,6 +678,129 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
 }
 
 AboutSheet::~AboutSheet() = default;
+
+// ---- More apps ----
+
+MoreAppsSheet::MoreAppsSheet(QWidget* parent)
+    : Sheet(tr("More apps from Ktechpit"), parent, SheetWidth::Medium)
+    , m_search(tk::ui::searchField(tr("Search apps")))
+    , m_refresh(button(tr("Refresh"), Kind::Default, Size::Default, u"refresh-cw"_s, this))
+    , m_cards(new QWidget)
+    , m_none(new EmptyState(u"search"_s, QString(), tr("Try another word."), EmptyKind::Neutral))
+    , m_status(label({}, Role::Small, Tone::Muted, this))
+{
+    setWidthPx(640);
+    body()->addWidget(new StatusLine(State::Note, tr("Other apps by the same developer. Get opens your software centre."),
+                                     {}, this));
+    auto* tools = new QHBoxLayout;
+    tools->setSpacing(gap::items());
+    m_search->setParent(this);
+    tools->addWidget(m_search, 1);
+    m_refresh->setToolTip(tr("Get the latest list of apps from ktechpit.com"));
+    connect(m_refresh, &QPushButton::clicked, this, &MoreAppsSheet::refreshRequested);
+    tools->addWidget(m_refresh);
+    body()->addLayout(tools);
+
+    // The cards scroll; the search above them stays where it is.
+    auto* holder = new Wrapping;
+    auto* column = new QVBoxLayout(holder);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    column->addWidget(m_cards);
+    column->addWidget(m_none);
+    column->addStretch(1);
+    auto* grid = new QGridLayout(m_cards);
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->setSpacing(gap::related());
+    grid->setColumnStretch(0, 1);
+    grid->setColumnStretch(1, 1);
+    QPushButton* clear = button(tr("Clear the search"), Kind::Default, Size::Default, {}, m_none);
+    connect(clear, &QPushButton::clicked, m_search, &QLineEdit::clear);
+    m_none->addAction(clear);
+    m_none->hide();
+    auto* scroll = new GivingScroll(360, 140, this);
+    m_list = scroll;
+    scroll->setObjectName(u"moreAppsList"_s);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidget(holder);
+    body()->addWidget(scroll);
+
+    setCloseFoot();
+    addFootLead(m_status);
+    connect(m_search, &QLineEdit::textChanged, this, &MoreAppsSheet::refresh);
+    m_search->setFocus();
+}
+
+MoreAppsSheet::~MoreAppsSheet() = default;
+
+// Placed shorter than it would like (a short window), the list gives up the difference rather
+// than the whole sheet scrolling around it.
+void MoreAppsSheet::resizeEvent(QResizeEvent* event)
+{
+    Sheet::resizeEvent(event);
+    auto* list = static_cast<GivingScroll*>(m_list);
+    const int natural = sizeHint().height() - list->sizeHint().height() + list->wanted();
+    list->setGive(std::clamp(natural - height(), 0, list->spare()));
+}
+
+void MoreAppsSheet::setApps(const QList<OtherApp>& apps)
+{
+    m_apps = apps;
+    refresh();
+}
+
+void MoreAppsSheet::setStatus(const QString& status)
+{
+    m_status->setText(status);
+}
+
+void MoreAppsSheet::setRefreshing(bool refreshing)
+{
+    m_refresh->setEnabled(!refreshing);
+}
+
+void MoreAppsSheet::refresh()
+{
+    const QString query = m_search->text().trimmed();
+    auto* grid = static_cast<QGridLayout*>(m_cards->layout());
+    emptyLayout(grid);
+    m_shown = 0;
+    for (const OtherApp& app : std::as_const(m_apps)) {
+        if (!query.isEmpty() && !app.name.contains(query, Qt::CaseInsensitive) &&
+            !app.line.contains(query, Qt::CaseInsensitive)) {
+            continue;
+        }
+        auto* card = new ListRow(app.name, m_cards);
+        if (app.picture.isNull()) {
+            card->setTile(app.icon);
+        } else {
+            card->setPicture(app.picture);
+        }
+        // The whole line, as the stores have it: the card grows rather than cutting it.
+        card->setNote(app.line, State::Note, true);
+        card->setFilled(true);
+        card->setClickable(true);
+        card->setToolTip(tr("%1: opens its page on ktechpit.com").arg(app.name));
+        connect(card, &ListRow::clicked, this, [this, url = app.url] { Q_EMIT linkActivated(url); });
+        if (app.installed) {
+            card->setBadge(tr("Installed"), BadgeKind::Neutral);
+        } else {
+            QPushButton* get = button(tr("Get"), Kind::Default, Size::Small, {}, card);
+            get->setToolTip(tr("Install %1 from your software centre").arg(app.name));
+            connect(get, &QPushButton::clicked, this, [this, id = app.id] { Q_EMIT getRequested(id); });
+            card->addAction(get);
+        }
+        grid->addWidget(card, m_shown / 2, m_shown % 2);
+        ++m_shown;
+    }
+    m_cards->setVisible(m_shown > 0);
+    m_none->setVisible(m_shown == 0 && !m_apps.isEmpty());
+    if (m_shown == 0) {
+        m_none->titleLabel()->setText(tr("Nothing matches \u201c%1\u201d").arg(query));
+    }
+}
 
 // ---- Keyboard shortcuts ----
 

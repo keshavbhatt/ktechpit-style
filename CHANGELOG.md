@@ -2,6 +2,11 @@
 
 ## 0.2.0 (unreleased)
 
+- A More apps sheet: every app from Ktechpit with its own icon, its line, and Get or
+  Installed, with a search and Refresh. Only the list scrolls, never the sheet around it.
+- About shows the other apps with their own icons and can link to the whole list with See all
+  apps.
+- A list row can show a picture of its own in place of an icon tile, such as an app's icon.
 - A menu with a Pro mark is wide enough for it: the mark no longer touches the menu's edge.
 - A separator in a drop-down list is a thin line, as in menus, instead of an empty row.
 - The box shown when files cannot be dropped is a soft step again, not a dark block.

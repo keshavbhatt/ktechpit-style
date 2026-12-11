@@ -5,6 +5,7 @@
 #include "tk/ui/fields.h"
 #include "tk/ui/overlays.h"
 
+#include <QIcon>
 #include <QKeySequence>
 #include <QList>
 #include <QString>
@@ -179,13 +180,17 @@ struct AboutLink
     QUrl url;
 };
 
-/// Another Ktechpit app, for the strip at the foot of About.
+/// Another Ktechpit app, for the strip at the foot of About and for the whole list.
 struct OtherApp
 {
-    QString icon;
+    QString icon; ///< a glyph, used while `picture` is null
     QString name;
     QString line;
-    QUrl url;
+    QUrl url; ///< its page; a click on the app asks for it with `linkActivated`
+    /// The app's own icon, the one it has in the stores.
+    QIcon picture{};
+    QString id{}; ///< for the host to know which app a Get was for
+    bool installed = false; ///< on this computer: Installed in place of Get
 };
 
 struct AboutInfo
@@ -207,6 +212,9 @@ struct AboutInfo
     /// Shows a Legal notices link at the left of the foot, which asks for them with
     /// `legalNoticesRequested`; who made the app then moves to the end of the body.
     bool legalNotices = false;
+    /// Shows See all apps beside the heading of the other apps, which asks for the whole list
+    /// with `allAppsRequested`.
+    bool allApps = false;
 };
 
 /// About: the app's tile, name and version, its links, the rows that open What's new, Report a
@@ -226,10 +234,54 @@ Q_SIGNALS:
     void reportRequested();
     void shortcutsRequested();
     void legalNoticesRequested();
+    void allAppsRequested();
     void linkActivated(const QUrl& url);
 
 private:
     AboutInfo m_info;
+};
+
+/// Every app from Ktechpit: a line on what Get does, a search with Refresh beside it, and a card
+/// for each app with its own icon, its name, its line, and Get (or Installed). The cards scroll;
+/// the search stays. The host fills it, says how many apps there are or what a Refresh did, and
+/// acts on what is asked.
+class MoreAppsSheet : public Sheet
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(MoreAppsSheet)
+
+public:
+    explicit MoreAppsSheet(QWidget* parent = nullptr);
+    ~MoreAppsSheet() override;
+
+    void setApps(const QList<OtherApp>& apps);
+    /// The line at the foot's left: "22 apps.", or what the last Refresh did.
+    void setStatus(const QString& status);
+    /// While a Refresh runs its button waits; the host says why in the status.
+    void setRefreshing(bool refreshing);
+    [[nodiscard]] QLineEdit* searchField() const { return m_search; }
+    /// How many apps the search leaves.
+    [[nodiscard]] int shownApps() const { return m_shown; }
+
+Q_SIGNALS:
+    void refreshRequested();
+    void getRequested(const QString& id);
+    void linkActivated(const QUrl& url);
+
+protected:
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    void refresh();
+
+    QList<OtherApp> m_apps;
+    QScrollArea* m_list = nullptr;
+    QLineEdit* m_search;
+    QPushButton* m_refresh;
+    QWidget* m_cards;
+    EmptyState* m_none;
+    QLabel* m_status;
+    int m_shown = 0;
 };
 
 /// One line of the keyboard shortcuts sheet. `keys` is in portable text, as `keySequences`

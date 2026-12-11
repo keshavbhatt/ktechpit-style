@@ -4,6 +4,7 @@
 #include "tk/ui/text.h"
 
 #include <QFrame>
+#include <QIcon>
 #include <QList>
 #include <QString>
 
@@ -38,6 +39,8 @@ public:
     void setLeadingIcon(const QString& icon);
     /// A 36 px tile with an icon, or one or two letters.
     void setTile(const QString& iconOrLetters);
+    /// A 36 px picture in place of a tile, drawn as it is: an app's own icon.
+    void setPicture(const QIcon& picture);
     /// A page thumbnail's place, with an icon until the picture is there.
     void setThumb(const QString& icon);
     /// The second line. A message (`wraps`) wraps and the row grows; anything else is cut at the
