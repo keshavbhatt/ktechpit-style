@@ -68,6 +68,32 @@ private Q_SLOTS:
         QVERIFY(says(&line, u"3.2 of 574 MB"_s));
     }
 
+    void theCountGoesUnderTheWordsWhenBothDoNotFit()
+    {
+        ProgressLine line;
+        line.setWords(u"Downloading the Balanced model"_s);
+        line.setCount(u"212 of 488 MB · about 40 seconds"_s);
+        line.setRing(true);
+        line.resize(scaled(700), line.sizeHint().height());
+        line.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&line));
+        const auto* words = line.findChildren<QLabel*>().constFirst();
+        QLabel* count = nullptr;
+        for (QLabel* l : line.findChildren<QLabel*>()) {
+            if (l->text().startsWith(u"212"_s)) {
+                count = l;
+            }
+        }
+        QVERIFY(count != nullptr);
+        // Wide: one line, the count at the right.
+        QTRY_COMPARE(count->geometry().center().y() > words->geometry().bottom(), false);
+        // Narrow: the words keep their line and the count goes under them, whole.
+        line.resize(scaled(360), line.heightForWidth(scaled(360)) > 0 ? line.heightForWidth(scaled(360)) : 120);
+        QTRY_VERIFY(count->geometry().top() >= words->geometry().bottom());
+        QVERIFY(count->width() >= count->sizeHint().width());
+        QCOMPARE(words->height() < 2 * words->fontMetrics().height(), true);
+    }
+
     void signsOfLifeAreOffUnlessAsked()
     {
         ProgressLine line;

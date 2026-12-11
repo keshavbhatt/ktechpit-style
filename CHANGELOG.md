@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A progress line puts its count under the words when both do not fit on one line, instead of
+  squeezing the words into a narrow column.
 - Files held over a window wash the whole of it, with the page faintly under the box, instead
   of a box that left the window's edge bare.
 - A number box looks like a text field, with small up and down arrows at its end.

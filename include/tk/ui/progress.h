@@ -7,6 +7,7 @@
 #include <QPointer>
 #include <QWidget>
 
+class QHBoxLayout;
 class QLabel;
 class QTimer;
 
@@ -78,14 +79,21 @@ public:
 
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
 
 private:
     void showCount();
     void run();
+    /// The count beside the words when both fit on one line, else under the words, so the words
+    /// are never squeezed into a narrow column.
+    void arrange();
 
     BusyRing* m_ring;
     QLabel* m_words;
     QLabel* m_count;
+    QHBoxLayout* m_row = nullptr;
+    QHBoxLayout* m_under = nullptr;
+    bool m_countUnder = false;
     QWidget* m_track;
     QTimer* m_timer;
     QString m_countText;

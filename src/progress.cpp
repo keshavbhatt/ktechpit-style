@@ -9,6 +9,7 @@
 #include <QDateTime>
 #include <QEvent>
 #include <QHBoxLayout>
+#include <QResizeEvent>
 #include <QLabel>
 #include <QPainter>
 #include <QTimer>
@@ -199,7 +200,11 @@ ProgressLine::ProgressLine(const QString& words, QWidget* parent)
     named->addWidget(m_words, 1);
     row->addLayout(named, 1);
     row->addWidget(m_count, 0, Qt::AlignBottom);
+    m_row = row;
+    m_under = new QHBoxLayout;
+    m_under->setContentsMargins(0, 0, 0, 0);
     column->addLayout(row);
+    column->addLayout(m_under);
     column->addWidget(m_track);
     m_timer->setInterval(kFrameMs);
     connect(m_timer, &QTimer::timeout, m_track, qOverload<>(&QWidget::update));
@@ -212,6 +217,35 @@ void ProgressLine::setWords(const QString& words)
 {
     m_words->setText(words);
     setAccessibleName(words);
+    arrange();
+}
+
+void ProgressLine::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    arrange();
+}
+
+void ProgressLine::arrange()
+{
+    if (m_row == nullptr || m_under == nullptr) {
+        return;
+    }
+    const int ring = m_ring->isVisibleTo(this) ? m_ring->sizeHint().width() + gap::related() : 0;
+    const int words = m_words->fontMetrics().horizontalAdvance(m_words->text());
+    const int count = m_count->text().isEmpty() ? 0 : gap::items() + m_count->sizeHint().width();
+    const bool under = width() > 0 && ring + words + count > width();
+    if (under == m_countUnder) {
+        return;
+    }
+    m_countUnder = under;
+    (under ? m_row : m_under)->removeWidget(m_count);
+    if (under) {
+        m_under->setContentsMargins(ring, 0, 0, 0);
+        m_under->addWidget(m_count, 0, Qt::AlignLeft);
+    } else {
+        m_row->addWidget(m_count, 0, Qt::AlignBottom);
+    }
 }
 
 QString ProgressLine::words() const
@@ -239,11 +273,13 @@ void ProgressLine::showCount()
     }
     m_count->setText(both);
     setAccessibleDescription(both);
+    arrange();
 }
 
 void ProgressLine::setRing(bool shown)
 {
     m_ring->setVisible(shown);
+    arrange();
 }
 
 void ProgressLine::setSweep(bool sweep)
