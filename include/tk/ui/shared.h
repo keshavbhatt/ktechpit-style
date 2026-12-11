@@ -105,6 +105,10 @@ public:
 Q_SIGNALS:
     void currentPageChanged(int index);
 
+protected:
+    /// The pages scroll by themselves, so they give way before the whole sheet has to scroll.
+    void fitInto(int wanted, int room) override;
+
 private:
     struct Entry
     {
@@ -120,6 +124,7 @@ private:
     EmptyState* m_none;
     QScrollArea* m_scroll;
     QWidget* m_panesBox = nullptr;
+    int m_pagesPx = 346;
     QList<Entry> m_pages;
     int m_current = -1;
 };

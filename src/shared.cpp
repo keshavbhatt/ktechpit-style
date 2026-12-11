@@ -305,7 +305,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     body()->addWidget(hairline());
     auto* panes = new QWidget;
     m_panesBox = panes;
-    panes->setFixedHeight(scaled(346));
+    panes->setFixedHeight(scaled(m_pagesPx));
     auto* across = new QHBoxLayout(panes);
     across->setContentsMargins(0, 0, 0, 0);
     across->setSpacing(0);
@@ -429,7 +429,16 @@ SettingsPage* SettingsSheet::addAppearancePage()
 
 void SettingsSheet::setPagesHeightPx(int px)
 {
+    m_pagesPx = px;
     m_panesBox->setFixedHeight(scaled(px));
+}
+
+void SettingsSheet::fitInto(int wanted, int room)
+{
+    const int full = scaled(m_pagesPx);
+    const int rest = wanted - m_panesBox->minimumHeight();
+    const int least = std::min(m_list->sizeHint().height(), full);
+    m_panesBox->setFixedHeight(std::clamp(room - rest, least, full));
 }
 
 int SettingsSheet::currentPage() const

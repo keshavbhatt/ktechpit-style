@@ -287,6 +287,22 @@ private Q_SLOTS:
         tall->finish(false);
     }
 
+    // In a low window the pages get shorter, so there is one scroll bar and not one inside another.
+    void settingsPagesGiveWayInALowWindow()
+    {
+        const QSize usual = m_window->size();
+        SettingsSheet* sheet = settings();
+        sheet->setPagesHeightPx(700);
+        m_window->resize(usual.width(), scaled(560));
+        sheet->open(m_window);
+        QTRY_VERIFY(sheet->height() > 0 && sheet->height() <= m_window->height());
+        QTRY_VERIFY2(!scrolls(sheet), "the pages must give way, not the sheet");
+        m_window->resize(usual.width(), scaled(1000));
+        QTRY_VERIFY(sheet->height() > scaled(700));
+        sheet->finish(false);
+        m_window->resize(usual);
+    }
+
     void settingsFitsAndSaysChangesAreSaved()
     {
         SettingsSheet* sheet = settings();
