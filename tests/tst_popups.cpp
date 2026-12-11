@@ -10,6 +10,8 @@
 #include <QTest>
 #include <QToolTip>
 
+#include <memory>
+
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
 
@@ -170,6 +172,20 @@ private Q_SLOTS:
         QCOMPARE(view->currentIndex().row(), 2);
         list->hidePopup();
         delete list;
+    }
+
+    void aMenuMakesRoomForItsProMark()
+    {
+        // Wider than a menu's least width, so the room the mark needs has to be added.
+        const QString words = u"Export every page as a spreadsheet"_s;
+        QMenu plain;
+        plain.addAction(words);
+        QMenu marked;
+        setProMark(marked.addAction(words), true);
+        const int room = marked.sizeHint().width() - plain.sizeHint().width();
+        std::unique_ptr<QWidget> mark(proMark());
+        const int needed = mark->sizeHint().width() + gap::related();
+        QVERIFY2(room >= needed, qPrintable(u"%1 px added, %2 px needed"_s.arg(room).arg(needed)));
     }
 
     void aTooltipLetsClicksThrough()

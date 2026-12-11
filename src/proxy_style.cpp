@@ -41,10 +41,24 @@ int menuInset()
     return gap::small();
 }
 
+// While a menu is being sized its rows have no place yet, so the row is found by its words.
 const QAction* actionOf(const QStyleOptionMenuItem& item, const QWidget* widget)
 {
     const auto* menu = qobject_cast<const QMenu*>(widget);
-    return menu != nullptr ? menu->actionAt(item.rect.center()) : nullptr;
+    if (menu == nullptr) {
+        return nullptr;
+    }
+    if (const QAction* hit = menu->actionAt(item.rect.center()); hit != nullptr) {
+        return hit;
+    }
+    const QString words = item.text.section(u'\t', 0, 0);
+    const auto actions = menu->actions();
+    for (const QAction* action : actions) {
+        if (!action->isSeparator() && action->isVisible() && action->text() == words) {
+            return action;
+        }
+    }
+    return nullptr;
 }
 
 bool hasEndColumn(const QStyleOptionMenuItem& item)

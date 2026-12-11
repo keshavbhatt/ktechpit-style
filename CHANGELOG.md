@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A menu with a Pro mark is wide enough for it: the mark no longer touches the menu's edge.
 - A separator in a drop-down list is a thin line, as in menus, instead of an empty row.
 - The box shown when files cannot be dropped is a soft step again, not a dark block.
 - Links inside note boxes are deep enough to read on every note colour, for every app colour.
