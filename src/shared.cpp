@@ -71,6 +71,7 @@ public:
     enum class Kind
     {
         Panel,
+        SheetSide,
         Fill,
     };
 
@@ -86,6 +87,8 @@ protected:
         QPainter p(this);
         if (m_kind == Kind::Panel) {
             p.fillRect(rect(), t.panel);
+        } else if (m_kind == Kind::SheetSide) {
+            p.fillRect(rect(), t.sheetSide);
         } else {
             paint::fillRounded(&p, QRectF(rect()), radius::control, t.fill);
         }
@@ -262,7 +265,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     auto* across = new QHBoxLayout(panes);
     across->setContentsMargins(0, 0, 0, 0);
     across->setSpacing(0);
-    auto* side = new Surface(Surface::Kind::Panel, panes);
+    auto* side = new Surface(Surface::Kind::SheetSide, panes);
     side->setFixedWidth(scaled(190));
     m_list = listColumn(side);
     m_list->setContentsMargins(pad::list(), gap::items(), pad::list(), gap::items());

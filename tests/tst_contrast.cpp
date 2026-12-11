@@ -55,7 +55,7 @@ private Q_SLOTS:
                     const QString where = u"%1/%2/%3"_s.arg(mood == Mood::Stage ? u"stage"_s : u"refined"_s,
                                                               dark ? u"dark"_s : u"light"_s, QLatin1StringView(app.name));
                     const std::pair<const char*, QColor> surfaces[] = {
-                        {"bg", t.bg}, {"panel", t.panel}, {"elevated", t.elevated}, {"input", t.input}, {"bar", t.bar}};
+                        {"bg", t.bg}, {"panel", t.panel}, {"elevated", t.elevated}, {"sheetSide", t.sheetSide}, {"input", t.input}, {"bar", t.bar}};
                     const std::pair<const char*, QColor> texts[] = {{"text", t.text}, {"muted", t.muted}, {"faint", t.faint}};
                     const std::pair<const char*, QColor> states[] = {
                         {"success", t.success}, {"warning", t.warning}, {"danger", t.danger}, {"info", t.info}};
@@ -89,8 +89,20 @@ private Q_SLOTS:
                 }
             }
         }
-        QCOMPARE(checked, 888);
+        QCOMPARE(checked, 960);
         QVERIFY2(failures.isEmpty(), qPrintable(failures.join(u'\n')));
+    }
+
+    // The pages of Settings must stand apart from the sheet they sit in, in every mood and theme.
+    void aSheetsSideIsAStepBelowIt()
+    {
+        for (const Mood mood : {Mood::Refined, Mood::Stage}) {
+            for (const bool dark : {false, true}) {
+                const Tokens t = tokensFor(Brand{QColor(kApps[0].brand), {}, {}}, mood, dark);
+                QVERIFY2(t.sheetSide != t.elevated, dark ? "dark" : "light");
+                QVERIFY(t.sheetSide.lightness() < t.elevated.lightness());
+            }
+        }
     }
 
     void whiteOnBlackIsTwentyOne()

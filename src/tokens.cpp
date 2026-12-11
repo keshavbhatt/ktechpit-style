@@ -204,6 +204,9 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
     if (mood == Mood::Stage) {
         setStage(t, dark);
     }
+    // Refined light draws panels and sheets in the same white, so the side of a sheet takes
+    // the page's grey; everywhere else the panel colour is already a step below the sheet.
+    t.sheetSide = (mood == Mood::Refined && !dark) ? t.bg : t.panel;
     if (brand.redBrand.value_or(isRedBrand(brand.brand))) {
         t.danger = dark ? hex("#F07ACB") : hex("#A3196F");
         t.dangerSoft = dark ? hex("#44263A") : hex("#F8E3EF");

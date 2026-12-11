@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- The list of pages in Settings stands apart from the sheet in the light theme too, on the
+  page's grey, instead of blending into the white sheet.
 - A question that stands in for a sheet and is closed in any way gives the sheet back, with
   the focus on the control that asked. A menu opened at the edge of a screen stays on that
   screen.

@@ -42,6 +42,8 @@ struct Tokens
     QColor bar;
     QColor panel;
     QColor elevated;
+    /// A list at the side of a sheet (the pages of Settings): one step below `elevated`.
+    QColor sheetSide;
     QColor sunk;
     QColor input;
     QColor border;
