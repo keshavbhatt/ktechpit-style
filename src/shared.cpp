@@ -310,7 +310,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     across->setContentsMargins(0, 0, 0, 0);
     across->setSpacing(0);
     auto* side = new Surface(Surface::Kind::SheetSide, panes);
-    side->setFixedWidth(scaled(190));
+    side->setFixedWidth(scaled(202));
     m_list = listColumn(side);
     m_list->setContentsMargins(pad::list(), gap::items(), pad::list(), gap::items());
     m_list->addStretch(1);
