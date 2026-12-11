@@ -626,13 +626,16 @@ QComboBox::down-arrow { image: url({{chevron}}); width: <<16>>px; height: <<16>>
 QComboBox::down-arrow:disabled { image: url({{chevronOff}}); }
 QAbstractSpinBox {
     background: {{fieldFill}}; color: {{text}}; border: 1px solid {{outline}}; border-radius: [[fieldRadius]]px;
-    padding: 0 <<24>>px 0 [[fieldPad1]]px; min-height: [[fieldInner1]]px;
+    padding: 0 <<24>>px 0 [[fieldPad1]]px; min-height: [[fieldInner1]]px; max-height: [[fieldInner1]]px;
     selection-background-color: {{accentStrong}}; selection-color: {{accentText}};
 }
 QAbstractSpinBox:hover { border-color: {{muted}}; }
-QAbstractSpinBox:focus { border: 2px solid {{focus}}; padding: 0 <<23>>px 0 [[fieldPad2]]px; min-height: [[fieldInner2]]px; }
+QAbstractSpinBox:focus {
+    border: 2px solid {{focus}}; padding: 0 <<23>>px 0 [[fieldPad2]]px; min-height: [[fieldInner2]]px; max-height: [[fieldInner2]]px;
+}
 QAbstractSpinBox[state="error"] {
     border: 2px solid {{danger}}; padding: 0 <<23>>px 0 [[fieldPad2]]px; min-height: [[fieldInner2]]px;
+    max-height: [[fieldInner2]]px;
 }
 QAbstractSpinBox:disabled { border: 1px solid {{track}}; background: transparent; color: {{faint}}; }
 QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {

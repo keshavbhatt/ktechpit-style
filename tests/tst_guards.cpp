@@ -10,10 +10,12 @@
 #include <QDialog> // ui_lint: dialog allowed: what the guard must catch
 #include <QHBoxLayout>
 #include <QLineEdit>
+#include <QMenu>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSpinBox>
 #include <QTest>
-#include <QMenu>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -181,6 +183,60 @@ private Q_SLOTS:
         number->setAccessibleName({});
         QCOMPARE(testing::unnamedFields(&window).size(), 1);
         sheet->finish(false);
+    }
+
+    void aMessageShownUnderTheFoldComesIntoView()
+    {
+        QWidget window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* sheet = new Sheet(u"Export"_s);
+        for (int i = 0; i < 14; ++i) {
+            auto* field = new QLineEdit(sheet);
+            field->setAccessibleName(u"Field %1"_s.arg(i));
+            sheet->body()->addWidget(field);
+        }
+        auto* warning = new NoteBox(State::Warning, u"Notes.srt is already in this folder."_s, {}, sheet);
+        warning->hide();
+        sheet->body()->addWidget(warning);
+        sheet->setCloseFoot();
+        sheet->open(&window);
+        QTRY_VERIFY(sheet->isVisible());
+        auto* scroll = sheet->findChild<QScrollArea*>();
+        QVERIFY(scroll != nullptr);
+        QTRY_VERIFY(scroll->verticalScrollBar()->maximum() > 0); // the body is taller than the room
+        warning->show();
+        sheet->reveal(warning);
+        QTRY_VERIFY(scroll->viewport()->rect().contains(
+            QRect(warning->mapTo(scroll->viewport(), QPoint(0, 0)), warning->size())));
+        sheet->finish(false);
+    }
+
+    void fieldsShareOneHeightFocusedOrNot()
+    {
+        QWidget window;
+        window.resize(400, 300);
+        auto* column = new QVBoxLayout(&window);
+        auto* line = new QLineEdit(&window);
+        auto* number = new QSpinBox(&window);
+        auto* choice = new QComboBox(&window);
+        choice->addItem(u"2"_s);
+        for (QWidget* field : std::initializer_list<QWidget*>{line, number, choice}) {
+            column->addWidget(field);
+        }
+        column->addStretch();
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        for (QWidget* field : std::initializer_list<QWidget*>{line, number, choice}) {
+            const int before = field->height();
+            field->setFocus();
+            QTRY_VERIFY(field->hasFocus());
+            QApplication::processEvents();
+            QCOMPARE(field->height(), before);
+        }
+        QCOMPARE(number->height(), line->height());
+        QCOMPARE(choice->height(), line->height());
     }
 
     void aToolBarKeepsHiddenWhatTheAppHid()

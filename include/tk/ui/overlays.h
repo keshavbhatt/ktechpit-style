@@ -60,6 +60,9 @@ public:
     /// Where the sheet's parts go, a group's gap apart. It scrolls when the window is too short;
     /// the title row and the foot do not.
     [[nodiscard]] QVBoxLayout* body() const { return m_body; }
+    /// Scrolls the body so `part` (in it) is in view, once it is laid out: a message that just
+    /// appeared under the fields is seen, not left below the fold.
+    void reveal(QWidget* part);
     /// The title row, for extras between the title and the Close button.
     [[nodiscard]] QHBoxLayout* titleRow() const { return m_titleRow; }
     [[nodiscard]] QToolButton* closeButton() const { return m_close; }

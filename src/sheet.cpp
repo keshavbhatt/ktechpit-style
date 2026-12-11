@@ -14,6 +14,7 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QVariantAnimation>
@@ -296,6 +297,21 @@ QPushButton* Sheet::setCloseFoot(const QString& note)
     setFootLine(State::Note, note);
     m_footLine->setMarkShown(false);
     return m_cancel;
+}
+
+void Sheet::reveal(QWidget* part)
+{
+    if (part == nullptr || !m_content->isAncestorOf(part)) {
+        return;
+    }
+    // After the layout has made room for it: a part shown just now has no place yet.
+    QTimer::singleShot(0, this, [scroll = QPointer<QScrollArea>(m_scroll), target = QPointer<QWidget>(part)] {
+        QScrollArea* area = scroll.data();
+        QWidget* shown = target.data();
+        if (area != nullptr && shown != nullptr && shown->isVisible()) {
+            area->ensureWidgetVisible(shown, 0, gap::small());
+        }
+    });
 }
 
 void Sheet::addFootLead(QWidget* lead)

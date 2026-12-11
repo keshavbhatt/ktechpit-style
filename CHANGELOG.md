@@ -2,6 +2,10 @@
 
 ## 0.2.0 (unreleased)
 
+- A number box is the same height as a text field beside it, so forms line up and need less
+  room.
+- A sheet can bring a message that just appeared under its fields into view, so a warning shown
+  after pressing its button is seen even when the sheet scrolls.
 - Links inside text take the new colour when the theme changes, so they stay easy to read
   after switching from dark to light or back.
 - On Wayland, a drop-down list with no room under its field opens right above it, and a menu
