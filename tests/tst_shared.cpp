@@ -642,6 +642,32 @@ private Q_SLOTS:
         QCOMPARE(refused.count(), 1);
         QCOMPARE(dropped.count(), 1);
     }
+
+    void aRefusingDropBoxStaysASoftStep()
+    {
+        // The box of files that cannot be taken is a faint step on the wash, in either theme,
+        // so its words keep their contrast: never a dark slab.
+        for (const Theme theme : {Theme::Light, Theme::Dark}) {
+            setTheme(theme);
+            const Tokens& t = tokens();
+            QWidget window;
+            window.resize(scaled(600), scaled(400));
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            auto* drop = new DropArea(&window, [](const QMimeData*) { return DropVerdict{}; });
+            drop->showVerdict({false, u"These files cannot be added"_s, u"Only PDF files."_s});
+            drop->setGeometry(window.rect());
+            drop->show();
+            const QImage shot = drop->grab().toImage();
+            const qreal ratio = shot.devicePixelRatio();
+            const QPoint inside(drop->width() / 2, scaled(12) + 1 + scaled(6));
+            const QColor box = shot.pixelColor((QPointF(inside) * ratio).toPoint());
+            const QString seen = u"%1 box %2"_s.arg(t.dark ? u"dark"_s : u"light"_s, box.name());
+            QVERIFY2(contrast(t.text, box) >= 4.5, qPrintable(seen));
+            QVERIFY2(contrast(t.muted, box) >= 4.5, qPrintable(seen));
+        }
+        setTheme(Theme::Light);
+    }
 };
 
 QTEST_MAIN(SharedTest)

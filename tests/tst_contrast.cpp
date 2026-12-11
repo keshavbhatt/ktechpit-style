@@ -71,6 +71,19 @@ private Q_SLOTS:
                             check(where, name, surface, fore, back, 4.5);
                         }
                     }
+                    // Links in note boxes: on each soft state colour and on the fill.
+                    const std::pair<const char*, QColor> linkBacks[] = {
+                        {"panel", t.panel},
+                        {"bg", t.bg},
+                        {"fill over panel", over(t.fill, t.panel)},
+                        {"fill over bg", over(t.fill, t.bg)},
+                        {"successSoft", t.successSoft},
+                        {"warningSoft", t.warningSoft},
+                        {"dangerSoft", t.dangerSoft},
+                        {"infoSoft", t.infoSoft}};
+                    for (const auto& [surface, back] : linkBacks) {
+                        check(where, "link", surface, t.link, back, 4.5);
+                    }
                     check(where, "accent", "accentSoft", t.accent, t.accentSoft, 4.5);
                     check(where, "text", "accentSoft", t.text, t.accentSoft, 4.5);
                     check(where, "accentText", "accentStrong", t.accentText, t.accentStrong, 4.5);
@@ -89,7 +102,7 @@ private Q_SLOTS:
                 }
             }
         }
-        QCOMPARE(checked, 960);
+        QCOMPARE(checked, 1152);
         QVERIFY2(failures.isEmpty(), qPrintable(failures.join(u'\n')));
     }
 

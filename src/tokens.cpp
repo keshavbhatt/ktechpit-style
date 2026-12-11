@@ -227,7 +227,17 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
     t.accentPressed = f.accentPressed;
     t.accentSoft = f.accentSoft;
     t.accentText = f.accentText;
+    // A link also sits in note boxes: on their soft state colours and on the fill over a page
+    // or a panel. It is moved, like the accent above, until it reads on each.
     t.link = f.accent;
+    const QColor linkBacks[] = {t.panel,       t.bg,          over(t.fill, t.panel), over(t.fill, t.bg),
+                                t.successSoft, t.warningSoft, t.dangerSoft,          t.infoSoft};
+    const auto linkReads = [&t, &linkBacks] {
+        return std::ranges::all_of(linkBacks, [&t](const QColor& back) { return contrast(t.link, back) >= kTextTarget; });
+    };
+    for (int i = 0; i < 40 && !linkReads(); ++i) {
+        t.link = mix(t.link, dark ? kWhite : kBlack, 0.04);
+    }
     t.fieldFill = mood == Mood::Stage ? mix(t.panel, t.text, 0.09) : t.input;
     t.segmentOn = dark ? mix(t.panel, t.text, 0.16) : t.elevated;
     if (mood == Mood::Stage) {

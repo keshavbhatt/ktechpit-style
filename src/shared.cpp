@@ -941,8 +941,10 @@ void DropArea::paintEvent(QPaintEvent* /*event*/)
     p.fillRect(rect(), wash);
     const qreal inset = scaled(12) + 1;
     const QRectF box = QRectF(rect()).adjusted(inset, inset, -inset, -inset);
+    // Lighter than its colour by a quarter: fill is already see-through, so it keeps its own
+    // faintness rather than taking a fixed one.
     QColor tint = m_verdict.takes ? t.accentSoft : t.fill;
-    tint.setAlphaF(0.75F);
+    tint.setAlphaF(tint.alphaF() * 0.75F);
     p.setBrush(tint);
     QPen edge(m_verdict.takes ? t.accentStrong : t.outline, 2.0);
     edge.setStyle(Qt::DashLine);
