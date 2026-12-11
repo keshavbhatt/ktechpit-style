@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- A toolbar keeps hidden what the app hid: folding and unfolding for the window's width no
+  longer shows it again, it does not count toward the bar's narrowest width, and a More
+  button never opens an empty menu.
 - A split button: the usual action at a click, and beside it an arrow with a menu of other
   ways to do the same thing, such as "Copy text with times".
 - A list of details: names and their values, one pair to a line, for the facts about one

@@ -4,8 +4,10 @@
 #include "tk/ui/testing.h"
 #include "tk/ui/ui.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QDialog> // ui_lint: dialog allowed: what the guard must catch
+#include <QHBoxLayout>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
@@ -177,6 +179,48 @@ private Q_SLOTS:
         number->setAccessibleName({});
         QCOMPARE(testing::unnamedFields(&window).size(), 1);
         sheet->finish(false);
+    }
+
+    void aToolBarKeepsHiddenWhatTheAppHid()
+    {
+        QWidget window;
+        window.resize(1024, 640);
+        auto* column = new QVBoxLayout(&window);
+        auto* bar = new ToolBar(&window);
+        column->addWidget(bar);
+        column->addStretch();
+        auto* tools = new QWidget(bar);
+        auto* row = new QHBoxLayout(tools);
+        row->setContentsMargins(0, 0, 0, 0);
+        row->addWidget(button(u"Copy text"_s, Kind::Default, Size::Default, {}, tools));
+        bar->addWidget(tools);
+        auto* find = new QAction(u"Find"_s, bar);
+        find->setProperty("glyph", u"search"_s);
+        QToolButton* findButton = bar->addAction(find);
+        bar->addSeparator();
+        bar->addWidget(button(u"Export"_s, Kind::Primary));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+
+        // Hidden by the app, while a narrow window folds and a wide one unfolds.
+        tools->hide();
+        findButton->hide();
+        for (const int width : {300, 1024, 280, 900}) {
+            window.resize(width, 640);
+            QTest::qWait(30);
+            QVERIFY2(tools->isHidden(), qPrintable(u"at %1 px"_s.arg(width)));
+            QVERIFY2(findButton->isHidden(), qPrintable(u"at %1 px"_s.arg(width)));
+            // Nothing to fold but what the app hid: no More button with an empty menu.
+            QVERIFY(bar->moreButton()->isHidden());
+        }
+        // Shown again by the app, it folds and comes back as before.
+        findButton->show();
+        window.resize(200, 640);
+        QTRY_VERIFY(bar->moreButton()->isVisible());
+        QVERIFY(findButton->isHidden());
+        window.resize(1024, 640);
+        QTRY_VERIFY(findButton->isVisible());
+        QVERIFY(bar->moreButton()->isHidden());
     }
 
     void aFormSaysWhyItsButtonIsGrey()

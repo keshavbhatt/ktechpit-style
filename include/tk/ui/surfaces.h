@@ -7,6 +7,7 @@
 #include <QKeySequence>
 #include <QList>
 #include <QString>
+#include <QPointer>
 #include <QWidget>
 
 class QAbstractButton;
@@ -239,6 +240,8 @@ private:
     QMenu* m_menu;
     int m_group = 0;
     bool m_folding = false;
+    /// What fold() hid, and only that: a widget the app hid stays hidden.
+    QList<QPointer<QWidget>> m_folded;
 };
 /// A QAction for a toolbar or a menu, with its Lucide icon.
 QAction* action(const QString& icon, const QString& text, const QKeySequence& key = {}, QObject* parent = nullptr);

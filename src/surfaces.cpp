@@ -453,7 +453,7 @@ QSize ToolBar::minimumSizeHint() const
     const QMargins edge = m_row->contentsMargins();
     int width = edge.left() + edge.right() + m_more->sizeHint().width();
     for (const Item& item : m_items) {
-        if (item.action == nullptr && !item.separator) {
+        if (item.action == nullptr && !item.separator && !item.widget->isHidden()) {
             width += item.widget->sizeHint().width() + m_row->spacing();
         }
     }
@@ -466,9 +466,12 @@ void ToolBar::fold()
         return;
     }
     m_folding = true;
-    for (const Item& item : std::as_const(m_items)) {
-        item.widget->show();
+    for (const QPointer<QWidget>& widget : std::as_const(m_folded)) {
+        if (widget != nullptr) {
+            widget->show();
+        }
     }
+    m_folded.clear();
     m_more->hide();
     m_menu->clear();
     const auto needed = [this] {
@@ -487,7 +490,7 @@ void ToolBar::fold()
     for (int group = m_group; group >= 0 && needed() > width(); --group) {
         bool foldable = false;
         for (const Item& item : std::as_const(m_items)) {
-            foldable = foldable || (item.group == group && item.action != nullptr);
+            foldable = foldable || (item.group == group && item.action != nullptr && !item.widget->isHidden());
         }
         if (!foldable) {
             continue;
@@ -497,16 +500,21 @@ void ToolBar::fold()
             if (item.group != group && !(item.separator && item.group == group - 1)) {
                 continue;
             }
+            if (item.widget->isHidden()) {
+                continue; // hidden by the app: not ours to show again, nor to put in the menu
+            }
             if (item.action != nullptr) {
                 item.widget->hide();
+                m_folded.append(item.widget);
                 actions.append(item.action);
             } else if (item.separator) {
                 item.widget->hide();
+                m_folded.append(item.widget);
             }
         }
         moved = actions + moved;
-        m_more->show();
     }
+    m_more->setVisible(!moved.isEmpty());
     m_menu->addActions(moved);
     m_folding = false;
 }
