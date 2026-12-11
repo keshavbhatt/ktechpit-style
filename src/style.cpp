@@ -616,6 +616,27 @@ QLineEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled {
 QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: <<22>>px; border: 0; }
 QComboBox::down-arrow { image: url({{chevron}}); width: <<16>>px; height: <<16>>px; }
 QComboBox::down-arrow:disabled { image: url({{chevronOff}}); }
+QAbstractSpinBox {
+    background: {{fieldFill}}; color: {{text}}; border: 1px solid {{outline}}; border-radius: [[fieldRadius]]px;
+    padding: 0 <<24>>px 0 [[fieldPad1]]px; min-height: [[fieldInner1]]px;
+    selection-background-color: {{accentStrong}}; selection-color: {{accentText}};
+}
+QAbstractSpinBox:hover { border-color: {{muted}}; }
+QAbstractSpinBox:focus { border: 2px solid {{focus}}; padding: 0 <<23>>px 0 [[fieldPad2]]px; min-height: [[fieldInner2]]px; }
+QAbstractSpinBox[state="error"] {
+    border: 2px solid {{danger}}; padding: 0 <<23>>px 0 [[fieldPad2]]px; min-height: [[fieldInner2]]px;
+}
+QAbstractSpinBox:disabled { border: 1px solid {{track}}; background: transparent; color: {{faint}}; }
+QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {
+    subcontrol-origin: border; width: <<20>>px; border: 0; border-radius: <<4>>px; background: transparent;
+}
+QAbstractSpinBox::up-button { subcontrol-position: top right; margin: <<3>>px <<3>>px 0 0; }
+QAbstractSpinBox::down-button { subcontrol-position: bottom right; margin: 0 <<3>>px <<3>>px 0; }
+QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover { background: {{fill}}; }
+QAbstractSpinBox::up-arrow { image: url({{chevronUp}}); width: <<12>>px; height: <<12>>px; }
+QAbstractSpinBox::down-arrow { image: url({{chevron}}); width: <<12>>px; height: <<12>>px; }
+QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off { image: url({{chevronUpOff}}); }
+QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image: url({{chevronOff}}); }
 QComboBox QAbstractItemView {
     background: {{elevated}}; color: {{text}}; border: 1px solid {{border}}; border-radius: [[cardRadius]]px;
     padding: <<4>>px; outline: 0;
@@ -653,6 +674,8 @@ QString buildSheet()
     put(u"elevated", t.elevated);
     s.replace(u"{{chevron}}"_s, icons::tintedFile(u"chevron-down"_s, t.muted));
     s.replace(u"{{chevronOff}}"_s, icons::tintedFile(u"chevron-down"_s, mix(t.bg, t.faint, 0.55)));
+    s.replace(u"{{chevronUp}}"_s, icons::tintedFile(u"chevron-up"_s, t.muted));
+    s.replace(u"{{chevronUpOff}}"_s, icons::tintedFile(u"chevron-up"_s, mix(t.bg, t.faint, 0.55)));
 
     const bool stage = t.mood == Mood::Stage;
     const int height = size::control();

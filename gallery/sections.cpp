@@ -25,6 +25,7 @@
 #include <QTableView>
 #include <QToolButton>
 #include <QToolTip>
+#include <QSpinBox>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -502,6 +503,11 @@ QWidget* fields()
     area->textArea()->setPlainText(u"Thank you for your order. Payment within 14 days by bank transfer."_s);
     Field* help = lineField(u"Email"_s, u"name@example.com"_s);
     help->setHelp(u"Used only on the invoices you send."_s);
+    auto* count = new QSpinBox;
+    count->setRange(20, 80);
+    count->setValue(42);
+    Field* number = new Field(u"Characters per line"_s, count);
+    number->setHelp(u"Longer lines are wrapped."_s);
     return specs({
         {u"Empty"_s, lineField(u"Customer"_s, u"Name or company"_s), true},
         {u"Hover"_s, lineField(u"Customer"_s, u"Name or company"_s, {}, u"hover"_s), true},
@@ -515,6 +521,7 @@ QWidget* fields()
         {u"Password"_s, password, true},
         {u"Several lines: grows, then scrolls"_s, area, true},
         {u"With help"_s, help, true},
+        {u"Number box: typed, or a step at a time"_s, boxed(number, 160)},
     });
 }
 

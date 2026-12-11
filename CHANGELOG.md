@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A number box looks like a text field, with small up and down arrows at its end.
 - A choice too long for its box ends in "..." with the whole of it in the tooltip, instead of
   running under the arrow.
 - A toolbar keeps hidden what the app hid: folding and unfolding for the window's width no
