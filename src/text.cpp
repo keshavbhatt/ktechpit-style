@@ -251,8 +251,9 @@ void Paragraph::changeEvent(QEvent* event)
 
 QString inlineLink(const QString& href, const QString& text)
 {
-    // The colour is the palette's, so a theme switch recolours it.
-    return u"<a href=\"%1\" style=\"text-decoration:none\">%2</a>"_s.arg(href.toHtmlEscaped(), text.toHtmlEscaped());
+    // The colour is the palette's, so a theme switch recolours it. Underlined: in small or muted
+    // text the colour alone does not tell a link from the words around it.
+    return u"<a href=\"%1\" style=\"text-decoration:underline\">%2</a>"_s.arg(href.toHtmlEscaped(), text.toHtmlEscaped());
 }
 
 NumberLabel::NumberLabel(const QString& text, Role role, QWidget* parent)

@@ -114,7 +114,8 @@ private:
     bool m_rich = false;
 };
 
-/// A link inside a paragraph's markup: `text` is escaped, the colour is the theme's link colour.
+/// A link inside a paragraph's markup: `text` is escaped, the colour is the theme's link colour,
+/// underlined.
 [[nodiscard]] QString inlineLink(const QString& href, const QString& text);
 
 /// A number that is compared or changes in place: fixed-width digits.

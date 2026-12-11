@@ -8,6 +8,8 @@
 #include <QLabel>
 #include <QSignalSpy>
 #include <QTest>
+#include <QTextCursor>
+#include <QTextDocument>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -221,6 +223,18 @@ private Q_SLOTS:
         QSignalSpy links(&note, &NoteBox::linkActivated);
         Q_EMIT note.words()->linkActivated(u"#more"_s);
         QCOMPARE(links.count(), 1);
+    }
+
+    void aLinkInTextIsUnderlined()
+    {
+        QTextDocument doc;
+        doc.setHtml(u"What Pro adds, or %1."_s.arg(inlineLink(u"#check"_s, u"Check again"_s)));
+        QTextCursor at(&doc);
+        at.setPosition(int(QStringLiteral("What Pro adds, or C").size()));
+        QVERIFY(at.charFormat().isAnchor());
+        QVERIFY(at.charFormat().fontUnderline());
+        at.setPosition(3);
+        QVERIFY(!at.charFormat().fontUnderline());
     }
 
     void aLinkTakesTheNewThemesColour()
