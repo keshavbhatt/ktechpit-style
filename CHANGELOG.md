@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A note can show work under way, such as a download, as a progress line in place of its
+  words, with its button beside it.
 - A list row whose words change often, such as a download's progress, keeps its place: the
   rows under it no longer jump.
 - A note that loses its Dismiss button sits as it did before it had one.

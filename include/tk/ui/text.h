@@ -15,6 +15,7 @@ namespace tk::ui {
 
 class BusyRing;
 class Icon;
+class ProgressLine;
 
 /// A state said in words: the icon never stands alone.
 enum class State
@@ -236,6 +237,10 @@ public:
     /// and sends dismissed().
     void setDismissible(bool dismissible);
     [[nodiscard]] QToolButton* dismissButton() const { return m_dismiss; }
+    /// A progress line in place of the icon and the words, such as a download under way, with the
+    /// box's button (Cancel) still beside it. False shows the words again.
+    void setProgressShown(bool shown);
+    [[nodiscard]] ProgressLine* progressLine() const { return m_progress; }
     [[nodiscard]] QLabel* words() const { return m_words; }
     [[nodiscard]] QWidget* mark() const;
 
@@ -256,6 +261,7 @@ private:
     Paragraph* m_words;
     QPushButton* m_button = nullptr;
     QToolButton* m_dismiss = nullptr;
+    ProgressLine* m_progress = nullptr;
     QBoxLayout* m_outer;
     QBoxLayout* m_line;
     bool m_under = false;

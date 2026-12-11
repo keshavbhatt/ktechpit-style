@@ -2,12 +2,15 @@
 #include "tk/ui/style.h"
 #include "tk/ui/icons.h"
 #include "tk/ui/text.h"
+#include "tk/ui/progress.h"
+#include "tk/ui/testing.h"
 
 #include <QApplication>
 #include <QImage>
 #include <QLabel>
 #include <QSignalSpy>
 #include <QLayout>
+#include <QVBoxLayout>
 #include <QTest>
 #include <QPushButton>
 #include <QToolButton>
@@ -226,6 +229,28 @@ private Q_SLOTS:
         QSignalSpy links(&note, &NoteBox::linkActivated);
         Q_EMIT note.words()->linkActivated(u"#more"_s);
         QCOMPARE(links.count(), 1);
+    }
+
+    // A note can stand for work under way: its line becomes a progress line, its button stays.
+    void aNoteCanShowProgress()
+    {
+        QWidget window;
+        auto* layout = new QVBoxLayout(&window);
+        auto* box = new NoteBox(State::Note, u"The model is not here yet."_s, u"Cancel"_s, &window);
+        layout->addWidget(box);
+        box->setProgressShown(true);
+        box->progressLine()->setWords(u"Downloading the model"_s);
+        box->progressLine()->setFraction(0.4);
+        window.resize(600, 120);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY(box->progressLine()->isVisible());
+        QVERIFY(!box->words()->isVisible());
+        QVERIFY(box->actionButton()->isVisible());
+        QCOMPARE(testing::allFaults(&window), QStringList());
+        box->setProgressShown(false);
+        QVERIFY(!box->progressLine()->isVisible());
+        QVERIFY(box->words()->isVisible());
     }
 
     void aNoteShownOnceCanBeDismissed()

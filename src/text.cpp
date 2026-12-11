@@ -632,6 +632,19 @@ void NoteBox::setRichText(const QString& html)
 
 NoteBox::~NoteBox() = default;
 
+void NoteBox::setProgressShown(bool shown)
+{
+    if (shown && m_progress == nullptr) {
+        m_progress = new ProgressLine({}, this);
+        m_line->insertWidget(m_line->indexOf(m_words) + 1, m_progress, 1);
+    }
+    if (m_progress != nullptr) {
+        m_progress->setVisible(shown);
+    }
+    m_icon->setVisible(!shown);
+    m_words->setVisible(!shown);
+}
+
 void NoteBox::setDismissible(bool dismissible)
 {
     if (dismissible == (m_dismiss != nullptr)) {
