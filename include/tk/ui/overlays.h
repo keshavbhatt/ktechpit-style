@@ -61,7 +61,8 @@ public:
     /// For a sheet whose content can grow (a web page, a preview): the user drags its edges or its
     /// corner, or fills the window with a button in the title row. It opens at `start` and gets no
     /// smaller than `least`, in px at the base text size, as far as the window has room. The part
-    /// that grows needs a vertical size policy of Ignored and a stretch in the body.
+    /// that grows needs a vertical size policy of Ignored and a stretch in the body. A click beside
+    /// it does not close it, as a hand that missed the edge would.
     void setResizable(const QSize& start, const QSize& least);
     [[nodiscard]] bool fillsWindow() const { return m_fills; }
     void setFillsWindow(bool fills);

@@ -504,7 +504,8 @@ bool Sheet::dragEdge(QWidget* on, QEvent* event)
     if (type == QEvent::MouseButtonPress) {
         const Qt::Edges edges = on == m_grip ? Qt::RightEdge | Qt::BottomEdge : edgesAt(pos);
         if (mouse->button() != Qt::LeftButton || !edges) {
-            return false;
+            // A press that missed the edge must not close the sheet and what is under way in it.
+            return on == scrim && !geometry().contains(pos);
         }
         m_drag = edges;
         m_dragged = false;

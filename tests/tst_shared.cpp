@@ -867,7 +867,7 @@ private Q_SLOTS:
     }
 
     // Dragged by an edge, by its corner, or grown to the window and back. A press beside an edge
-    // takes hold of it; further out it closes the sheet as ever.
+    // takes hold of it; further out it does nothing, and Esc closes the sheet as ever.
     void aSheetThatCanGrowIsResized()
     {
         auto* sheet = new Sheet(u"A web page"_s);
@@ -910,6 +910,8 @@ private Q_SLOTS:
         QVERIFY(sheet->isOpen());
 
         QTest::mouseClick(scrim, Qt::LeftButton, {}, QPoint(sheet->geometry().right() + 60, right.y()));
+        QVERIFY(sheet->isOpen());
+        QTest::keyClick(sheet, Qt::Key_Escape);
         QVERIFY(!sheet->isOpen());
     }
 };
