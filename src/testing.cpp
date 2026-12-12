@@ -104,7 +104,7 @@ bool floats(const QWidget* widget)
                                       u"qt_scrollarea_hcontainer"_s, u"qt_scrollarea_vcontainer"_s};
     return names.contains(widget->objectName()) || qobject_cast<const QScrollBar*>(widget) != nullptr ||
            qobject_cast<const QMenu*>(widget) != nullptr || qobject_cast<const DropArea*>(widget) != nullptr ||
-           widget->isWindow();
+           widget->isWindow() || widget->property("floating").toBool();
 }
 
 bool ownsItsChildren(const QWidget* parent)

@@ -7,6 +7,8 @@
 #include <QList>
 #include <QString>
 
+#include <optional>
+
 class QAbstractButton;
 class QMenu;
 class QPushButton;
@@ -58,6 +60,9 @@ QPushButton* button(const QString& text, Kind kind = Kind::Default, Size size = 
 /// `key`, which is also set as the button's shortcut.
 QToolButton* iconButton(const QString& icon, const QString& tooltip, const QKeySequence& key = {},
                         Kind kind = Kind::Flat, Size size = Size::Default, QWidget* parent = nullptr);
+/// Changes the icon of a button, for one that shows a state (Save, then Saved). With a tone the icon
+/// alone takes that colour; the words keep the button's.
+void setButtonIcon(QAbstractButton* button, const QString& icon, std::optional<Tone> tone = {});
 /// A chevron after the words of a button that opens a menu.
 void setOpensMenu(QPushButton* button);
 /// A button with a narrow second part that opens a menu of other ways to do the same thing:

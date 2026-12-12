@@ -37,6 +37,7 @@ struct Spec
     QString kind;
     QString size;
     QString glyph;
+    QColor glyphColor; ///< invalid: the button's own
     QString trail;
     QString text;
     bool pro = false;
@@ -75,6 +76,9 @@ Spec specOf(const QWidget* widget, const QString& text)
     s.kind = widget->property("kind").toString();
     s.size = widget->property("ksize").toString();
     s.glyph = widget->property("glyph").toString();
+    if (const QVariant tone = widget->property("glyphTone"); tone.isValid() && widget->isEnabled()) {
+        s.glyphColor = color(static_cast<Tone>(tone.toInt()));
+    }
     s.trail = widget->property("trail").toString();
     s.pro = widget->property("pro").toBool();
     s.busy = widget->property("busy").toBool();
@@ -354,7 +358,7 @@ void button(QPainter* painter, const QStyleOption* option, const QWidget* widget
         if (s.busy) {
             busyRing(painter, spot, c.fore, 2.0, ringAngle());
         } else {
-            painter->drawPixmap(spot.topLeft(), icons::pixmap(s.glyph, c.fore, s.icon, dpr));
+            painter->drawPixmap(spot.topLeft(), icons::pixmap(s.glyph, s.glyphColor.isValid() ? s.glyphColor : c.fore, s.icon, dpr));
         }
         x += s.icon + (s.text.isEmpty() ? 0 : s.gap);
     }

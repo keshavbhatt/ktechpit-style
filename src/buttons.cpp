@@ -147,6 +147,14 @@ SplitButton splitButton(const QString& text, const QString& icon, const QString&
     return {holder, main, more, menu};
 }
 
+void setButtonIcon(QAbstractButton* button, const QString& icon, std::optional<Tone> tone)
+{
+    button->setProperty("glyph", icon);
+    button->setProperty("glyphTone", tone ? QVariant(static_cast<int>(*tone)) : QVariant());
+    button->updateGeometry();
+    button->update();
+}
+
 void setOpensMenu(QPushButton* button)
 {
     button->setProperty("trail", u"chevron-down"_s);

@@ -22,7 +22,8 @@ namespace tk::ui::testing {
 /// A label or button narrower than its text that is not an ElidedLabel, or an ElidedLabel that
 /// is cut and has no tooltip.
 [[nodiscard]] QStringList clippedText(const QWidget* root);
-/// Two sibling parts whose rectangles intersect, or a part that lies outside its parent.
+/// Two sibling parts whose rectangles intersect, or a part that lies outside its parent. A part
+/// that is meant to lie over the others (an app's own floating list) has the property "floating".
 [[nodiscard]] QStringList overlaps(const QWidget* root);
 /// Two stacked list rows that touch.
 [[nodiscard]] QStringList touchingNeighbours(const QWidget* root);

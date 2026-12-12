@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A button can change its icon, and colour the icon alone, for one that shows a state such as Saved.
+- The overlap guard knows an app's own floating list by its "floating" property.
 - A bookmark icon, in outline and filled, for things a user saves.
 - A list of any length: LongList keeps only the rows in sight, so five thousand open and scroll like fifty.
 - A long list scrolls with its rows whole; rows with two lines were squeezed together, and their

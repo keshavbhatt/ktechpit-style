@@ -436,6 +436,35 @@ private Q_SLOTS:
         QVERIFY(!testing::unnamedFields(&window).isEmpty());
         QVERIFY(!testing::clippedText(&window).isEmpty());
         QVERIFY(!testing::overlaps(&window).isEmpty());
+        nameless->setProperty("floating", true);
+        QVERIFY2(testing::overlaps(&window).isEmpty(), qPrintable(listed(testing::overlaps(&window))));
+    }
+
+    void aButtonsIconTakesItsOwnColour()
+    {
+        const auto has = [](QWidget* widget, const QColor& wanted) {
+            const QImage picture = widget->grab().toImage();
+            for (int y = 0; y < picture.height(); ++y) {
+                for (int x = 0; x < picture.width(); ++x) {
+                    const QColor c = picture.pixelColor(x, y);
+                    if (qAbs(c.red() - wanted.red()) + qAbs(c.green() - wanted.green()) + qAbs(c.blue() - wanted.blue()) < 12) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
+        QWidget window;
+        QToolButton* mark = iconButton(u"bookmark"_s, u"Save"_s, {}, Kind::Flat, Size::Default, &window);
+        window.resize(60, 60);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const QColor accent = color(Tone::Accent);
+        QVERIFY(!has(mark, accent));
+        setButtonIcon(mark, u"bookmark-filled"_s, Tone::Accent);
+        QVERIFY(has(mark, accent));
+        setButtonIcon(mark, u"bookmark"_s);
+        QVERIFY(!has(mark, accent));
     }
 };
 
