@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A bookmark icon, in outline and filled, for things a user saves.
 - A list of any length: LongList keeps only the rows in sight, so five thousand open and scroll like fifty.
 - A long list scrolls with its rows whole; rows with two lines were squeezed together, and their
   tiles cut off.
