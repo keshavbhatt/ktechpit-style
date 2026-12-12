@@ -738,7 +738,7 @@ private Q_SLOTS:
         sheet->open(m_window);
         QTRY_VERIFY(sheet->isVisible());
         QSignalSpy legal(sheet, &AboutSheet::legalNoticesRequested);
-        QPushButton* link = named(sheet, u"Legal notices"_s);
+        QPushButton* link = named(sheet, u"Credits"_s);
         QVERIFY(link != nullptr);
         link->click();
         QCOMPARE(legal.count(), 1);

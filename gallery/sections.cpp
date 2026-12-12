@@ -1321,7 +1321,7 @@ AboutSheet* aboutSheet()
     QObject::connect(sheet, &AboutSheet::shortcutsRequested, sheet, go(u"sheet"_s));
     QObject::connect(sheet, &AboutSheet::allAppsRequested, sheet, go(u"moreapps"_s));
     QObject::connect(sheet, &AboutSheet::legalNoticesRequested, sheet,
-                     [sheet] { say(sheet, u"The legal notices would open"_s); });
+                     [sheet] { say(sheet, u"The credits would open"_s); });
     return sheet;
 }
 
@@ -1337,7 +1337,7 @@ AboutSheet* aboutSheetWithLegal()
     info.links = {{u"external-link"_s, u"Product page"_s, QUrl(u"https://example.com/invoice-desk"_s)}};
     auto* sheet = new AboutSheet(info);
     QObject::connect(sheet, &AboutSheet::legalNoticesRequested, sheet,
-                     [sheet] { say(sheet, u"The legal notices would open"_s); });
+                     [sheet] { say(sheet, u"The credits would open"_s); });
     return sheet;
 }
 
@@ -1373,7 +1373,7 @@ QWidget* sharedSheets()
     column->addWidget(sheetSpecimens({{u"What's new: older versions in the list at the top"_s, whatsNewSheet()},
                                       {u"Report a problem: shows exactly what is sent"_s, reportSheet()},
                                       {u"About"_s, aboutSheet()},
-                                      {u"About, with a promise and legal notices"_s, aboutSheetWithLegal()},
+                                      {u"About, with a promise and credits"_s, aboutSheetWithLegal()},
                                       {u"Keyboard shortcuts: search in the title row"_s, shortcutsSheet()}},
                                      480));
     column->addWidget(sheetSpecimens(

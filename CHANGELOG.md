@@ -74,7 +74,7 @@
 - A Keyboard shortcuts sheet with a search, the same in every app.
 - What's new can show a version as its changelog writes it: the opening line, then each
   group of changes as a plain list.
-- About can carry a line under the app's name, who made it, and a Legal notices link.
+- About can carry a line under the app's name, who made it, and a Credits link.
 - A search field in a sheet's title row has the focus when the sheet opens.
 - A menu can open under its button with their right edges in line, for a menu button at the
   end of a bar.

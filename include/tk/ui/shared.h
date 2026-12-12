@@ -217,8 +217,9 @@ struct AboutInfo
     QString line;
     /// Who made the app; "Made by Ktechpit" when empty.
     QString madeBy;
-    /// Shows a Legal notices link at the left of the foot, which asks for them with
-    /// `legalNoticesRequested`; who made the app then moves to the end of the body.
+    /// Shows a Credits link at the left of the foot, for the parts the app is made with and
+    /// their licences. It asks for them with `legalNoticesRequested`; who made the app then
+    /// moves to the end of the body.
     bool legalNotices = false;
     /// Shows See all apps beside the heading of the other apps, which asks for the whole list
     /// with `allAppsRequested`.

@@ -84,7 +84,7 @@ public:
     /// plain words at its left.
     QPushButton* setCloseFoot(const QString& note = {});
     /// A part at the foot's far left, before its line: a link to something beside the sheet's
-    /// purpose ("Legal notices"). Call after setting the foot.
+    /// purpose ("Credits"). Call after setting the foot.
     void addFootLead(QWidget* lead);
     /// The line at the foot's left: the reason the main button is grey, the work under way, or
     /// the error. An empty text hides it.

@@ -174,7 +174,7 @@ settings->open(window);
   "Fixed"), each a list of sentences without icons.
 - **AboutSheet**: takes an `AboutInfo` (name, version, the app's icon, link buttons, other
   apps), with an optional promise under the name (`line`), who made the app (`madeBy`) and a
-  Legal notices link in the foot (`legalNotices`). It emits `whatsNewRequested`,
+  Credits link in the foot (`legalNotices`). It emits `whatsNewRequested`,
   `reportRequested`, `shortcutsRequested`, `legalNoticesRequested` and `linkActivated(url)`;
   the app opens the sheet or the address.
 - **ShortcutSheet**: Keyboard shortcuts. Takes groups of `ShortcutRow` (an id, the name, the

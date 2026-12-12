@@ -691,7 +691,7 @@ AboutSheet::AboutSheet(const AboutInfo& info, QWidget* parent)
     maker->addWidget(label(madeBy, Role::Small, Tone::Muted, this));
     body()->addLayout(maker);
     setCloseFoot();
-    QPushButton* legal = button(tr("Legal notices"), Kind::Link, Size::Default, {}, this);
+    QPushButton* legal = button(tr("Credits"), Kind::Link, Size::Default, {}, this);
     connect(legal, &QPushButton::clicked, this, &AboutSheet::legalNoticesRequested);
     addFootLead(legal);
 }
