@@ -289,6 +289,9 @@ public:
 
 Q_SIGNALS:
     void currentChanged(int index);
+    /// Every click on a place, the current one too: a page opened from a place has the way back to
+    /// it there.
+    void placeClicked(int index);
 
 protected:
     void paintEvent(QPaintEvent* event) override;

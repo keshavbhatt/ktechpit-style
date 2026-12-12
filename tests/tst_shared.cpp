@@ -848,6 +848,23 @@ private Q_SLOTS:
         }
         setTheme(Theme::Light);
     }
+
+    void theRailTellsOfAClickOnTheCurrentPlace()
+    {
+        Rail rail(u"An app"_s, u"house"_s);
+        auto* home = rail.addPlace(u"house"_s, u"Home"_s);
+        auto* files = rail.addPlace(u"file"_s, u"Files"_s);
+        rail.setCurrent(0);
+        QSignalSpy changed(&rail, &Rail::currentChanged);
+        QSignalSpy clicked(&rail, &Rail::placeClicked);
+        home->click();
+        QCOMPARE(changed.count(), 0);
+        QCOMPARE(clicked.count(), 1);
+        files->click();
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(clicked.count(), 2);
+        QCOMPARE(clicked.last().first().toInt(), 1);
+    }
 };
 
 QTEST_MAIN(SharedTest)

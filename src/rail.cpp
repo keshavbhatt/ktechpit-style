@@ -212,6 +212,7 @@ Rail::Rail(const QString& appName, const QString& markIcon, QWidget* parent)
             Q_EMIT currentChanged(id);
         }
     });
+    connect(m_places, &QButtonGroup::idClicked, this, &Rail::placeClicked);
     applyFold();
 }
 

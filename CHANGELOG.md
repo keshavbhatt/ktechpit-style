@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- The rail tells an app about a click on the place it is already at, so a page opened from Home can go
+  back there with Home.
 - An app can give the fill of its main buttons itself, for a colour the mood would change, such as
   a red that turns coral in Stage.
 - A choice in a drop-down list can carry the Pro mark.
