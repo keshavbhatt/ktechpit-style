@@ -865,6 +865,53 @@ private Q_SLOTS:
         QCOMPARE(clicked.count(), 2);
         QCOMPARE(clicked.last().first().toInt(), 1);
     }
+
+    // Dragged by an edge, by its corner, or grown to the window and back. A press beside an edge
+    // takes hold of it; further out it closes the sheet as ever.
+    void aSheetThatCanGrowIsResized()
+    {
+        auto* sheet = new Sheet(u"A web page"_s);
+        auto* page = new QWidget;
+        page->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Ignored);
+        sheet->body()->addWidget(page, 1);
+        sheet->setCloseFoot();
+        sheet->setResizable({500, 420}, {400, 300});
+        sheet->open(m_window);
+        QCOMPARE(sheet->size(), QSize(scaled(500), scaled(420)));
+        QCOMPARE(testing::allFaults(m_window).join(u"; "_s), QString());
+        QSignalSpy resized(sheet, &Sheet::resized);
+        auto* scrim = sheet->parentWidget();
+
+        const QPoint right(sheet->geometry().right() + 4, sheet->geometry().center().y());
+        QTest::mousePress(scrim, Qt::LeftButton, {}, right);
+        QTest::mouseMove(scrim, right + QPoint(40, 25));
+        QCOMPARE(sheet->size(), QSize(scaled(500) + 80, scaled(420)));
+        QTest::mouseRelease(scrim, Qt::LeftButton, {}, right + QPoint(40, 25));
+        QCOMPARE(resized.count(), 1);
+
+        auto* grip = sheet->findChild<QWidget*>(u"sheetGrip"_s);
+        QVERIFY(grip != nullptr && grip->isVisible());
+        const QPoint middle = grip->rect().center();
+        QTest::mousePress(grip, Qt::LeftButton, {}, middle);
+        QTest::mouseMove(grip, middle - QPoint(900, 900));
+        QCOMPARE(sheet->size(), QSize(scaled(400), scaled(300)));
+        QTest::mouseRelease(grip, Qt::LeftButton, {}, grip->rect().center());
+        QCOMPARE(resized.count(), 2);
+
+        auto* fill = sheet->findChild<QToolButton*>(u"sheetFill"_s);
+        fill->click();
+        QVERIFY(sheet->fillsWindow());
+        QCOMPARE(sheet->size(), scrim->size() - QSize(2 * pad::page(), 2 * pad::page()));
+        QVERIFY(!grip->isVisible());
+        QCOMPARE(resized.last().at(0).toSize(), QSize(400, 300));
+        QCOMPARE(resized.last().at(1).toBool(), true);
+        fill->click();
+        QCOMPARE(sheet->size(), QSize(scaled(400), scaled(300)));
+        QVERIFY(sheet->isOpen());
+
+        QTest::mouseClick(scrim, Qt::LeftButton, {}, QPoint(sheet->geometry().right() + 60, right.y()));
+        QVERIFY(!sheet->isOpen());
+    }
 };
 
 QTEST_MAIN(SharedTest)

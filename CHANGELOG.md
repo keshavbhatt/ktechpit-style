@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- A sheet whose content can grow, such as a web page, can be resized: drag an edge or the corner, or fill
+  the window with a button beside Close.
 - The rail tells an app about a click on the place it is already at, so a page opened from Home can go
   back there with Home.
 - An app can give the fill of its main buttons itself, for a colour the mood would change, such as

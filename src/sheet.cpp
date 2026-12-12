@@ -10,6 +10,7 @@
 #include <QLineEdit>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPen>
 #include <QPointer>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -28,6 +29,10 @@ namespace tk::ui {
 namespace {
 
 constexpr int kFadeMs = 140;
+/// How far outside its border a sheet's edge can be taken hold of. Inside it lies the content's
+/// own scroll bar.
+constexpr int kEdgeReach = 8;
+constexpr int kGrip = 18;
 
 // The dimmed layer between the window and its sheet. A click on it closes the sheet, and Tab
 // goes round inside the sheet.
@@ -149,6 +154,50 @@ public:
         return {body->totalMinimumSize().width(), height};
     }
 };
+
+/// The corner to drag, at the end of the foot.
+class Grip : public QWidget
+{
+public:
+    explicit Grip(QWidget* parent)
+        : QWidget(parent)
+    {
+        setObjectName(u"sheetGrip"_s);
+        setCursor(Qt::SizeFDiagCursor);
+        setToolTip(QCoreApplication::translate("tk::ui", "Drag to resize"));
+    }
+
+protected:
+    void paintEvent(QPaintEvent* /*event*/) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(color(underMouse() ? Tone::Text : Tone::Muted), scaled(1.25), Qt::SolidLine, Qt::RoundCap));
+        const qreal end = width() - scaled(5);
+        for (const int length : {scaled(9), scaled(5)}) {
+            p.drawLine(QPointF(end - length, end), QPointF(end, end - length));
+        }
+    }
+
+    void enterEvent(QEnterEvent* /*event*/) override { update(); }
+    void leaveEvent(QEvent* /*event*/) override { update(); }
+};
+
+Qt::CursorShape cursorFor(Qt::Edges edges)
+{
+    const bool across = (edges & (Qt::LeftEdge | Qt::RightEdge)) != 0;
+    const bool down = (edges & (Qt::TopEdge | Qt::BottomEdge)) != 0;
+    if (across && down) {
+        const bool falling = edges == (Qt::LeftEdge | Qt::TopEdge) || edges == (Qt::RightEdge | Qt::BottomEdge);
+        return falling ? Qt::SizeFDiagCursor : Qt::SizeBDiagCursor;
+    }
+    return across ? Qt::SizeHorCursor : down ? Qt::SizeVerCursor : Qt::ArrowCursor;
+}
+
+QSize scaledSize(const QSize& size)
+{
+    return {scaled(size.width()), scaled(size.height())};
+}
 
 // The line beside the buttons, level with their middle while it is one line long.
 QWidget* centred(QWidget* line)
@@ -363,8 +412,164 @@ void Sheet::setWidthPx(int px)
     place();
 }
 
+void Sheet::setResizable(const QSize& start, const QSize& least)
+{
+    m_least = least;
+    m_size = start.expandedTo(least);
+    if (m_grip == nullptr) {
+        setCursor(Qt::ArrowCursor);
+        m_fill = iconButton(u"maximize"_s, QCoreApplication::translate("tk::ui", "Fill the window"), {}, Kind::Flat,
+                            Size::Default, this);
+        m_fill->setObjectName(u"sheetFill"_s);
+        m_titleRow->insertWidget(m_titleRow->indexOf(m_close), m_fill);
+        connect(m_fill, &QToolButton::clicked, this, [this] {
+            setFillsWindow(!m_fills);
+            Q_EMIT resized(m_size, m_fills);
+        });
+        ensureFoot();
+        m_grip = new Grip(m_foot);
+        m_grip->installEventFilter(this);
+    }
+    showFills();
+    place();
+}
+
+void Sheet::setFillsWindow(bool fills)
+{
+    if (m_fills == fills) {
+        return;
+    }
+    m_fills = fills;
+    showFills();
+    place();
+}
+
+void Sheet::showFills()
+{
+    if (m_fill == nullptr) {
+        return;
+    }
+    const QString name = m_fills ? QCoreApplication::translate("tk::ui", "Back to the smaller size")
+                                 : QCoreApplication::translate("tk::ui", "Fill the window");
+    m_fill->setProperty("glyph", m_fills ? u"minimize"_s : u"maximize"_s);
+    m_fill->setToolTip(name);
+    m_fill->setAccessibleName(name);
+    m_fill->update();
+    m_grip->setVisible(!m_fills);
+}
+
+void Sheet::placeGrip()
+{
+    const int side = scaled(kGrip);
+    m_grip->setGeometry(m_foot->width() - side, m_foot->height() - side, side, side);
+    m_grip->raise();
+}
+
+/// The most a sheet can take of its window.
+QSize Sheet::room() const
+{
+    const QWidget* scrim = m_scrim.data();
+    const int around = 2 * pad::page();
+    return scrim != nullptr ? scrim->size() - QSize(around, around) : QSize(QWIDGETSIZE_MAX, QWIDGETSIZE_MAX);
+}
+
+/// The edges within reach of `pos`, a point on the scrim: two of them near a corner.
+Qt::Edges Sheet::edgesAt(const QPoint& pos) const
+{
+    const int reach = scaled(kEdgeReach);
+    const QRect box = geometry();
+    if (box.contains(pos) || !box.adjusted(-reach, -reach, reach, reach).contains(pos)) {
+        return {};
+    }
+    const int corner = reach * 2;
+    Qt::Edges edges;
+    edges.setFlag(Qt::LeftEdge, pos.x() < box.left() + corner);
+    edges.setFlag(Qt::RightEdge, pos.x() > box.right() - corner);
+    edges.setFlag(Qt::TopEdge, pos.y() < box.top() + corner);
+    edges.setFlag(Qt::BottomEdge, pos.y() > box.bottom() - corner);
+    return edges;
+}
+
+/// A press, move or release on the scrim or the grip. True when it was about the sheet's size.
+bool Sheet::dragEdge(QWidget* on, QEvent* event)
+{
+    const QEvent::Type type = event->type();
+    QWidget* scrim = m_scrim.data();
+    if (m_grip == nullptr || scrim == nullptr ||
+        (type != QEvent::MouseButtonPress && type != QEvent::MouseMove && type != QEvent::MouseButtonRelease)) {
+        return false;
+    }
+    const auto* mouse = static_cast<QMouseEvent*>(event);
+    const QPoint pos = on->mapTo(scrim, mouse->position().toPoint());
+    if (type == QEvent::MouseButtonPress) {
+        const Qt::Edges edges = on == m_grip ? Qt::RightEdge | Qt::BottomEdge : edgesAt(pos);
+        if (mouse->button() != Qt::LeftButton || !edges) {
+            return false;
+        }
+        m_drag = edges;
+        m_dragged = false;
+        const QRect box = geometry();
+        m_grab = pos - QPoint((edges & Qt::LeftEdge) != 0 ? box.left() : box.left() + box.width(),
+                              (edges & Qt::TopEdge) != 0 ? box.top() : box.top() + box.height());
+        return true;
+    }
+    if (type == QEvent::MouseMove) {
+        if (m_drag) {
+            dragTo(pos);
+            return true;
+        }
+        if (on == scrim) {
+            scrim->setCursor(cursorFor(edgesAt(pos)));
+        }
+        return false;
+    }
+    if (!m_drag || mouse->button() != Qt::LeftButton) {
+        return false;
+    }
+    m_drag = {};
+    if (on == scrim) {
+        scrim->setCursor(cursorFor(edgesAt(pos)));
+    }
+    if (m_dragged) {
+        Q_EMIT resized(m_size, m_fills);
+    }
+    return true;
+}
+
+// The sheet stays in the middle, so it grows on both sides to keep the edge under the pointer.
+void Sheet::dragTo(const QPoint& pos)
+{
+    const QWidget* scrim = m_scrim.data();
+    if (scrim == nullptr) {
+        return;
+    }
+    const QPoint edge = pos - m_grab;
+    const QSize window = scrim->size();
+    QSize wanted = size();
+    if ((m_drag & (Qt::LeftEdge | Qt::RightEdge)) != 0) {
+        const int twice = (2 * edge.x()) - window.width();
+        wanted.setWidth((m_drag & Qt::LeftEdge) != 0 ? -twice : twice);
+    }
+    if ((m_drag & (Qt::TopEdge | Qt::BottomEdge)) != 0) {
+        const int twice = (2 * edge.y()) - window.height();
+        wanted.setHeight((m_drag & Qt::TopEdge) != 0 ? -twice : twice);
+    }
+    wanted = wanted.boundedTo(room()).expandedTo(scaledSize(m_least).boundedTo(room()));
+    if (wanted == size()) {
+        return;
+    }
+    m_dragged = true;
+    m_size = (QSizeF(wanted) / textScale()).toSize();
+    m_fills = false;
+    showFills();
+    place();
+}
+
 QSize Sheet::sizeHint() const
 {
+    if (m_grip != nullptr) {
+        return (m_fills && m_scrim != nullptr ? room() : scaledSize(m_size)).expandedTo(scaledSize(m_least)).boundedTo(room());
+    }
     int width = m_widthPx > 0 ? scaled(m_widthPx) : widthOf(m_width);
     // Never narrower than its foot: a long way out ("Convert the first file and leave the rest") beside Cancel
     // and the main button widens the sheet rather than being cut.
@@ -398,12 +603,18 @@ void Sheet::place()
         updateGeometry();
         return;
     }
-    const int room = scrim->height() - (2 * pad::page());
+    const int room = this->room().height();
     fitInto(sizeHint().height(), room);
     QSize s = sizeHint();
-    m_scroll->setVerticalScrollBarPolicy(s.height() > room ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
+    const int most = m_grip != nullptr ? s.height() : room;
+    const int wanted = m_grip != nullptr ? heightFor(s.width()) : s.height();
+    m_scroll->setVerticalScrollBarPolicy(wanted > most ? Qt::ScrollBarAsNeeded : Qt::ScrollBarAlwaysOff);
     s.setHeight(std::min(s.height(), room));
     setGeometry((scrim->width() - s.width()) / 2, (scrim->height() - s.height()) / 2, s.width(), s.height());
+    if (m_grip != nullptr) {
+        placeGrip();
+        m_fill->setEnabled(m_fills || s != this->room());
+    }
     scrim->update();
 }
 
@@ -425,6 +636,7 @@ void Sheet::open(QWidget* window)
     m_scrim = scrim;
     setParent(scrim);
     scrim->installEventFilter(this);
+    scrim->setMouseTracking(m_grip != nullptr);
     place();
     show();
     scrim->show();
@@ -564,6 +776,10 @@ bool Sheet::eventFilter(QObject* watched, QEvent* event)
         place();
     } else if (watched == m_scrim && event->type() == QEvent::Resize) {
         place();
+    } else if (watched == m_foot && event->type() == QEvent::Resize && m_grip != nullptr) {
+        placeGrip();
+    } else if ((watched == m_scrim || watched == m_grip) && dragEdge(static_cast<QWidget*>(watched), event)) {
+        return true;
     }
     return QFrame::eventFilter(watched, event);
 }

@@ -7,7 +7,9 @@
 #include <QFrame>
 #include <QKeySequence>
 #include <QList>
+#include <QPoint>
 #include <QPointer>
+#include <QSize>
 #include <QString>
 
 #include <functional>
@@ -56,6 +58,13 @@ public:
 
     /// A width of the sheet's own, in px at the base text size, for content that needs it.
     void setWidthPx(int px);
+    /// For a sheet whose content can grow (a web page, a preview): the user drags its edges or its
+    /// corner, or fills the window with a button in the title row. It opens at `start` and gets no
+    /// smaller than `least`, in px at the base text size, as far as the window has room. The part
+    /// that grows needs a vertical size policy of Ignored and a stretch in the body.
+    void setResizable(const QSize& start, const QSize& least);
+    [[nodiscard]] bool fillsWindow() const { return m_fills; }
+    void setFillsWindow(bool fills);
 
     /// Where the sheet's parts go, a group's gap apart. It scrolls when the window is too short;
     /// the title row and the foot do not.
@@ -110,6 +119,9 @@ Q_SIGNALS:
     void accepted();
     void rejected();
     void closed();
+    /// The user gave it another size: what to hand setResizable() and setFillsWindow() next time.
+    /// `size` is the one it has when it does not fill the window.
+    void resized(const QSize& size, bool fills);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -124,6 +136,12 @@ private:
     void ensureFoot();
     void place();
     [[nodiscard]] int heightFor(int width) const;
+    [[nodiscard]] QSize room() const;
+    [[nodiscard]] Qt::Edges edgesAt(const QPoint& pos) const;
+    bool dragEdge(QWidget* on, QEvent* event);
+    void dragTo(const QPoint& pos);
+    void showFills();
+    void placeGrip();
 
     SheetWidth m_width;
     int m_widthPx = 0;
@@ -145,6 +163,14 @@ private:
     void restoreUnder();
     std::function<bool()> m_mayClose;
     bool m_destructive = false;
+    QSize m_size;
+    QSize m_least;
+    bool m_fills = false;
+    QToolButton* m_fill = nullptr;
+    QWidget* m_grip = nullptr;
+    Qt::Edges m_drag;
+    QPoint m_grab;
+    bool m_dragged = false;
 };
 /// The Close button of a sheet's title row: a flat "x" named "Close", with "Close (Esc)" as its
 /// tooltip.
