@@ -7,6 +7,8 @@
 #include <QString>
 
 class QApplication;
+class QMenu;
+class QRect;
 class QStyle;
 class QWidget;
 
@@ -31,6 +33,8 @@ bool liftPopup(QWidget* popup);
 /// field or point, not a shadow's height away. Call while the window is not yet shown, with its
 /// geometry already holding the shadow's room or not yet: the geometry is kept as it is.
 void shadowOnWayland(QWidget* popup, const QMargins& shadow);
+/// Opens `menu` with its box right above `from` (in screen coordinates), right or left edges in line.
+void openMenuOver(QMenu* menu, const QRect& from, bool rightEdges);
 /// Moves a tooltip so its box, not its shadow, sits where Qt put the window.
 void settleTip(QWidget* tip);
 /// Brings every layout and fixed size made at the old text scale to the new one.

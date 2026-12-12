@@ -222,6 +222,9 @@ Toast* showToast(QWidget* window, const QString& text, const QString& action = {
 /// Opens `menu` under `button`, their right edges in line (left edges in a right-to-left
 /// layout): for a menu button at the end of a bar.
 void popUnder(QMenu* menu, QWidget* button);
+/// Opens `menu` right above `button`, for a button at the foot of a window: their right edges in
+/// line, or their left ones with Qt::AlignLeft (the other way round in a right-to-left layout).
+void popOver(QMenu* menu, QWidget* button, Qt::Alignment edge = Qt::AlignRight);
 
 /// A heading inside a menu, small and muted.
 void addMenuHeading(QMenu* menu, const QString& text);

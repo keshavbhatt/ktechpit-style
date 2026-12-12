@@ -117,6 +117,55 @@ private Q_SLOTS:
         delete menu;
     }
 
+    void aMenuOpensRightAboveItsButton_data()
+    {
+        QTest::addColumn<bool>("shadows");
+        QTest::addColumn<bool>("right");
+        QTest::addColumn<bool>("atTheFoot");
+        for (const bool shadows : {true, false}) {
+            for (const bool right : {true, false}) {
+                for (const bool foot : {true, false}) {
+                    QTest::addRow("%s, %s edges, %s", shadows ? "shadow" : "hairline", right ? "right" : "left",
+                                  foot ? "at the foot of the screen" : "mid-screen")
+                        << shadows << right << foot;
+                }
+            }
+        }
+    }
+
+    void aMenuOpensRightAboveItsButton()
+    {
+        QFETCH(const bool, shadows);
+        QFETCH(const bool, right);
+        QFETCH(const bool, atTheFoot);
+        const bool wayland = QGuiApplication::platformName().startsWith(u"wayland"_s);
+        if (atTheFoot && wayland) {
+            QSKIP("A window cannot place itself on Wayland");
+        }
+        useShadows(shadows);
+        const QRect before = m_window->geometry();
+        if (atTheFoot) {
+            m_window->move(before.x(), m_window->screen()->availableGeometry().bottom() + 1 - before.height());
+        }
+        QWidget button(m_window);
+        button.setGeometry(240, m_window->height() - 34, 40, 30);
+        button.show();
+        auto* menu = new QMenu(m_window);
+        for (const QString& words : {u"1080p"_s, u"720p"_s, u"480p"_s}) {
+            menu->addAction(words);
+        }
+        popOver(menu, &button, right ? Qt::AlignRight : Qt::AlignLeft);
+        QVERIFY(QTest::qWaitForWindowExposed(menu));
+        const QRect box = menu->geometry().marginsRemoved(shadows ? shadowMargins() : QMargins());
+        const QRect from(button.mapToGlobal(QPoint(0, 0)), button.size());
+        QCOMPARE(from.top() - 1 - box.bottom(), gap::small());
+        QCOMPARE(right ? box.right() : box.left(), right ? from.right() : from.left());
+        menu->close();
+        delete menu;
+        m_window->setGeometry(before);
+        useShadows(true);
+    }
+
     void withoutSeeThroughWindowsAMenuKeepsItsHairline()
     {
         useShadows(false);

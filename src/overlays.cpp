@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "tk/ui/overlays.h"
+#include "internal.h"
 
 #include "paint.h"
 #include "tk/ui/icons.h"
@@ -251,6 +252,13 @@ void popUnder(QMenu* menu, QWidget* button)
     if (at != menu->pos()) {
         menu->move(at);
     }
+}
+
+void popOver(QMenu* menu, QWidget* button, Qt::Alignment edge)
+{
+    const bool right = edge.testFlag(Qt::AlignRight) != (button->layoutDirection() == Qt::RightToLeft);
+    const QRect from(button->mapToGlobal(QPoint(0, 0)), button->size());
+    internal::openMenuOver(menu, from, right);
 }
 
 void addMenuHeading(QMenu* menu, const QString& text)

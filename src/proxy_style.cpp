@@ -12,12 +12,14 @@
 #include <QComboBox>
 #include <QMenu>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QScreen>
 #include <QStyleFactory>
 #include <QStyleOptionComboBox>
 #include <QStylePainter>
@@ -35,6 +37,8 @@ namespace tk::ui::internal {
 namespace {
 
 constexpr int kSubmenuGap = 4;
+constexpr const char* kOpensOver = "kOpensOver";
+constexpr const char* kRightEdges = "kRightEdges";
 
 int menuInset()
 {
@@ -182,6 +186,26 @@ const QMenu* openParentOf(const QMenu* menu)
     return nullptr;
 }
 
+// The whole box stays on the screen `from` is on, as far as it fits there; Wayland sees to that
+// itself, and does not tell where the window is.
+void placeOver(QMenu* menu, const QRect& from, bool rightEdges)
+{
+    QRect box = menuBox(menu);
+    box.moveBottom(from.top() - gap::small() - 1);
+    if (rightEdges) {
+        box.moveRight(from.right());
+    } else {
+        box.moveLeft(from.left());
+    }
+    const QScreen* screen = QGuiApplication::screenAt(from.center());
+    if (screen != nullptr && !QGuiApplication::platformName().startsWith(u"wayland")) {
+        const QRect room = screen->availableGeometry();
+        box.moveLeft(std::max(room.left(), std::min(box.left(), room.right() + 1 - box.width())));
+        box.moveTop(std::max(room.top(), box.top()));
+    }
+    menu->move(box.topLeft() - menuBox(menu).topLeft());
+}
+
 // Qt places a menu's window; what the user sees is the box inside its shadow, so that goes where
 // the window was put. A submenu stands beside its parent's box, level with the item it came from.
 void placeMenu(QMenu* menu)
@@ -190,6 +214,11 @@ void placeMenu(QMenu* menu)
         return;
     }
     const QMargins shadow = popupMargins(menu, paint::Lift::Floating);
+    if (const QVariant over = menu->property(kOpensOver); over.isValid()) {
+        menu->setProperty(kOpensOver, QVariant());
+        placeOver(menu, over.toRect(), menu->property(kRightEdges).toBool());
+        return;
+    }
     const QMenu* parent = openParentOf(menu);
     if (parent == nullptr) {
         if (!shadow.isNull()) {
@@ -493,6 +522,13 @@ public:
 QStyle* createStyle()
 {
     return new KStyle;
+}
+
+void openMenuOver(QMenu* menu, const QRect& from, bool rightEdges)
+{
+    menu->setProperty(kOpensOver, from);
+    menu->setProperty(kRightEdges, rightEdges);
+    menu->popup(from.topLeft());
 }
 
 } // namespace tk::ui::internal
