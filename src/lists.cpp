@@ -10,7 +10,12 @@
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QScopedValueRollback>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QVBoxLayout>
+
+#include <algorithm>
 
 using namespace Qt::StringLiterals;
 
@@ -82,7 +87,6 @@ ListRow::ListRow(const QString& title, QWidget* parent)
     , m_amount(new NumberLabel({}, Role::Body, this))
 {
     setObjectName(u"listRow"_s);
-    setMinimumHeight(size::row());
     m_row->setContentsMargins(pad::row(), scaled(8), pad::row(), scaled(8));
     m_row->setSpacing(gap::items());
     m_text->setSpacing(gap::tight());
@@ -108,6 +112,16 @@ ListRow::ListRow(const QString& title, QWidget* parent)
 }
 
 ListRow::~ListRow() = default;
+
+QSize ListRow::sizeHint() const
+{
+    return QFrame::sizeHint().expandedTo(QSize(0, size::row()));
+}
+
+QSize ListRow::minimumSizeHint() const
+{
+    return QFrame::minimumSizeHint().expandedTo(QSize(0, size::row()));
+}
 
 void ListRow::setTitle(const QString& title)
 {
@@ -414,6 +428,209 @@ void DetailList::clear()
         delete item;
     }
     m_values.clear();
+}
+
+// ---- long lists ----
+
+namespace {
+
+// Rows kept made above and below the ones in sight, so a turn of the wheel or the Tab key finds them.
+constexpr int kAround = 4;
+
+} // namespace
+
+LongList::LongList(std::function<QWidget*(int)> make, QWidget* parent)
+    : QWidget(parent)
+    , m_make(std::move(make))
+{
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+}
+
+LongList::~LongList() = default;
+
+int LongList::step() const
+{
+    return m_rowHeight + gap::tight();
+}
+
+void LongList::setCount(int count)
+{
+    m_count = std::max(0, count);
+    refresh();
+}
+
+void LongList::refresh()
+{
+    dropAll();
+    measure();
+    fill();
+}
+
+void LongList::dropAll()
+{
+    for (QWidget* row : std::as_const(m_rows)) {
+        row->hide();
+        row->deleteLater();
+    }
+    m_rows.clear();
+}
+
+void LongList::measure()
+{
+    m_rowHeight = 0;
+    if (m_count > 0) {
+        QWidget* first = m_make(0);
+        first->setParent(this);
+        first->ensurePolished();
+        m_rowHeight = std::max(1, first->sizeHint().height());
+        m_rows.insert(0, first);
+        first->setGeometry(rowRect(0));
+        first->show();
+    }
+    updateGeometry();
+}
+
+QRect LongList::rowRect(int index) const
+{
+    return {0, index * step(), width(), m_rowHeight};
+}
+
+QSize LongList::sizeHint() const
+{
+    return {0, m_count == 0 ? 0 : (m_count * step()) - gap::tight()};
+}
+
+void LongList::reveal(int index)
+{
+    if (m_area == nullptr || index < 0 || index >= m_count) {
+        return;
+    }
+    const QRect wanted = rowRect(index).translated(mapTo(m_area->widget(), QPoint()));
+    QScrollBar* bar = m_area->verticalScrollBar();
+    const int room = m_area->viewport()->height();
+    if (wanted.top() < bar->value()) {
+        bar->setValue(wanted.top());
+    } else if (wanted.bottom() >= bar->value() + room) {
+        bar->setValue(wanted.bottom() + 1 - room);
+    }
+}
+
+void LongList::attach()
+{
+    QScrollArea* area = nullptr;
+    for (QWidget* up = parentWidget(); up != nullptr && area == nullptr; up = up->parentWidget()) {
+        area = qobject_cast<QScrollArea*>(up);
+    }
+    if (area == m_area) {
+        return;
+    }
+    if (m_area != nullptr) {
+        m_area->viewport()->removeEventFilter(this);
+        disconnect(m_area->verticalScrollBar(), nullptr, this, nullptr);
+    }
+    m_area = area;
+    if (m_area != nullptr) {
+        m_area->viewport()->installEventFilter(this);
+        connect(m_area->verticalScrollBar(), &QScrollBar::valueChanged, this, &LongList::fill);
+    }
+}
+
+void LongList::fill()
+{
+    if (m_filling || m_count == 0 || !isVisible()) {
+        return;
+    }
+    const QScopedValueRollback filling(m_filling, true);
+    int top = 0;
+    int bottom = height();
+    if (m_area != nullptr) {
+        top = mapFrom(m_area->viewport(), QPoint()).y();
+        bottom = top + m_area->viewport()->height();
+    }
+    const int first = std::clamp((top / step()) - kAround, 0, m_count - 1);
+    const int last = std::clamp((bottom / step()) + kAround, 0, m_count - 1);
+    bool changed = false;
+    for (auto it = m_rows.begin(); it != m_rows.end();) {
+        QWidget* row = it.value();
+        // The row the keyboard is in stays, or the next key would go nowhere.
+        if ((it.key() >= first && it.key() <= last) || row->isAncestorOf(focusWidget()) || row->hasFocus()) {
+            ++it;
+            continue;
+        }
+        row->hide();
+        row->deleteLater();
+        it = m_rows.erase(it);
+        changed = true;
+    }
+    for (int i = first; i <= last; ++i) {
+        if (!m_rows.contains(i)) {
+            QWidget* row = m_make(i);
+            row->setParent(this);
+            m_rows.insert(i, row);
+            row->setGeometry(rowRect(i));
+            row->show();
+            changed = true;
+        }
+    }
+    if (changed) {
+        chainFocus();
+    }
+}
+
+// Rows are made in the order they come into sight; Tab still goes from top to bottom.
+void LongList::chainFocus()
+{
+    QWidget* before = nullptr;
+    for (QWidget* row : std::as_const(m_rows)) {
+        QList<QWidget*> stops{row};
+        stops += row->findChildren<QWidget*>();
+        for (QWidget* stop : std::as_const(stops)) {
+            if ((stop->focusPolicy() & Qt::TabFocus) != 0 && stop->focusProxy() == nullptr) {
+                if (before != nullptr) {
+                    setTabOrder(before, stop);
+                }
+                before = stop;
+            }
+        }
+    }
+}
+
+void LongList::showEvent(QShowEvent* event)
+{
+    QWidget::showEvent(event);
+    attach();
+    fill();
+}
+
+void LongList::resizeEvent(QResizeEvent* event)
+{
+    QWidget::resizeEvent(event);
+    for (auto it = m_rows.cbegin(); it != m_rows.cend(); ++it) {
+        it.value()->setGeometry(rowRect(it.key()));
+    }
+    fill();
+}
+
+void LongList::moveEvent(QMoveEvent* event)
+{
+    QWidget::moveEvent(event);
+    fill();
+}
+
+void LongList::changeEvent(QEvent* event)
+{
+    QWidget::changeEvent(event);
+    if (event->type() == QEvent::FontChange && m_count > 0) {
+        QMetaObject::invokeMethod(this, &LongList::refresh, Qt::QueuedConnection);
+    }
+}
+
+bool LongList::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::Resize) {
+        QMetaObject::invokeMethod(this, &LongList::fill, Qt::QueuedConnection);
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 QVBoxLayout* listColumn(QWidget* parent)

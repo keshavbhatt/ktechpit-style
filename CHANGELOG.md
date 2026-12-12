@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- A list of any length: LongList keeps only the rows in sight, so five thousand open and scroll like fifty.
+- A long list scrolls with its rows whole; rows with two lines were squeezed together, and their
+  tiles cut off.
 - A menu can open right above its button, for a button at the foot of a window, such as a player's
   controls.
 - A sheet whose content can grow, such as a web page, can be resized: drag an edge or the corner, or fill

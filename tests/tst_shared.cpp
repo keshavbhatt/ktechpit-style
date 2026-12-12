@@ -13,6 +13,7 @@
 #include <QMimeData>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QElapsedTimer>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QScreen>
@@ -246,6 +247,113 @@ private Q_SLOTS:
         QVERIFY(row.noteLabel() != nullptr);
         QCOMPARE(row.noteLabel()->text(), u"Quick drafts and clear speech"_s);
         QVERIFY(row.noteLabel()->wordWrap());
+    }
+
+    // A long list scrolls; it never squeezes its rows to make them fit.
+    void aLongListKeepsItsRowsWhole()
+    {
+        QScrollArea area;
+        area.setWidgetResizable(true);
+        auto* list = new QWidget;
+        auto* rows = new QVBoxLayout(list);
+        for (int i = 0; i < 60; ++i) {
+            auto* row = new ListRow(u"jet engine"_s);
+            row->setTile(u"search"_s);
+            row->setNote(u"Searched at 10:00"_s);
+            rows->addWidget(row);
+        }
+        area.setWidget(list);
+        area.resize(500, 300);
+        area.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&area));
+        const auto all = list->findChildren<ListRow*>();
+        for (const ListRow* row : all) {
+            QVERIFY(row->height() >= row->sizeHint().height());
+            QVERIFY(row->contentsRect().contains(row->leading()->geometry()));
+        }
+        const ListRow plain(u"One line"_s);
+        QCOMPARE(plain.minimumSizeHint().height(), size::row());
+        area.close();
+        m_window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_window));
+    }
+
+    // Five thousand rows: the scroll bar covers them all, and only those in sight exist.
+    void aLongListMakesOnlyTheRowsInSight()
+    {
+        QScrollArea area;
+        area.setWidgetResizable(true);
+        auto* page = new QWidget;
+        auto* column = new QVBoxLayout(page);
+        column->addWidget(new QLabel(u"Everything saved"_s));
+        int made = 0;
+        auto* list = new LongList([&made](int i) {
+            ++made;
+            auto* row = new ListRow(u"video %1"_s.arg(i));
+            row->setTile(u"search"_s);
+            row->setNote(u"saved today"_s);
+            row->addAction(iconButton(u"x"_s, u"Remove"_s, {}, Kind::Flat, Size::Small, row));
+            return row;
+        });
+        column->addWidget(list);
+        column->addStretch(1);
+        area.setWidget(page);
+        area.resize(600, 500);
+        area.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&area));
+
+        QElapsedTimer clock;
+        clock.start();
+        list->setCount(5000);
+        while (list->height() != list->sizeHint().height() && clock.elapsed() < 2000) {
+            QCoreApplication::processEvents();
+        }
+        qInfo("5000 rows ready in %lld ms, %d made", clock.elapsed(), made);
+        QCOMPARE(list->height(), list->rowRect(4999).bottom() + 1);
+        QVERIFY2(made < 40, qPrintable(QString::number(made)));
+
+        const auto inSight = [&](int index) {
+            const QWidget* row = list->row(index);
+            return row != nullptr && area.viewport()->rect().contains(QRect(row->mapTo(area.viewport(), QPoint()), row->size()));
+        };
+        QVERIFY(inSight(0));
+        QScrollBar* bar = area.verticalScrollBar();
+        bar->setValue(bar->maximum());
+        QVERIFY(inSight(4999));
+        QCOMPARE(list->row(0), nullptr);
+        list->reveal(2500);
+        QVERIFY(inSight(2500));
+        QCOMPARE(qobject_cast<ListRow*>(list->row(2500))->title(), u"video 2500"_s);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QVERIFY(list->findChildren<ListRow*>().size() < 40);
+
+        clock.restart();
+        made = 0;
+        constexpr int kTurns = 400;
+        for (int i = 0; i < kTurns; ++i) {
+            bar->setValue(i * 120);
+            QCoreApplication::processEvents();
+        }
+        qInfo("a turn of the wheel: %.2f ms, %d rows made in %d turns", double(clock.elapsed()) / kTurns, made, kTurns);
+
+        // Tab walks down the rows past the ones that were there at first.
+        bar->setValue(0);
+        area.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&area));
+        list->row(0)->findChild<QAbstractButton*>()->setFocus(Qt::TabFocusReason);
+        for (int i = 1; i <= 40; ++i) {
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            QVERIFY2(list->row(i) != nullptr && list->row(i)->isAncestorOf(QApplication::focusWidget()), qPrintable(u"row %1"_s.arg(i)));
+            QVERIFY(inSight(i));
+        }
+
+        list->setCount(0);
+        QVERIFY(QTest::qWaitFor([&] { return bar->maximum() == 0; }));
+        list->setCount(3);
+        QVERIFY(QTest::qWaitFor([&] { return inSight(2); }));
+        area.close();
+        m_window->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(m_window));
     }
 
     // Rows that only show something sit in line with their section's words, with no fill

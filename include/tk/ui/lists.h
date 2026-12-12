@@ -6,11 +6,16 @@
 #include <QFrame>
 #include <QIcon>
 #include <QList>
+#include <QMap>
+#include <QPointer>
 #include <QString>
+
+#include <functional>
 
 class QBoxLayout;
 class QHBoxLayout;
 class QLabel;
+class QScrollArea;
 class QTableView;
 class QVBoxLayout;
 
@@ -75,6 +80,10 @@ public:
     [[nodiscard]] QLabel* noteLabel() const { return m_note; }
     [[nodiscard]] QWidget* leading() const { return m_lead; }
 
+    /// A row's height at least, and never less than its two lines and its tile need.
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override;
+
 Q_SIGNALS:
     void clicked();
 
@@ -136,6 +145,58 @@ public:
 private:
     QVBoxLayout* m_column;
     QList<ElidedLabel*> m_values;
+};
+
+/// A list of any length, for a page that scrolls: it is as tall as all its rows, so the scroll
+/// bar covers every one of them, but only the rows in sight exist, with a few around them. `make`
+/// gives the row at an index, a ListRow or an app's own widget; all rows are as tall as the first.
+/// What the user chose in a row belongs to the app, not to the row: a row out of sight is gone,
+/// and made again when it comes back.
+class LongList : public QWidget
+{
+    Q_OBJECT
+    Q_DISABLE_COPY_MOVE(LongList)
+
+public:
+    explicit LongList(std::function<QWidget*(int)> make, QWidget* parent = nullptr);
+    ~LongList() override;
+
+    /// How many rows there are. Every row in sight is made again.
+    void setCount(int count);
+    [[nodiscard]] int count() const { return m_count; }
+    /// Makes the rows in sight again: after a change to what they show.
+    void refresh();
+    /// The row at an index; null while it is out of sight.
+    [[nodiscard]] QWidget* row(int index) const { return m_rows.value(index); }
+    /// Where a row is in the list, in sight or not.
+    [[nodiscard]] QRect rowRect(int index) const;
+    /// Scrolls until the row is in sight.
+    void reveal(int index);
+
+    [[nodiscard]] QSize sizeHint() const override;
+    [[nodiscard]] QSize minimumSizeHint() const override { return sizeHint(); }
+
+protected:
+    void showEvent(QShowEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void moveEvent(QMoveEvent* event) override;
+    void changeEvent(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
+private:
+    void attach();
+    void dropAll();
+    void measure();
+    void fill();
+    void chainFocus();
+    [[nodiscard]] int step() const;
+
+    std::function<QWidget*(int)> m_make;
+    QMap<int, QWidget*> m_rows;
+    QPointer<QScrollArea> m_area;
+    int m_count = 0;
+    int m_rowHeight = 0;
+    bool m_filling = false;
 };
 
 /// A column for the rows of one list, a hair apart.
