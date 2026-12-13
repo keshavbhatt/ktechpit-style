@@ -274,6 +274,20 @@ private Q_SLOTS:
         QVERIFY(note->isHidden());
     }
 
+    void aStyleChangeLeavesANotesWordsInPlace()
+    {
+        NoteBox note(State::Note, u"One purchase opens them all."_s, u"Get it"_s);
+        const QMargins own = note.words()->contentsMargins();
+        QVERIFY(own.top() > 0);
+        // Before the layout gave the words their size, as for a sheet on its way up.
+        for (const int height : {0, 4, 40}) {
+            note.words()->resize(200, height);
+            QEvent change(QEvent::StyleChange);
+            QCoreApplication::sendEvent(note.words(), &change);
+            QCOMPARE(note.words()->contentsMargins(), own);
+        }
+    }
+
     void aNoteDismissedOnceAndBackIsAsItWas()
     {
         // A plain note that gains Dismiss and loses it again keeps the padding it started with.

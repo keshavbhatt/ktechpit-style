@@ -240,7 +240,12 @@ void Paragraph::show(const QString& html)
 
 void Paragraph::changeEvent(QEvent* event)
 {
+    // A frame measures itself anew on a style change, and drops the margins of one that has no size yet.
+    const QMargins own = contentsMargins();
     QLabel::changeEvent(event);
+    if (contentsMargins() != own) {
+        setContentsMargins(own);
+    }
     if ((event->type() == QEvent::FontChange || event->type() == QEvent::PaletteChange) && !m_text.isEmpty()) {
         if (m_rich) {
             show(m_text);

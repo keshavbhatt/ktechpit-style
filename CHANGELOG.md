@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- The icon of a note with a button stays on its first line with larger text, in a sheet too.
 - A button can change its icon, and colour the icon alone, for one that shows a state such as Saved.
 - The overlap guard knows an app's own floating list by its "floating" property.
 - A bookmark icon, in outline and filled, for things a user saves.
