@@ -180,8 +180,9 @@ private:
 class Dot : public QWidget
 {
 public:
-    explicit Dot(QWidget* parent)
+    Dot(bool isGood, QWidget* parent)
         : QWidget(parent)
+        , m_isGood(isGood)
     {
         setFixedSize(7, 7);
         setProperty("kFixed", true);
@@ -191,8 +192,11 @@ protected:
     void paintEvent(QPaintEvent* /*event*/) override
     {
         QPainter p(this);
-        paint::fillRounded(&p, QRectF(rect()), 3.5, tokens().success);
+        paint::fillRounded(&p, QRectF(rect()), 3.5, m_isGood ? tokens().success : tokens().warning);
     }
+
+private:
+    bool m_isGood;
 };
 
 } // namespace
@@ -269,7 +273,7 @@ void Rail::setCount(QAbstractButton* place, const QString& count)
     static_cast<RailItem*>(place)->setCount(count);
 }
 
-void Rail::setStatus(const QString& name, const QString& line)
+void Rail::setStatus(const QString& name, const QString& line, bool well)
 {
     delete m_status;
     m_status = new QWidget(this);
@@ -285,7 +289,7 @@ void Rail::setStatus(const QString& name, const QString& line)
     words->addWidget(who);
     auto* where = new QHBoxLayout;
     where->setSpacing(scaled(6));
-    where->addWidget(new Dot(m_status), 0, Qt::AlignVCenter);
+    where->addWidget(new Dot(well, m_status), 0, Qt::AlignVCenter);
     auto* said = new ElidedLabel(line, m_status);
     setRole(said, Role::Small);
     setTone(said, Tone::Muted);

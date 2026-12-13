@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- The dot at the rail's foot turns amber when what its line says is not well, such as Offline.
 - The icon of a note with a button stays on its first line with larger text, in a sheet too.
 - A button can change its icon, and colour the icon alone, for one that shows a state such as Saved.
 - The overlap guard knows an app's own floating list by its "floating" property.

@@ -277,8 +277,9 @@ public:
     void addStretch();
     /// A count at a place's right end; empty removes it.
     void setCount(QAbstractButton* place, const QString& count);
-    /// Plain text at the bottom: a name and a line saying where things stand.
-    void setStatus(const QString& name, const QString& line);
+    /// Plain text at the bottom: a name and a line saying where things stand. Its dot is green while
+    /// all is `well`, else amber.
+    void setStatus(const QString& name, const QString& line, bool well = true);
 
     [[nodiscard]] int current() const;
     void setCurrent(int index);
