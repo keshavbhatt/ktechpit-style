@@ -136,6 +136,39 @@ private Q_SLOTS:
         QCOMPARE(number->value(), 5);
     }
 
+    void theWheelTurnsNoChoiceAnywhere()
+    {
+        QWidget window;
+        auto* column = new QVBoxLayout(&window);
+        auto* combo = new QComboBox(&window);
+        combo->addItems({u"One"_s, u"Two"_s, u"Three"_s});
+        auto* number = new QSpinBox(&window);
+        number->setValue(5);
+        auto* other = new QPushButton(u"Other"_s, &window);
+        column->addWidget(combo);
+        column->addWidget(number);
+        column->addWidget(other);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        const auto turn = [&window](const QWidget* field) {
+            QTest::wheelEvent(window.windowHandle(), field->mapTo(&window, field->rect().center()), {0, -120});
+            QCoreApplication::processEvents();
+        };
+        other->setFocus();
+        turn(combo);
+        turn(number);
+        QCOMPARE(combo->currentIndex(), 0);
+        QCOMPARE(number->value(), 5);
+        combo->setFocus();
+        turn(combo);
+        QCOMPARE(combo->currentIndex(), 0);
+        number->setFocus();
+        QTRY_VERIFY(number->hasFocus());
+        turn(number);
+        QCOMPARE(number->value(), 4);
+    }
+
     void galleryHasNoFaults_data()
     {
         QTest::addColumn<bool>("stage");

@@ -289,6 +289,8 @@ public:
             return 0;
         case SH_ComboBox_PopupFrameStyle:
             return QFrame::NoFrame;
+        case SH_ComboBox_AllowWheelScrolling:
+            return 0;
         case SH_ToolTip_WakeUpDelay:
             return 500;
         case SH_LineEdit_PasswordCharacter:
@@ -311,10 +313,12 @@ public:
         } else if (auto* combo = qobject_cast<QComboBox*>(widget)) {
             combo->removeEventFilter(this);
             combo->installEventFilter(this);
+            passByWheel(combo);
         } else if (qobject_cast<QAbstractSpinBox*>(widget) != nullptr || qobject_cast<QAbstractSlider*>(widget) != nullptr) {
             if (qobject_cast<QScrollBar*>(widget) == nullptr) {
                 widget->removeEventFilter(this);
                 widget->installEventFilter(this);
+                passByWheel(widget);
             }
         } else if (widget->inherits("QTipLabel")) {
             // The pointer may be over a tip's shadow: it must not take the mouse from what is under it.
@@ -356,9 +360,25 @@ public:
         return QProxyStyle::eventFilter(watched, event);
     }
 
-    /// On a page that scrolls, the wheel moves the page and never the value of a field it passes.
+    /// A field takes the focus by a click or the Tab key, not by the wheel that passes over it.
+    static void passByWheel(QWidget* field)
+    {
+        if (field->focusPolicy() == Qt::WheelFocus) {
+            field->setFocusPolicy(Qt::StrongFocus);
+        }
+    }
+
+    /// On a page that scrolls, the wheel moves the page and never the value of a field it passes. A
+    /// closed list of choices is never turned by it, wherever it stands, and a number only when it has
+    /// the focus.
     static bool scrollsInstead(const QWidget* field)
     {
+        if (qobject_cast<const QComboBox*>(field) != nullptr) {
+            return true;
+        }
+        if (qobject_cast<const QAbstractSpinBox*>(field) != nullptr && !field->hasFocus()) {
+            return true;
+        }
         for (const QWidget* at = field; at != nullptr && !at->isWindow(); at = at->parentWidget()) {
             if (qobject_cast<const QAbstractScrollArea*>(at->parentWidget()) != nullptr) {
                 return true;
