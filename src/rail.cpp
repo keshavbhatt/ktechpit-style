@@ -153,7 +153,8 @@ protected:
         const int x = m_folded ? scaled(6) : scaled(10);
         const QRectF box(x, scaled(4), tile, tile);
         if (!m_picture.isNull()) {
-            m_picture.paint(&p, box.toRect());
+            // A picture has air of its own around it.
+            m_picture.paint(&p, box.translated(-scaled(2), 0).toRect());
         } else {
             paint::fillRounded(&p, box, radius::control, t.accentStrong);
             const int icon = size::icon();
@@ -166,7 +167,8 @@ protected:
         const QFont f = ui::font(Role::Heading);
         p.setFont(f);
         p.setPen(t.text);
-        const QRect words(x + tile + gap::items(), scaled(4), width() - x - tile - gap::items(), tile);
+        const int start = x + tile + gap::items() - (m_picture.isNull() ? 0 : scaled(2));
+        const QRect words(start, scaled(4), width() - start, tile);
         p.drawText(words, Qt::AlignVCenter | Qt::AlignLeft, QFontMetrics(f).elidedText(m_name, Qt::ElideRight, words.width()));
     }
 

@@ -8,6 +8,7 @@
 #include "tk/ui/text.h"
 
 #include <QAction>
+#include <QFontInfo>
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
@@ -15,6 +16,8 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -370,16 +373,39 @@ PageHead::PageHead(const QString& title, QWidget* parent)
     m_row->setContentsMargins(0, 0, 0, 0);
     m_row->setSpacing(gap::items());
     auto* words = new QVBoxLayout;
-    words->setSpacing(gap::tight());
+    m_words = words;
     setRole(m_title, Role::Title);
+    m_title->setAlignment(Qt::AlignLeft | Qt::AlignBottom);
     m_title->setObjectName(u"pageTitle"_s);
     words->addWidget(m_title);
     m_sub->hide();
     words->addWidget(m_sub);
     m_row->addLayout(words, 1);
+    fitTitle();
+    connect(notifier(), &StyleNotifier::scaleChanged, this, &PageHead::fitTitle);
 }
 
 PageHead::~PageHead() = default;
+
+void PageHead::fitTitle()
+{
+    // A title is one line, and stands closer to what is under it than lines of text do.
+    const int high = qRound(1.2 * QFontInfo(m_title->font()).pixelSize());
+    // The tails of its letters reach below that line, into the space before the words under it.
+    const int tails = std::max(0, (m_title->fontMetrics().height() - high + 1) / 2);
+    if (m_title->minimumHeight() != high + tails) {
+        m_title->setFixedHeight(high + tails);
+        m_words->setSpacing(std::max(0, gap::tight() - tails));
+    }
+}
+
+bool PageHead::event(QEvent* event)
+{
+    if (event->type() == QEvent::LayoutRequest || event->type() == QEvent::Polish) {
+        fitTitle();
+    }
+    return QWidget::event(event);
+}
 
 void PageHead::setTitle(const QString& title)
 {
@@ -402,6 +428,58 @@ void PageHead::addAction(QWidget* action)
 {
     action->setParent(this);
     m_row->addWidget(action);
+}
+
+// ---- scrolling ----
+
+namespace {
+
+class MarginKeeper : public QObject
+{
+public:
+    MarginKeeper(QScrollArea* area, QLayout* content, std::function<int()> margin)
+        : QObject(area)
+        , m_bar(area->verticalScrollBar())
+        , m_content(content)
+        , m_margin(std::move(margin))
+    {
+        m_bar->installEventFilter(this);
+        connect(notifier(), &StyleNotifier::scaleChanged, this, [this] { fit(); });
+        fit();
+    }
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override
+    {
+        // A scroll area shows and hides the bar's holder, not the bar alone, so any of these counts.
+        if (event->type() == QEvent::Show || event->type() == QEvent::Hide || event->type() == QEvent::Resize) {
+            fit();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+
+private:
+    void fit()
+    {
+        const int bar = m_bar->isVisible() ? m_bar->sizeHint().width() : 0;
+        QMargins margins = m_content->contentsMargins();
+        const int right = std::max(0, m_margin() - bar);
+        if (margins.right() != right) {
+            margins.setRight(right);
+            m_content->setContentsMargins(margins);
+        }
+    }
+
+    QScrollBar* m_bar;
+    QLayout* m_content;
+    std::function<int()> m_margin;
+};
+
+} // namespace
+
+void keepRightMargin(QScrollArea* area, QLayout* content, std::function<int()> margin)
+{
+    new MarginKeeper(area, content, std::move(margin));
 }
 
 // ---- ToolBar ----

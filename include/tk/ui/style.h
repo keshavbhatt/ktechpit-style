@@ -175,6 +175,8 @@ inline constexpr int sheet = 16;
 /// `font` with fixed-width digits, for numbers that are compared or change in place.
 [[nodiscard]] QFont numeric(QFont font);
 /// Gives `widget` the font of `role`; it follows a change of the desktop's font.
+/// Draws a label of a role in the weight of a heading ("Best to watch now" above a name).
+void setStrong(QWidget* widget, bool strong = true);
 void setRole(QWidget* widget, Role role);
 /// Draws a label's text in `tone`.
 void setTone(QWidget* widget, Tone tone);

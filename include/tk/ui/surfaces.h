@@ -19,8 +19,11 @@ class QHBoxLayout;
 class QLabel;
 class QMenu;
 class QPushButton;
+class QScrollArea;
 class QToolButton;
 class QVBoxLayout;
+
+#include <functional>
 
 namespace tk::ui {
 
@@ -194,11 +197,21 @@ public:
     void setBack(QPushButton* back);
     void addAction(QWidget* action);
 
+protected:
+    bool event(QEvent* event) override;
+
 private:
+    void fitTitle();
     QHBoxLayout* m_row;
+    QVBoxLayout* m_words = nullptr;
     ElidedLabel* m_title;
     QLabel* m_sub;
 };
+
+/// Keeps what `area` scrolls `margin()` px from its right edge, with and without the scroll bar, so
+/// that nothing moves sideways when the bar comes and goes. `content` is the layout of the widget
+/// that scrolls.
+void keepRightMargin(QScrollArea* area, QLayout* content, std::function<int()> margin);
 
 /// A bar of actions on the bar colour, 52 px high. Every icon button has a tooltip naming the
 /// action and its key. Related buttons are grouped, with a short hairline between groups. When

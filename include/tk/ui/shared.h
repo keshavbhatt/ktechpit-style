@@ -70,6 +70,8 @@ public:
 
     SettingsSection* addSection(const QString& label);
     [[nodiscard]] QList<SettingsSection*> sections() const { return m_sections; }
+    /// What stands above the sections: a note about how things are now.
+    void setTop(QWidget* widget);
 
 private:
     QVBoxLayout* m_column;
@@ -91,9 +93,9 @@ public:
     SettingsPage* addPage(const QString& icon, const QString& name);
     /// The Appearance page every app has: the theme (Same as the desktop, Light, Dark) and the
     /// size of text and controls (100%, 110%, 125%, 150%). Both apply at once and are handed to
-    /// `Config::storeTheme` and `Config::storeTextSize` for the app to store. The app may add
-    /// sections of its own to the page it gets back.
-    SettingsPage* addAppearancePage();
+    /// `Config::storeTheme` and `Config::storeTextSize` for the app to store. `themeNote` replaces the
+    /// line under "Theme". The app may add rows to the page's section, and sections of its own.
+    SettingsPage* addAppearancePage(const QString& themeNote = {});
     [[nodiscard]] int currentPage() const;
     void setCurrentPage(int index);
     [[nodiscard]] int pageCount() const { return static_cast<int>(m_pages.size()); }

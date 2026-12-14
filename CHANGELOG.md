@@ -2,6 +2,15 @@
 
 ## 0.2.0 (unreleased)
 
+- Text fields and drop-down lists keep their round corners at every text size; at some sizes, such as
+  110%, they were drawn square.
+- The wheel over a drop-down list, a number field or a slider on a page that scrolls moves the page, and
+  no longer changes the value.
+- The letters of a page title are no longer cut at their tails, and stand as close as drawn.
+- Settings keeps its controls at one right edge on every page, with and without a scroll bar, and takes
+  a note above its sections.
+- An app can make any words strong (setStrong), and keep a page's right margin when its scroll bar
+  comes and goes (keepRightMargin).
 - The dot at the rail's foot turns amber when what its line says is not well, such as Offline.
 - The icon of a note with a button stays on its first line with larger text, in a sheet too.
 - A button can change its icon, and colour the icon alone, for one that shows a state such as Saved.

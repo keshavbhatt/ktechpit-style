@@ -450,7 +450,7 @@ QFont font(Role role)
     case Role::Title:
         f.setWeight(strong);
         if (stage) {
-            f.setLetterSpacing(QFont::PercentageSpacing, 96.5);
+            f.setLetterSpacing(QFont::AbsoluteSpacing, -0.035 * QFontInfo(f).pixelSize());
         }
         break;
     case Role::Heading:
@@ -477,7 +477,10 @@ namespace {
 
 void applyRoleFont(QWidget* widget)
 {
-    const QFont f = font(static_cast<Role>(widget->property("role").toInt()));
+    QFont f = font(static_cast<Role>(widget->property("role").toInt()));
+    if (widget->property("strong").toBool()) {
+        f.setWeight(font(Role::BodyStrong).weight());
+    }
     const QFont wanted = widget->property("numeric").toBool() ? numeric(f) : f;
     if (widget->font() != wanted || !widget->testAttribute(Qt::WA_SetFont)) {
         widget->setFont(wanted);
@@ -485,6 +488,12 @@ void applyRoleFont(QWidget* widget)
 }
 
 } // namespace
+
+void setStrong(QWidget* widget, bool strong)
+{
+    widget->setProperty("strong", strong);
+    applyRoleFont(widget);
+}
 
 void setRole(QWidget* widget, Role role)
 {
@@ -626,7 +635,9 @@ QPlainTextEdit[state="error"] { border: 2px solid {{danger}}; padding: <<6>>px [
 QLineEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled {
     border: 1px solid {{track}}; background: transparent; color: {{faint}};
 }
-QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: <<22>>px; border: 0; }
+QLineEdit { padding: 0 [[linePad1]]px; }
+QLineEdit:focus, QLineEdit[kstate="focus"], QLineEdit[state="error"] { padding: 0 [[linePad2]]px; }
+QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; width: [[comboArrow]]px; border: 0; }
 QComboBox::down-arrow { image: url({{chevron}}); width: <<16>>px; height: <<16>>px; }
 QComboBox::down-arrow:disabled { image: url({{chevronOff}}); }
 QAbstractSpinBox {
@@ -699,9 +710,15 @@ QString buildSheet()
     const auto number = [&s](QStringView name, int value) {
         s.replace(u"[["_s + name + u"]]"_s, QString::number(value));
     };
-    number(u"fieldRadius", qRound(radius::field(height)));
+    // More than half the height, and the corners would be drawn square.
+    number(u"fieldRadius", static_cast<int>(radius::field(height)));
     number(u"cardRadius", radius::card());
     number(u"fieldPad0", padX);
+    // A line edit keeps two pixels of its own beside its text.
+    number(u"linePad1", padX - 3);
+    number(u"linePad2", padX - 4);
+    // The arrow stands as far from the edge as the text does from the other.
+    number(u"comboArrow", scaled(16) + (2 * (padX - scaled(3))));
     number(u"fieldPad1", padX - 1);
     number(u"fieldPad2", padX - 2);
     number(u"fieldInner0", height);

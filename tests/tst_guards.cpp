@@ -19,6 +19,7 @@
 #include <QTest>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <QWindow>
 
 using namespace Qt::StringLiterals;
 using namespace tk::ui;
@@ -57,6 +58,67 @@ private Q_SLOTS:
         init(*qApp, config);
         setTheme(Theme::Light);
         setAnimationsOff(true);
+    }
+
+    // At some text sizes half of a field's height is not a whole number, and corners rounded by
+    // more than half are drawn square.
+    void fieldsKeepTheirRoundCorners()
+    {
+        useMood(Mood::Stage);
+        setTheme(Theme::Dark);
+        QFont desktop = QApplication::font();
+        const QFont before = desktop;
+        for (qreal points = 8; points <= 20; points += .5) {
+            desktop.setPointSizeF(points);
+            QApplication::setFont(desktop);
+            QCoreApplication::processEvents();
+            QWidget window;
+            auto* column = new QVBoxLayout(&window);
+            const QList<QWidget*> fields{new QLineEdit(&window), new QComboBox(&window), new QSpinBox(&window)};
+            for (QWidget* field : fields) {
+                column->addWidget(field);
+            }
+            window.resize(300, 300);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            for (const QWidget* field : fields) {
+                const QImage image = window.grab().toImage();
+                const QPoint corner = field->mapTo(&window, QPoint(1, 1));
+                QVERIFY2(image.pixelColor(corner) == image.pixelColor(2, 2),
+                         qPrintable(u"%1 is square at %2 pt"_s.arg(QLatin1StringView(field->metaObject()->className())).arg(points)));
+            }
+        }
+        QApplication::setFont(before);
+        QCoreApplication::processEvents();
+    }
+
+    void theWheelMovesThePageNotTheField()
+    {
+        QScrollArea area;
+        auto* page = new QWidget;
+        auto* column = new QVBoxLayout(page);
+        auto* combo = new QComboBox(page);
+        combo->addItems({u"One"_s, u"Two"_s, u"Three"_s});
+        auto* number = new QSpinBox(page);
+        number->setValue(5);
+        column->addWidget(combo);
+        column->addWidget(number);
+        column->addStretch(1);
+        page->setMinimumHeight(scaled(2000));
+        area.setWidget(page);
+        area.setWidgetResizable(true);
+        area.resize(300, 300);
+        area.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&area));
+        QTRY_VERIFY(area.verticalScrollBar()->maximum() > 0);
+        for (QWidget* field : QList<QWidget*>{combo, number}) {
+            area.verticalScrollBar()->setValue(0);
+            field->setFocus();
+            QTest::wheelEvent(area.windowHandle(), field->mapTo(&area, field->rect().center()), {0, -120});
+            QTRY_VERIFY2(area.verticalScrollBar()->value() > 0, field->metaObject()->className());
+        }
+        QCOMPARE(combo->currentIndex(), 0);
+        QCOMPARE(number->value(), 5);
     }
 
     void galleryHasNoFaults_data()

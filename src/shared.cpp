@@ -34,7 +34,7 @@ namespace tk::ui {
 namespace {
 
 /// The list of pages at the side of Settings.
-constexpr int kSideWidth = 202;
+constexpr int kSideWidth = 190;
 
 // A square in a quiet fill or the app's colour, with an icon in its middle.
 class Tile : public QWidget
@@ -250,7 +250,7 @@ void SettingsSection::addRow(QWidget* row, const QString& words)
 {
     auto* holder = new QWidget(this);
     auto* box = new QVBoxLayout(holder);
-    box->setContentsMargins(0, scaled(4), 0, scaled(4));
+    box->setContentsMargins(0, 0, 0, 0);
     row->setParent(holder);
     box->addWidget(row);
     m_column->addWidget(holder);
@@ -274,7 +274,7 @@ SettingsPage::SettingsPage(QWidget* parent)
     : QWidget(parent)
     , m_column(new QVBoxLayout(this))
 {
-    m_column->setContentsMargins(pad::sheet(), pad::sheet(), pad::sheet(), pad::sheet());
+    m_column->setContentsMargins(pad::sheet(), pad::sheet(), 0, pad::sheet());
     m_column->setSpacing(gap::sections());
     m_column->addStretch(1);
 }
@@ -287,6 +287,11 @@ SettingsSection* SettingsPage::addSection(const QString& label)
     m_column->insertWidget(m_column->count() - 1, section);
     m_sections.append(section);
     return section;
+}
+
+void SettingsPage::setTop(QWidget* widget)
+{
+    m_column->insertWidget(0, widget);
 }
 
 SettingsSheet::SettingsSheet(QWidget* parent)
@@ -328,6 +333,7 @@ SettingsSheet::SettingsSheet(QWidget* parent)
     m_panes->setSpacing(0);
     m_scroll->setWidget(holder);
     across->addWidget(m_scroll, 1);
+    keepRightMargin(m_scroll, m_panes, [] { return pad::sheet(); });
     body()->addWidget(panes);
 
     m_none = new EmptyState(u"search"_s, QString(), tr("Check the spelling, or look through the pages at the left."));
@@ -374,14 +380,14 @@ void SettingsSheet::showPane(QWidget* pane)
     }
 }
 
-SettingsPage* SettingsSheet::addAppearancePage()
+SettingsPage* SettingsSheet::addAppearancePage(const QString& themeNote)
 {
     SettingsPage* page = addPage(u"sun"_s, tr("Appearance"));
     SettingsSection* look = page->addSection(tr("Look"));
 
     auto* themes = new SegmentBox({tr("Same as the desktop"), tr("Light"), tr("Dark")}, static_cast<int>(theme()),
                                   nullptr, look);
-    look->addChoice(tr("Theme"), tr("Light or dark, or the same as the desktop."), themes);
+    look->addChoice(tr("Theme"), themeNote.isEmpty() ? tr("Light or dark, or the same as the desktop.") : themeNote, themes);
     connect(themes, &SegmentBox::currentChanged, this, [](int index) {
         const auto picked = static_cast<Theme>(index);
         if (picked == theme()) {

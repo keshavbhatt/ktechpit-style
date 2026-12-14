@@ -8,6 +8,8 @@
 #include <QAction>
 #include <QApplication>
 #include <QAbstractItemView>
+#include <QAbstractScrollArea>
+#include <QAbstractSpinBox>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QMenu>
@@ -19,7 +21,9 @@
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QRadioButton>
+#include <QAbstractSlider>
 #include <QScreen>
+#include <QScrollBar>
 #include <QStyleFactory>
 #include <QStyleOptionComboBox>
 #include <QStylePainter>
@@ -307,6 +311,11 @@ public:
         } else if (auto* combo = qobject_cast<QComboBox*>(widget)) {
             combo->removeEventFilter(this);
             combo->installEventFilter(this);
+        } else if (qobject_cast<QAbstractSpinBox*>(widget) != nullptr || qobject_cast<QAbstractSlider*>(widget) != nullptr) {
+            if (qobject_cast<QScrollBar*>(widget) == nullptr) {
+                widget->removeEventFilter(this);
+                widget->installEventFilter(this);
+            }
         } else if (widget->inherits("QTipLabel")) {
             // The pointer may be over a tip's shadow: it must not take the mouse from what is under it.
             widget->setAttribute(Qt::WA_TransparentForMouseEvents);
@@ -323,6 +332,11 @@ public:
 
     bool eventFilter(QObject* watched, QEvent* event) override
     {
+        if (event->type() == QEvent::Wheel && scrollsInstead(qobject_cast<QWidget*>(watched))) {
+            // Left unaccepted, so that the page under it gets it.
+            event->ignore();
+            return true;
+        }
         if (auto* combo = qobject_cast<QComboBox*>(watched)) {
             return event->type() == QEvent::Paint && paintCutCombo(combo);
         }
@@ -336,10 +350,21 @@ public:
                 closeMenus();
                 return true;
             }
-        } else if (event->type() == QEvent::Show || event->type() == QEvent::Move) {
+        } else if (watched->inherits("QTipLabel") && (event->type() == QEvent::Show || event->type() == QEvent::Move)) {
             settleTip(static_cast<QWidget*>(watched));
         }
         return QProxyStyle::eventFilter(watched, event);
+    }
+
+    /// On a page that scrolls, the wheel moves the page and never the value of a field it passes.
+    static bool scrollsInstead(const QWidget* field)
+    {
+        for (const QWidget* at = field; at != nullptr && !at->isWindow(); at = at->parentWidget()) {
+            if (qobject_cast<const QAbstractScrollArea*>(at->parentWidget()) != nullptr) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /// A choice too long for its box (a microphone's full name) ends in "..." with the whole of it
