@@ -390,9 +390,11 @@ PageHead::~PageHead() = default;
 void PageHead::fitTitle()
 {
     // A title is one line, and stands closer to what is under it than lines of text do.
-    const int high = qRound(1.2 * QFontInfo(m_title->font()).pixelSize());
+    // The role's font, not the label's: a page that is not in view gets its own only when it shows.
+    const QFont font = ui::font(Role::Title);
+    const int high = qRound(1.2 * QFontInfo(font).pixelSize());
     // The tails of its letters reach below that line, into the space before the words under it.
-    const int tails = std::max(0, (m_title->fontMetrics().height() - high + 1) / 2);
+    const int tails = std::max(0, (QFontMetrics(font).height() - high + 1) / 2);
     if (m_title->minimumHeight() != high + tails) {
         m_title->setFixedHeight(high + tails);
         m_words->setSpacing(std::max(0, gap::tight() - tails));

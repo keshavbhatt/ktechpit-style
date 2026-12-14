@@ -243,6 +243,13 @@ void Switch::setProMark(bool shown)
     update();
 }
 
+void Switch::setMiddle(bool middle)
+{
+    m_middle = middle;
+    setProperty("focusRect", trackRect());
+    update();
+}
+
 Switch::Lines Switch::lines(int width) const
 {
     Lines l;
@@ -283,7 +290,8 @@ QRect Switch::trackRect() const
     const Lines l = lines(width());
     const QSize track = trackSize();
     const int x = layoutDirection() == Qt::RightToLeft ? 0 : width() - track.width();
-    return {x, (l.firstLine - track.height()) / 2, track.width(), track.height()};
+    const int line = m_middle ? std::max(l.height, l.firstLine) : l.firstLine;
+    return {x, (line - track.height()) / 2, track.width(), track.height()};
 }
 
 void Switch::resizeEvent(QResizeEvent* event)

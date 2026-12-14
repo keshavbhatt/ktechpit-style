@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- The title of a page that was not in view when the text size changed has its whole height.
+- A switch can stand at the middle of its lines (Switch::setMiddle), for lists of settings.
 - A shortcut of two presses, one after the other, is told as "G then C".
 - A toast can stand above a bar at the foot of a window, instead of over it (keepToastsAbove).
 - Text fields and drop-down lists keep their round corners at every text size; at some sizes, such as

@@ -82,6 +82,9 @@ public:
     void setNote(const QString& note);
     [[nodiscard]] QString note() const { return m_note; }
     void setProMark(bool shown);
+    /// Draws the switch at the middle of its lines instead of beside the first one: in a list of
+    /// settings, where every control stands at the middle of its row.
+    void setMiddle(bool middle);
 
     [[nodiscard]] QSize sizeHint() const override;
     [[nodiscard]] QSize minimumSizeHint() const override;
@@ -106,6 +109,7 @@ private:
     QVariantAnimation* m_slide;
     qreal m_at = 0.0;
     bool m_pro = false;
+    bool m_middle = false;
 };
 
 /// A check box or radio with a second line under its label, in small muted type.

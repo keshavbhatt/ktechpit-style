@@ -111,6 +111,37 @@ private Q_SLOTS:
 
     void cleanupTestCase() { delete m_window; }
 
+    void aSwitchCanStandAtTheMiddleOfItsLines()
+    {
+        Switch toggle(u"Keep a history"_s, u"What you opened, on this computer only."_s);
+        toggle.resize(scaled(400), toggle.heightForWidth(scaled(400)));
+        const int beside = toggle.trackRect().center().y();
+        toggle.setMiddle(true);
+        QVERIFY(toggle.trackRect().center().y() > beside);
+        QVERIFY(std::abs(toggle.trackRect().center().y() - toggle.rect().center().y()) <= 1);
+    }
+
+    // A page that is not in view when the text size changes has the same title as one made after it.
+    void aTitleOutOfSightFollowsTheTextSize()
+    {
+        QWidget window;
+        auto* column = new QVBoxLayout(&window);
+        auto* head = new PageHead(u"Settings"_s);
+        column->addWidget(head);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        head->hide();
+        setTextSize(1.5);
+        QTest::qWait(50);
+        head->show();
+        QTest::qWait(50);
+        const PageHead fresh(u"Settings"_s);
+        const int wanted = fresh.findChild<QWidget*>(u"pageTitle"_s)->minimumHeight();
+        const int had = head->findChild<QWidget*>(u"pageTitle"_s)->minimumHeight();
+        setTextSize(1.0);
+        QCOMPARE(had, wanted);
+    }
+
     // A sheet opened right after another closed, before the closed one is deleted, opens; a
     // sheet deleted while open takes its dimming with it; a window closed over an open sheet
     // goes quietly.
