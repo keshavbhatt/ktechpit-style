@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A toast can stand above a bar at the foot of a window, instead of over it (keepToastsAbove).
 - Text fields and drop-down lists keep their round corners at every text size; at some sizes, such as
   110%, they were drawn square.
 - The wheel over a drop-down list, a number field or a slider on a page that scrolls moves the page, and

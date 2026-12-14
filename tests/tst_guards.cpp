@@ -92,6 +92,21 @@ private Q_SLOTS:
         QCoreApplication::processEvents();
     }
 
+    void aToastStandsAboveTheBarAtTheFoot()
+    {
+        QWidget window;
+        window.resize(600, 400);
+        auto* bar = new QWidget(&window);
+        bar->setGeometry(0, 340, 600, 60);
+        keepToastsAbove(bar);
+        window.show();
+        const Toast* toast = showToast(&window, u"Saved"_s);
+        const auto foot = [&] { return QRect(toast->mapTo(&window, QPoint(0, 0)), toast->size()).bottom(); };
+        QTRY_VERIFY(foot() < 340);
+        bar->hide();
+        QTRY_VERIFY(foot() > 340);
+    }
+
     void theWheelMovesThePageNotTheField()
     {
         QScrollArea area;

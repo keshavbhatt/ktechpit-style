@@ -219,6 +219,9 @@ private:
 Toast* showToast(QWidget* window, const QString& text, const QString& action = {}, std::function<void()> onAction = {},
                  State state = State::Success);
 
+/// A bar at the foot of a window, such as a small player: toasts stand above it while it shows.
+void keepToastsAbove(QWidget* bar);
+
 /// Opens `menu` under `button`, their right edges in line (left edges in a right-to-left
 /// layout): for a menu button at the end of a bar.
 void popUnder(QMenu* menu, QWidget* button);

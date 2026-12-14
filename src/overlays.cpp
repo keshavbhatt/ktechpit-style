@@ -13,6 +13,7 @@
 #include <QLabel>
 #include <QMenu>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
 #include <QScreen>
 #include <QShortcut>
@@ -70,6 +71,8 @@ private:
 };
 
 // Carries a toast at the bottom centre of its window until it has been read.
+constexpr const char* kToastsAbove = "tkToastsAbove";
+
 class ToastHost : public ShadowHost
 {
 public:
@@ -80,6 +83,13 @@ public:
     {
         setObjectName(u"toastHost"_s);
         window->installEventFilter(this);
+        const QList<QWidget*> all = window->findChildren<QWidget*>();
+        for (QWidget* each : all) {
+            if (each->property(kToastsAbove).toBool()) {
+                m_bars.append(each);
+                each->installEventFilter(this);
+            }
+        }
         m_timer->setSingleShot(true);
         connect(m_timer, &QTimer::timeout, this, [this] {
             if (underMouse() || isAncestorOf(QApplication::focusWidget())) {
@@ -115,7 +125,9 @@ public:
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override
     {
-        if (watched == parentWidget() && event->type() == QEvent::Resize) {
+        const bool isBar = watched != parentWidget();
+        const QEvent::Type type = event->type();
+        if (type == QEvent::Resize || (isBar && (type == QEvent::Show || type == QEvent::Hide || type == QEvent::Move))) {
             place(0);
         }
         return false;
@@ -130,12 +142,19 @@ private:
         const int widest = window->width() - (2 * pad::page()) + sides;
         const int width = std::min(m_toast->sizeHint().width() + sides, widest);
         const int height = layout()->hasHeightForWidth() ? layout()->totalHeightForWidth(width) : sizeHint().height();
-        setGeometry((window->width() - width) / 2, window->height() - pad::page() - height + shadow.bottom() + lower,
+        int foot = window->height() - pad::page();
+        for (const QWidget* bar : std::as_const(m_bars)) {
+            if (bar != nullptr && bar->isVisible()) {
+                foot = std::min(foot, bar->mapTo(window, QPoint(0, 0)).y() - gap::related());
+            }
+        }
+        setGeometry((window->width() - width) / 2, foot - height + shadow.bottom() + lower,
                     width, height);
     }
 
     Toast* m_toast;
     QTimer* m_timer;
+    QList<QPointer<QWidget>> m_bars;
 };
 
 } // namespace
@@ -227,6 +246,11 @@ Toast* showToast(QWidget* window, const QString& text, const QString& action, st
     QAccessibleAnnouncementEvent announcement(toast, text);
     QAccessible::updateAccessibility(&announcement);
     return toast;
+}
+
+void keepToastsAbove(QWidget* bar)
+{
+    bar->setProperty(kToastsAbove, true);
 }
 
 // ---- menus ----
