@@ -823,6 +823,8 @@ private Q_SLOTS:
     void keysAreWrittenAsTheDesktopWritesThem()
     {
         QCOMPARE(keysInWords(u"Return|F2"_s), u"Enter or F2"_s);
+        QCOMPARE(keysInWords(u"G, C"_s), u"G then C"_s);
+        QCOMPARE(keysInWords(u"Ctrl++|,"_s), u"Ctrl++ or ,"_s);
         QCOMPARE(keySequences(u"Ctrl++;Ctrl+-"_s).size(), 2);
         QCOMPARE(tipWithKeys(u"Edit the line"_s, u"Return|F2"_s), u"Edit the line (Enter or F2)"_s);
         QCOMPARE(tipWithKeys(u"Edit"_s, {}), u"Edit"_s);

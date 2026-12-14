@@ -59,6 +59,13 @@ QString buttonText(QString text)
 
 QString keyText(const QKeySequence& key)
 {
+    if (key.count() > 1) {
+        QStringList presses;
+        for (int i = 0; i < key.count(); ++i) {
+            presses << keyText(QKeySequence(key[static_cast<uint>(i)]));
+        }
+        return presses.join(u' ' + QCoreApplication::translate("tk::ui", "then") + u' ');
+    }
     QStringList parts = key.toString(QKeySequence::NativeText).split(u'+');
     for (QString& part : parts) {
         if (part == u"Return") {
