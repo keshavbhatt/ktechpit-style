@@ -205,6 +205,39 @@ private Q_SLOTS:
         setTheme(Theme::Light);
     }
 
+    // A film in full screen holds toasts back; let go, the last three come one after another.
+    void heldToastsComeLaterOneAfterAnother()
+    {
+        const auto shown = [this]() -> QString {
+            const auto hosts = m_window->findChildren<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+            for (QWidget* host : hosts) {
+                if (host->isVisible()) {
+                    return host->findChild<Toast*>()->text();
+                }
+            }
+            return {};
+        };
+        holdToasts(m_window, true);
+        QVERIFY(areToastsHeld(m_window));
+        for (const QString& words : {u"one"_s, u"two"_s, u"three"_s, u"four"_s}) {
+            QVERIFY(showToast(m_window, words) != nullptr);
+        }
+        QCoreApplication::processEvents();
+        QCOMPARE(shown(), QString());
+        holdToasts(m_window, false);
+        QTRY_COMPARE(shown(), u"two"_s);
+        for (const QString& words : {u"three"_s, u"four"_s}) {
+            delete m_window->findChild<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+            QTRY_COMPARE(shown(), words);
+        }
+        delete m_window->findChild<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+        QCoreApplication::processEvents();
+        QCOMPARE(shown(), QString());
+        showToast(m_window, u"now"_s);
+        QCOMPARE(shown(), u"now"_s);
+        delete m_window->findChild<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+    }
+
     void aListPopupKeepsItsPlaceEachTimeItOpens()
     {
         useShadows(true);

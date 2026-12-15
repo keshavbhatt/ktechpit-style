@@ -222,6 +222,12 @@ Toast* showToast(QWidget* window, const QString& text, const QString& action = {
 /// A bar at the foot of a window, such as a small player: toasts stand above it while it shows.
 void keepToastsAbove(QWidget* bar);
 
+/// While held, toasts for `window` wait instead of covering it, for a film playing in full screen.
+/// Released, they come one after another, the last three at most, in the order they were asked.
+/// showToast still returns the toast it will show.
+void holdToasts(QWidget* window, bool held);
+[[nodiscard]] bool areToastsHeld(const QWidget* window);
+
 /// Opens `menu` under `button`, their right edges in line (left edges in a right-to-left
 /// layout): for a menu button at the end of a bar.
 void popUnder(QMenu* menu, QWidget* button);

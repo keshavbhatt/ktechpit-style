@@ -226,26 +226,114 @@ void Toast::paintEvent(QPaintEvent* /*event*/)
     paint::strokeRounded(&p, box, radius::card(), t.borderRaised, 1.0);
 }
 
-Toast* showToast(QWidget* window, const QString& text, const QString& action, std::function<void()> onAction,
-                 State state)
+namespace {
+
+constexpr int kHeldAtMost = 3;
+
+void present(QWidget* window, Toast* toast);
+
+/// The toasts a window holds back, and the one shown of those it let go.
+class ToastHold : public QObject
+{
+public:
+    explicit ToastHold(QWidget* window)
+        : QObject(window)
+        , m_window(window)
+    {
+        setObjectName(u"toastHold"_s);
+    }
+    ~ToastHold() override { qDeleteAll(m_waiting); }
+    Q_DISABLE_COPY_MOVE(ToastHold)
+
+    // Found by its name: a class without Q_OBJECT cannot be looked for by its type.
+    static ToastHold* of(const QWidget* window)
+    {
+        return static_cast<ToastHold*>(window->findChild<QObject*>(u"toastHold"_s, Qt::FindDirectChildrenOnly));
+    }
+
+    bool isHeld() const { return m_held; }
+    void wait(Toast* toast)
+    {
+        m_waiting.append(toast);
+        while (m_waiting.size() > kHeldAtMost) {
+            delete m_waiting.takeFirst();
+        }
+    }
+    void setHeld(bool held)
+    {
+        m_held = held;
+        if (!held) {
+            next();
+        }
+    }
+    /// Shows the next waiting toast once the one before has gone.
+    void next()
+    {
+        if (m_held || m_waiting.isEmpty()) {
+            return;
+        }
+        Toast* toast = m_waiting.takeFirst();
+        present(m_window, toast);
+        if (QWidget* host = toast->parentWidget()) {
+            connect(host, &QObject::destroyed, this, &ToastHold::next, Qt::QueuedConnection);
+        }
+    }
+
+private:
+    QWidget* m_window;
+    QList<Toast*> m_waiting;
+    bool m_held = false;
+};
+
+void present(QWidget* window, Toast* toast)
 {
     const auto old = window->findChildren<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
     for (QWidget* host : old) {
         host->hide();
         host->deleteLater();
     }
+    auto* host = new ToastHost(toast, window);
+    if (toast->actionButton() != nullptr && toast->actionButton()->text() == QCoreApplication::translate("tk::ui", "Undo")) {
+        auto* undo = new QShortcut(QKeySequence::Undo, host);
+        QObject::connect(undo, &QShortcut::activated, toast->actionButton(), &QPushButton::click);
+    }
+    QAccessibleAnnouncementEvent announcement(toast, toast->text());
+    QAccessible::updateAccessibility(&announcement);
+}
+
+} // namespace
+
+Toast* showToast(QWidget* window, const QString& text, const QString& action, std::function<void()> onAction,
+                 State state)
+{
     auto* toast = new Toast(text, action, state);
     if (onAction) {
         QObject::connect(toast, &Toast::actionTriggered, toast, [run = std::move(onAction)] { run(); });
     }
-    auto* host = new ToastHost(toast, window);
-    if (toast->actionButton() != nullptr && action == QCoreApplication::translate("tk::ui", "Undo")) {
-        auto* undo = new QShortcut(QKeySequence::Undo, host);
-        QObject::connect(undo, &QShortcut::activated, toast->actionButton(), &QPushButton::click);
+    if (ToastHold* hold = ToastHold::of(window); hold != nullptr && hold->isHeld()) {
+        hold->wait(toast);
+        return toast;
     }
-    QAccessibleAnnouncementEvent announcement(toast, text);
-    QAccessible::updateAccessibility(&announcement);
+    present(window, toast);
     return toast;
+}
+
+void holdToasts(QWidget* window, bool held)
+{
+    ToastHold* hold = ToastHold::of(window);
+    if (hold == nullptr) {
+        if (!held) {
+            return;
+        }
+        hold = new ToastHold(window);
+    }
+    hold->setHeld(held);
+}
+
+bool areToastsHeld(const QWidget* window)
+{
+    const ToastHold* hold = ToastHold::of(window);
+    return hold != nullptr && hold->isHeld();
 }
 
 void keepToastsAbove(QWidget* bar)
