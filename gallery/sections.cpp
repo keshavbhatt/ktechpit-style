@@ -1267,7 +1267,7 @@ QList<OtherApp> otherApps()
             app(u"type"_s, QColor(0x2E, 0x8B, 0x57), u"Glate"_s, u"Translate text between languages"_s),
             app(u"image"_s, QColor(0x8E, 0x44, 0xAD), u"PixelFx"_s, u"Quick image retouching"_s),
             app(u"pencil"_s, QColor(0x25, 0x3F, 0xC8), u"Paraphrase"_s, u"Private grammar checker and rewriter that runs offline"_s),
-            app(u"file-text"_s, QColor(0x6D, 0x3C, 0xE0), u"Transcriber"_s, u"Recordings into text and subtitles, on this computer"_s)};
+            app(u"file-text"_s, QColor(0x6D, 0x3C, 0xE0), u"Scripwave"_s, u"Recordings into text and subtitles, on this computer"_s)};
 }
 
 MoreAppsSheet* moreAppsSheet()
