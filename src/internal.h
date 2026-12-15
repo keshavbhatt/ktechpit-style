@@ -20,6 +20,10 @@ void installFocusRing(QApplication& app);
 /// Turns the busy rings and slides off (grabs and tests) or back on.
 void setStill(bool still);
 [[nodiscard]] bool isStill();
+/// Whether what tells the user to wait stands still: only when the app says so, for grabs and tests.
+/// It turns while the desktop has animations off, as it says that work goes on, and its words
+/// alone would look like a hang.
+[[nodiscard]] bool isWaitStill();
 
 /// Whether this desktop can show a window with see-through parts.
 [[nodiscard]] bool translucentPopups();

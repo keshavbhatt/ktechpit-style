@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- Busy rings, busy buttons and bars with no amount turn while the desktop has animations off: they
+  say that work goes on, and standing still they look like a hang. Slides, fades and the shine on a
+  bar with an amount still stop.
 - The title of a page that was not in view when the text size changed has its whole height.
 - A switch can stand at the middle of its lines (Switch::setMiddle), for lists of settings.
 - A shortcut of two presses, one after the other, is told as "G then C".

@@ -3,6 +3,8 @@
 
 #include <QApplication>
 #include <QLabel>
+#include <QProxyStyle>
+#include <QTimer>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -105,6 +107,41 @@ private Q_SLOTS:
         line.show();
         QVERIFY(line.hasSweep());
         QVERIFY(line.findChildren<BusyRing*>().constFirst()->isVisibleTo(&line));
+    }
+
+    // Last, as it leaves the desktop without animations.
+    void whatSaysWaitTurnsWithTheDesktopsAnimationsOff()
+    {
+        // A desktop with animations off, as Plasma's "Animation speed: Instant".
+        class Instant : public QProxyStyle
+        {
+        public:
+            using QProxyStyle::QProxyStyle;
+            int styleHint(StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* returned) const override
+            {
+                return hint == SH_Widget_Animation_Duration ? 0 : QProxyStyle::styleHint(hint, option, widget, returned);
+            }
+        };
+        QApplication::setStyle(new Instant(QApplication::style()));
+        setAnimationsOff(false);
+        BusyRing ring;
+        ring.show();
+        QVERIFY(ring.findChild<QTimer*>()->isActive());
+        ProgressLine waiting;
+        waiting.setFraction(-1);
+        waiting.show();
+        QVERIFY(std::ranges::any_of(waiting.findChildren<QTimer*>(), &QTimer::isActive));
+        // The shine over a bar with an amount is ornament, and stops.
+        ProgressLine counted;
+        counted.setSweep(true);
+        counted.setFraction(0.4);
+        counted.show();
+        QVERIFY(std::ranges::none_of(counted.findChildren<QTimer*>(), &QTimer::isActive));
+        // The app's own switch, for grabs, still stops them all.
+        setAnimationsOff(true);
+        BusyRing still;
+        still.show();
+        QVERIFY(!still.findChild<QTimer*>()->isActive());
     }
 };
 

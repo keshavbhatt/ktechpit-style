@@ -583,6 +583,11 @@ bool isStill()
     return state().still || duration(1) == 0;
 }
 
+bool isWaitStill()
+{
+    return state().still;
+}
+
 namespace {
 
 QString rgba(const QColor& c)

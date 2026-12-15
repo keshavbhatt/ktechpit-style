@@ -172,7 +172,7 @@ void strokeRounded(QPainter* painter, const QRectF& box, qreal corner, const QCo
 
 qreal ringAngle()
 {
-    if (internal::isStill()) {
+    if (internal::isWaitStill()) {
         return kStillAngle;
     }
     return static_cast<qreal>(QDateTime::currentMSecsSinceEpoch() % kRingTurnMs) * 360.0 / kRingTurnMs;

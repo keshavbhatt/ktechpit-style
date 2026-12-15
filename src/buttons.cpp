@@ -231,7 +231,7 @@ void setBusy(QAbstractButton* button, const QString& busyText)
                 }
             }, Qt::QueuedConnection);
         }
-        if (!internal::isStill()) {
+        if (!internal::isWaitStill()) {
             timer->start();
         }
     } else {

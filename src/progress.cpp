@@ -82,7 +82,7 @@ QSize BusyRing::sizeHint() const
 void BusyRing::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
-    if (!internal::isStill()) {
+    if (!internal::isWaitStill()) {
         m_timer->start();
     }
 }
@@ -163,7 +163,7 @@ protected:
         }
         const qreal piece = whole.width() * 0.35;
         qreal x = whole.width() * 0.30;
-        if (!internal::isStill()) {
+        if (!internal::isWaitStill()) {
             const qreal pass = static_cast<qreal>(QDateTime::currentMSecsSinceEpoch() % kPassMs) / kPassMs;
             x = (pass * (whole.width() + piece)) - piece;
         }
@@ -296,8 +296,10 @@ void ProgressLine::setFraction(qreal fraction)
 
 void ProgressLine::run()
 {
-    const bool moves = m_fraction < 0 || (m_sweep && m_fraction < 1.0);
-    if (moves && !internal::isStill()) {
+    // A line with no amount says that work goes on, and moves as a busy ring does; the shine
+    // over one with an amount is only ornament.
+    const bool moves = m_fraction < 0 ? !internal::isWaitStill() : m_sweep && m_fraction < 1.0 && !internal::isStill();
+    if (moves) {
         m_timer->start();
     } else {
         m_timer->stop();
