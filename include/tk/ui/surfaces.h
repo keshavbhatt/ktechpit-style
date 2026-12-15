@@ -293,6 +293,8 @@ public:
     /// Plain text at the bottom: a name and a line saying where things stand. Its dot is green while
     /// all is `well`, else amber.
     void setStatus(const QString& name, const QString& line, bool well = true);
+    /// Takes the status away, for a state that has nothing to say (a job turned off).
+    void clearStatus();
 
     [[nodiscard]] int current() const;
     void setCurrent(int index);

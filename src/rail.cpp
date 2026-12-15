@@ -302,6 +302,12 @@ void Rail::setStatus(const QString& name, const QString& line, bool well)
     m_status->setVisible(!m_folded);
 }
 
+void Rail::clearStatus()
+{
+    delete m_status;
+    m_status = nullptr;
+}
+
 int Rail::current() const
 {
     return m_places->checkedId();

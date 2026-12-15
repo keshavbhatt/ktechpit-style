@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- The rail's status can be taken away (Rail::clearStatus), for a job that was turned off.
 - A window can hold its toasts back (holdToasts), for a film in full screen: one already showing waits
   too, and let go, the last three come one after another.
 - Hairlines show on what floats in dark: sheets, menus, drop-down lists, tooltips and toasts draw
