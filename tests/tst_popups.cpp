@@ -211,14 +211,17 @@ private Q_SLOTS:
         const auto shown = [this]() -> QString {
             const auto hosts = m_window->findChildren<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
             for (QWidget* host : hosts) {
-                if (host->isVisible()) {
-                    return host->findChild<Toast*>()->text();
+                if (const Toast* toast = host->findChild<Toast*>(); host->isVisible() && toast->isVisible()) {
+                    return toast->text();
                 }
             }
             return {};
         };
+        showToast(m_window, u"before"_s);
+        QCOMPARE(shown(), u"before"_s);
         holdToasts(m_window, true);
         QVERIFY(areToastsHeld(m_window));
+        QTRY_COMPARE(shown(), QString());
         for (const QString& words : {u"one"_s, u"two"_s, u"three"_s, u"four"_s}) {
             QVERIFY(showToast(m_window, words) != nullptr);
         }
@@ -235,6 +238,11 @@ private Q_SLOTS:
         QCOMPARE(shown(), QString());
         showToast(m_window, u"now"_s);
         QCOMPARE(shown(), u"now"_s);
+        // One showing when the hold begins comes back when it ends.
+        holdToasts(m_window, true);
+        QTRY_COMPARE(shown(), QString());
+        holdToasts(m_window, false);
+        QTRY_COMPARE(shown(), u"now"_s);
         delete m_window->findChild<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
     }
 

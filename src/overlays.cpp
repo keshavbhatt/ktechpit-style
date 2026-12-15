@@ -261,6 +261,18 @@ public:
     }
     void setHeld(bool held)
     {
+        if (held && !m_held) {
+            // One already showing waits too, first in line, so that nothing covers what is held for.
+            const auto hosts = m_window->findChildren<QWidget*>(u"toastHost"_s, Qt::FindDirectChildrenOnly);
+            for (QWidget* host : hosts) {
+                if (auto* toast = host->findChild<Toast*>(); toast != nullptr && host->isVisible()) {
+                    toast->setParent(nullptr);
+                    m_waiting.prepend(toast);
+                }
+                host->hide();
+                host->deleteLater();
+            }
+        }
         m_held = held;
         if (!held) {
             next();
@@ -293,6 +305,8 @@ void present(QWidget* window, Toast* toast)
         host->deleteLater();
     }
     auto* host = new ToastHost(toast, window);
+    // One that waited was taken out of its first place, and hidden with it.
+    toast->show();
     if (toast->actionButton() != nullptr && toast->actionButton()->text() == QCoreApplication::translate("tk::ui", "Undo")) {
         auto* undo = new QShortcut(QKeySequence::Undo, host);
         QObject::connect(undo, &QShortcut::activated, toast->actionButton(), &QPushButton::click);
