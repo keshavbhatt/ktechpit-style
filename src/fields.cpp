@@ -433,7 +433,7 @@ public:
         if (isSeparator(index)) {
             painter->fillRect(QRect(option.rect.left() + pad::row(), option.rect.center().y(),
                                     option.rect.width() - (2 * pad::row()), 1),
-                              t.border);
+                              t.borderRaised);
             return;
         }
         const int half = gap::tight() / 2;

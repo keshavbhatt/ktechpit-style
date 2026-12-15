@@ -821,7 +821,7 @@ void Sheet::paintEvent(QPaintEvent* /*event*/)
     QPainter p(this);
     const QRectF box(rect());
     paint::fillRounded(&p, box, radius::sheet, t.elevated);
-    paint::strokeRounded(&p, box, radius::sheet, t.border, 1.0);
+    paint::strokeRounded(&p, box, radius::sheet, t.borderRaised, 1.0);
 }
 
 Sheet* confirmDestructive(QWidget* window, const QString& question, const QString& detail, const QString& action,

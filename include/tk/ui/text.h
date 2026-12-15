@@ -33,6 +33,9 @@ QLabel* label(const QString& text, Role role = Role::Body, Tone tone = Tone::Tex
 QLabel* sectionLabel(const QString& text, QWidget* parent = nullptr);
 /// A 1 px line in the border colour, across (or down, `vertical`).
 QFrame* hairline(QWidget* parent = nullptr, bool vertical = false);
+/// The colour of a hairline drawn on `widget`: `borderRaised` inside a sheet, a menu, a drop-down
+/// list or any other popup, `border` on the page.
+[[nodiscard]] QColor hairlineColor(const QWidget* widget);
 
 /// One line from the user (a name, a title): cut with "..." where it does not fit, with the whole
 /// of it in a tooltip while it is cut. It asks for no width of its own.

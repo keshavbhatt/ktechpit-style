@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- Hairlines show on what floats in dark: sheets, menus, drop-down lists, tooltips and toasts draw
+  their lines and edges in the new `borderRaised`, since `border` all but vanished on them (1.03 to 1).
+  `hairlineColor(widget)` gives the right one for a line an app draws itself.
 - Busy rings, busy buttons and bars with no amount turn while the desktop has animations off: they
   say that work goes on, and standing still they look like a hang. Slides, fades and the shine on a
   bar with an amount still stop.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "paint.h"
+#include "tk/ui/text.h"
 #include "tk/ui/icons.h"
 #include "tk/ui/lists.h"
 
@@ -62,7 +63,7 @@ protected:
         const int line = rect.bottom() - headGap();
         painter->save();
         painter->setClipRect(rect);
-        painter->fillRect(QRect(rect.left(), line, rect.width(), 1), t.border);
+        painter->fillRect(QRect(rect.left(), line, rect.width(), 1), hairlineColor(this));
         painter->setFont(f);
         painter->setPen(t.muted);
         const QRect area(rect.left() + pad::row(), rect.top(), rect.width() - (2 * pad::row()), fm.height());

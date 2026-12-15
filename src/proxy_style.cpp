@@ -105,7 +105,7 @@ void drawMenuItem(const QStyleOptionMenuItem& item, QPainter* painter, const QWi
     const QRect outer = item.rect.adjusted(menuInset(), 0, -menuInset(), 0);
     if (item.menuItemType == QStyleOptionMenuItem::Separator) {
         painter->fillRect(QRect(outer.left() + gap::small(), outer.center().y(), outer.width() - (2 * gap::small()), 1),
-                          t.border);
+                          t.borderRaised);
         return;
     }
     if (item.menuItemType != QStyleOptionMenuItem::Normal && item.menuItemType != QStyleOptionMenuItem::SubMenu &&
@@ -269,7 +269,7 @@ void floatingBox(QPainter* painter, const QRect& whole, const QWidget* popup, qr
     }
     const qreal r = floats ? corner : 0.0;
     paint::fillRounded(painter, box, r, t.elevated);
-    paint::strokeRounded(painter, box, r, t.border, 1.0);
+    paint::strokeRounded(painter, box, r, t.borderRaised, 1.0);
 }
 
 class KStyle : public QProxyStyle

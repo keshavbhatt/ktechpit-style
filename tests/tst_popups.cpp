@@ -180,6 +180,31 @@ private Q_SLOTS:
         useShadows(true);
     }
 
+    // A hairline on what floats takes the raised colour, so that it shows in dark too.
+    void hairlinesStandOutOnWhatFloats()
+    {
+        setTheme(Theme::Dark);
+        const Tokens& t = tokens();
+        QVERIFY(t.borderRaised != t.border);
+        auto* onPage = new QWidget(m_window);
+        QCOMPARE(hairlineColor(onPage), t.border);
+        auto* pageLine = hairline(onPage);
+        pageLine->setFixedWidth(size::control());
+        QCOMPARE(pageLine->grab().toImage().pixelColor(size::control() / 2, 0).rgb(), t.border.rgb());
+        auto* sheet = new Sheet(u"Lines"_s);
+        auto* inSheet = new QWidget(sheet);
+        QCOMPARE(hairlineColor(inSheet), t.borderRaised);
+        auto* sheetLine = hairline(inSheet);
+        sheetLine->setFixedWidth(size::control());
+        QCOMPARE(sheetLine->grab().toImage().pixelColor(size::control() / 2, 0).rgb(), t.borderRaised.rgb());
+        QMenu menu;
+        menu.setWindowFlag(Qt::Popup);
+        QCOMPARE(hairlineColor(&menu), t.borderRaised);
+        delete sheet;
+        delete onPage;
+        setTheme(Theme::Light);
+    }
+
     void aListPopupKeepsItsPlaceEachTimeItOpens()
     {
         useShadows(true);

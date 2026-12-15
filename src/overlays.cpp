@@ -223,7 +223,7 @@ void Toast::paintEvent(QPaintEvent* /*event*/)
     QPainter p(this);
     const QRectF box(rect());
     paint::fillRounded(&p, box, radius::card(), t.elevated);
-    paint::strokeRounded(&p, box, radius::card(), t.border, 1.0);
+    paint::strokeRounded(&p, box, radius::card(), t.borderRaised, 1.0);
 }
 
 Toast* showToast(QWidget* window, const QString& text, const QString& action, std::function<void()> onAction,
@@ -353,7 +353,7 @@ protected:
         QPainter p(this);
         const QRectF box(QPointF(0, 0), QSizeF(boxFor(width())));
         paint::fillRounded(&p, box, radius::control, t.elevated);
-        paint::strokeRounded(&p, box, radius::control, t.border, 1.0);
+        paint::strokeRounded(&p, box, radius::control, t.borderRaised, 1.0);
         p.setFont(ui::font(Role::Small));
         p.setPen(t.text);
         const int keyWidth = keyRoom();

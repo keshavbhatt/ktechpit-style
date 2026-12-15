@@ -46,6 +46,21 @@ QLabel* sectionLabel(const QString& text, QWidget* parent)
     return label(text, Role::Label, Tone::Muted, parent);
 }
 
+QColor hairlineColor(const QWidget* widget)
+{
+    const Tokens& t = tokens();
+    for (const QWidget* each = widget; each != nullptr; each = each->parentWidget()) {
+        if (each->inherits("tk::ui::Sheet") || each->inherits("tk::ui::Toast")) {
+            return t.borderRaised;
+        }
+        if (each->isWindow()) {
+            const Qt::WindowType type = each->windowType();
+            return type == Qt::Popup || type == Qt::ToolTip ? t.borderRaised : t.border;
+        }
+    }
+    return t.border;
+}
+
 QFrame* hairline(QWidget* parent, bool vertical)
 {
     auto* line = new QFrame(parent);

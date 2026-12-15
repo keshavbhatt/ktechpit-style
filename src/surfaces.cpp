@@ -83,17 +83,18 @@ void Pane::paintEvent(QPaintEvent* /*event*/)
         p.fillRect(rect(), t.panel);
     }
     const QRect r = rect();
+    const QColor line = hairlineColor(this);
     if (m_edges.testFlag(Qt::LeftEdge)) {
-        p.fillRect(QRect(r.left(), r.top(), 1, r.height()), t.border);
+        p.fillRect(QRect(r.left(), r.top(), 1, r.height()), line);
     }
     if (m_edges.testFlag(Qt::RightEdge)) {
-        p.fillRect(QRect(r.right(), r.top(), 1, r.height()), t.border);
+        p.fillRect(QRect(r.right(), r.top(), 1, r.height()), line);
     }
     if (m_edges.testFlag(Qt::TopEdge)) {
-        p.fillRect(QRect(r.left(), r.top(), r.width(), 1), t.border);
+        p.fillRect(QRect(r.left(), r.top(), r.width(), 1), line);
     }
     if (m_edges.testFlag(Qt::BottomEdge)) {
-        p.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), t.border);
+        p.fillRect(QRect(r.left(), r.bottom(), r.width(), 1), line);
     }
 }
 

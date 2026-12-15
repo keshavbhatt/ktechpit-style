@@ -608,6 +608,7 @@ QLabel[tone="info"] { color: {{info}}; }
 QLabel[tone="white"] { color: #ffffff; }
 QLabel:disabled { color: {{faint}}; }
 QFrame#hairline { background: {{border}}; border: 0; }
+tk--ui--Sheet QFrame#hairline, QMenu QFrame#hairline { background: {{borderRaised}}; }
 
 QScrollArea { border: 0; background: transparent; }
 QScrollArea > QWidget > QWidget { background: transparent; }
@@ -670,7 +671,7 @@ QAbstractSpinBox::down-arrow { image: url({{chevron}}); width: <<12>>px; height:
 QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off { image: url({{chevronUpOff}}); }
 QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image: url({{chevronOff}}); }
 QComboBox QAbstractItemView {
-    background: {{elevated}}; color: {{text}}; border: 1px solid {{border}}; border-radius: [[cardRadius]]px;
+    background: {{elevated}}; color: {{text}}; border: 1px solid {{borderRaised}}; border-radius: [[cardRadius]]px;
     padding: <<4>>px; outline: 0;
 }
 QComboBox QAbstractItemView[square="true"] { border-radius: 0; }
@@ -697,6 +698,7 @@ QString buildSheet()
     put(u"warning", t.warning);
     put(u"danger", t.danger);
     put(u"info", t.info);
+    put(u"borderRaised", t.borderRaised);
     put(u"border", t.border);
     put(u"outline", t.outline);
     put(u"track", t.track);

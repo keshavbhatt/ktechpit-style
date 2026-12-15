@@ -50,6 +50,9 @@ struct Tokens
     QColor sunk;
     QColor input;
     QColor border;
+    /// A hairline on what floats: sheets, menus, tooltips, toasts. In dark these are lighter than
+    /// the page, and `border` would all but vanish on them.
+    QColor borderRaised;
     QColor outline;
     QColor track;
     QColor scrim;

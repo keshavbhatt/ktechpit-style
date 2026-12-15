@@ -208,6 +208,8 @@ Tokens tokensFor(const Brand& brand, Mood mood, bool dark)
     if (mood == Mood::Stage) {
         setStage(t, dark);
     }
+    // Hairlines on what floats stand out as much as `border` does on the page.
+    t.borderRaised = !dark ? t.border : mood == Mood::Stage ? hex("#3A3A3A") : hex("#3A3F47");
     // Refined light draws panels and sheets in the same white, so the side of a sheet takes
     // the page's grey; everywhere else the panel colour is already a step below the sheet.
     t.sheetSide = (mood == Mood::Refined && !dark) ? t.bg : t.panel;

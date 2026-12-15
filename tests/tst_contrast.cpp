@@ -106,6 +106,22 @@ private Q_SLOTS:
         QVERIFY2(failures.isEmpty(), qPrintable(failures.join(u'\n')));
     }
 
+    // Hairlines are decoration, but one that cannot be seen is a line missing: on the page and on
+    // what floats (sheets, menus, tooltips, toasts), in every mood and theme.
+    void hairlinesShowOnTheirSurface()
+    {
+        for (const Mood mood : {Mood::Refined, Mood::Stage}) {
+            for (const bool dark : {false, true}) {
+                const Tokens t = tokensFor(Brand{QColor(kApps[0].brand), {}, {}}, mood, dark);
+                const QString where = u"%1/%2"_s.arg(mood == Mood::Stage ? u"stage"_s : u"refined"_s, dark ? u"dark"_s : u"light"_s);
+                QVERIFY2(contrast(t.borderRaised, t.elevated) >= 1.25,
+                         qPrintable(where + u" raised hairline %1"_s.arg(contrast(t.borderRaised, t.elevated))));
+                QVERIFY2(contrast(t.border, t.panel) >= 1.15, qPrintable(where + u" hairline on panel %1"_s.arg(contrast(t.border, t.panel))));
+                QVERIFY2(contrast(t.border, t.bg) >= 1.15, qPrintable(where + u" hairline on page %1"_s.arg(contrast(t.border, t.bg))));
+            }
+        }
+    }
+
     // The pages of Settings must stand apart from the sheet they sit in, in every mood and theme.
     void aSheetsSideIsAStepBelowIt()
     {

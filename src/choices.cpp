@@ -496,7 +496,7 @@ void Tabs::paintEvent(QPaintEvent* /*event*/)
 {
     const Tokens& t = tokens();
     QPainter p(this);
-    p.fillRect(QRect(0, height() - 1, width(), 1), t.border);
+    p.fillRect(QRect(0, height() - 1, width(), 1), hairlineColor(this));
     const int hover = property("hoverTab").isValid() ? property("hoverTab").toInt() : m_hover;
     for (int i = 0; i < count(); ++i) {
         const Tab& tab = m_tabs.at(i);
