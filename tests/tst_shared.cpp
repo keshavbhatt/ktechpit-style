@@ -1133,6 +1133,41 @@ private Q_SLOTS:
             delete sheet;
         }
     }
+
+    // Closed with Esc, the sheet gives the keyboard back where the ring shows it; closed with the
+    // pointer, no ring is drawn.
+    void theKeyboardComesBackInSight()
+    {
+        QWidget window;
+        window.resize(scaled(800), scaled(560));
+        auto* layout = new QVBoxLayout(&window);
+        auto* opener = new QPushButton(u"Open the sheet"_s, &window);
+        layout->addWidget(opener);
+        layout->addStretch(1);
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        opener->setFocus(Qt::OtherFocusReason);
+        const auto open = [&window] {
+            auto* sheet = new Sheet(u"A sheet"_s, &window);
+            sheet->setCloseFoot();
+            sheet->open(&window);
+            return sheet;
+        };
+        Sheet* sheet = open();
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        QTRY_VERIFY(opener->hasFocus());
+        QVERIFY2(showsFocusRing(opener), "closed by a key, the opener shows its ring");
+        delete sheet;
+
+        sheet = open();
+        auto* close = named(sheet, u"Close"_s);
+        QVERIFY(close != nullptr);
+        QTest::mouseClick(close, Qt::LeftButton);
+        QTRY_VERIFY(opener->hasFocus());
+        QVERIFY2(!showsFocusRing(opener), "closed by the pointer, no ring");
+        delete sheet;
+    }
 };
 
 QTEST_MAIN(SharedTest)

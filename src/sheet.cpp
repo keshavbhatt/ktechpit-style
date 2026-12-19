@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include "internal.h"
 #include "paint.h"
 #include "tk/ui/overlays.h"
 
@@ -738,7 +739,8 @@ void Sheet::finish(bool wasAccepted)
     }
     restoreUnder();
     if (m_opener) {
-        m_opener->setFocus(Qt::OtherFocusReason);
+        // Closed from the keyboard, the part it goes back to shows where it is.
+        m_opener->setFocus(internal::keyboardWasLast() ? Qt::ShortcutFocusReason : Qt::OtherFocusReason);
     }
     if (wasAccepted) {
         Q_EMIT accepted();
