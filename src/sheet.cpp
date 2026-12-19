@@ -639,7 +639,9 @@ void Sheet::open(QWidget* window)
             }
         }
     }
-    m_opener = QApplication::focusWidget();
+    // A control of this sheet is never where the keyboard goes back to.
+    QWidget* focused = QApplication::focusWidget();
+    m_opener = (focused != nullptr && (focused == this || isAncestorOf(focused))) ? nullptr : focused;
     auto* scrim = new Scrim(window, this);
     m_scrim = scrim;
     setParent(scrim);
