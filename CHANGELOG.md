@@ -2,6 +2,11 @@
 
 ## 0.2.0 (unreleased)
 
+- New ListRow::setTitleMark(): a small mark, such as the Pro mark, right after a row's name. It
+  follows the name however long it is, and the name is cut before the mark is pushed out.
+- A sheet's body scrolled away from its top passes under a hairline below the title, instead of
+  running up against the title's words. At the top the line goes, so a sheet that does not scroll
+  looks as before.
 - Switching the theme or the text size is about three times quicker in a full window: the old
   style sheet is cleared before the new one is set.
 - In a right-to-left window a menu's key reads "Ctrl+," instead of ",+Ctrl", and a cut label keeps
