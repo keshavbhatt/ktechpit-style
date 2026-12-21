@@ -467,8 +467,8 @@ private Q_SLOTS:
         QVERIFY2(showsFocusRing(QApplication::focusWidget()), "no ring after a key, where a hidden part passed the focus on");
 
         // A key that does not move the focus (Esc closing a page, Enter, a letter) hides the part
-        // that had it: the focus Qt passes on "by Tab" shows no ring (
-        // 2026-12-21: a ring on the rail's Home "at random", after Esc left Now playing).
+        // that had it: the focus Qt passes on "by Tab" shows no ring
+        // (2026-12-21: a ring on the rail's Home "at random", after Esc left Now playing).
         folding->show();
         QTest::mouseClick(folding, Qt::LeftButton);
         QTRY_VERIFY(folding->hasFocus());
