@@ -609,6 +609,42 @@ QWidget* dropDowns()
     });
 }
 
+QWidget* sliders()
+{
+    const auto plain = [](int value) {
+        auto* slider = new LineSlider(u"Volume"_s);
+        slider->setRange(0, 100);
+        slider->setValue(value);
+        return slider;
+    };
+    auto* focus = plain(40);
+    pinFocusRing(focus);
+    auto* off = plain(40);
+    off->setEnabled(false);
+    auto* hue = new LineSlider(u"Hue"_s);
+    hue->setRange(0, 359);
+    hue->setValue(200);
+    QGradientStops wheel;
+    for (int step = 0; step <= 6; ++step) {
+        wheel.append({step / 6.0, QColor::fromHsv((step * 60) % 360, 255, 255)});
+    }
+    hue->setPaint(wheel, QColor::fromHsv(200, 255, 255));
+    auto* opacity = new LineSlider(u"Opacity"_s);
+    opacity->setRange(0, 255);
+    opacity->setValue(180);
+    const QColor teal(0x2A, 0x9D, 0x8F);
+    opacity->setPaint({{0.0, QColor(0x2A, 0x9D, 0x8F, 0)}, {1.0, teal}}, teal);
+    return specs({
+        {u"A value"_s, boxed(plain(40), 230)},
+        {u"At its lowest"_s, boxed(plain(0), 230)},
+        {u"At its highest"_s, boxed(plain(100), 230)},
+        {u"Focus"_s, boxed(focus, 230)},
+        {u"Disabled"_s, boxed(off, 230)},
+        {u"Painted with what it gives"_s, boxed(hue, 230)},
+        {u"Painted, see-through at one end"_s, boxed(opacity, 230)},
+    });
+}
+
 QWidget* choices()
 {
     auto* hover = new SegmentBox({u"Pick a level"_s, u"Under a size"_s}, 0);
@@ -1542,6 +1578,10 @@ QList<Section> buildSections(QWidget* /*parent*/)
          u"Segments for two to four views or modes that exclude each other. A switch for something that takes effect "
          "at once. A check box for a choice that waits for the main button."_s,
          choices()},
+        {u"slider"_s, u"Slider"_s,
+         u"For a value set by eye. Where the exact value matters, a number box stands beside it. A painted one shows "
+         "what each place on it gives."_s,
+         sliders()},
         {u"rows"_s, u"List row"_s,
          u"Rows have no lines between them: a hover shade and room do the work. One line cuts with the whole of it in "
          "a tooltip, a note wraps and the row grows."_s,

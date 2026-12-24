@@ -10,6 +10,7 @@
 #include "tk/ui/overlays.h"
 #include "tk/ui/progress.h"
 #include "tk/ui/shared.h"
+#include "tk/ui/sliders.h"
 #include "tk/ui/style.h"
 #include "tk/ui/surfaces.h"
 #include "tk/ui/text.h"

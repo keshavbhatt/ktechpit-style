@@ -128,7 +128,11 @@ private Q_SLOTS:
         area.show();
         QVERIFY(QTest::qWaitForWindowExposed(&area));
         QTRY_VERIFY(area.verticalScrollBar()->maximum() > 0);
-        for (QWidget* field : QList<QWidget*>{combo, number}) {
+        auto* slider = new LineSlider(u"Volume"_s, page);
+        slider->setValue(50);
+        column->insertWidget(2, slider);
+        QCoreApplication::processEvents();
+        for (QWidget* field : QList<QWidget*>{combo, number, slider}) {
             area.verticalScrollBar()->setValue(0);
             field->setFocus();
             QTest::wheelEvent(area.windowHandle(), field->mapTo(&area, field->rect().center()), {0, -120});
@@ -136,6 +140,44 @@ private Q_SLOTS:
         }
         QCOMPARE(combo->currentIndex(), 0);
         QCOMPARE(number->value(), 5);
+        QCOMPARE(slider->value(), 50);
+    }
+
+    void aSliderFollowsThePointerAndTheKeys()
+    {
+        QWidget window;
+        auto* column = new QVBoxLayout(&window);
+        auto* slider = new LineSlider(u"Red"_s, &window);
+        slider->setRange(0, 255);
+        column->addWidget(slider);
+        window.resize(400, 80);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        const QSignalSpy pressed(slider, &QSlider::sliderPressed);
+        const QSignalSpy released(slider, &QSlider::sliderReleased);
+        const auto at = [&](int value) { return QPoint(qRound(slider->positionOf(value)), slider->height() / 2); };
+        for (const int value : {0, 1, 100, 254, 255}) {
+            QCOMPARE(slider->valueAt(slider->positionOf(value)), value);
+        }
+        QTest::mousePress(slider, Qt::LeftButton, {}, at(100));
+        QVERIFY(std::abs(slider->value() - 100) <= 1);
+        QTest::mouseMove(slider, {slider->width() + 50, 0});
+        QCOMPARE(slider->value(), 255);
+        QTest::mouseRelease(slider, Qt::LeftButton, {}, {slider->width() + 50, 0});
+        QCOMPARE(pressed.count(), 1);
+        QCOMPARE(released.count(), 1);
+        QTest::mouseMove(slider, at(10));
+        QCOMPARE(slider->value(), 255);
+        QTest::keyClick(slider, Qt::Key_Left);
+        QCOMPARE(slider->value(), 254);
+        QTest::keyClick(slider, Qt::Key_Home);
+        QCOMPARE(slider->value(), 0);
+        QTest::keyClick(slider, Qt::Key_Right);
+        QCOMPARE(slider->value(), 1);
+
+        slider->setLayoutDirection(Qt::RightToLeft);
+        QVERIFY(slider->positionOf(0) > slider->positionOf(255));
+        QCOMPARE(slider->valueAt(slider->positionOf(200)), 200);
     }
 
     void theWheelTurnsNoChoiceAnywhere()
