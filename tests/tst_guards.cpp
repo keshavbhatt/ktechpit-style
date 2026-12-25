@@ -574,6 +574,56 @@ private Q_SLOTS:
         QVERIFY2(showsFocusRing(opener), "no ring on an opener reached by Tab after Esc closed its sheet");
     }
 
+    // Letters stay in the order they are typed, also in a window that is not the active one
+    // (2026-12-25: a password typed in Almirah without a window manager came out backwards).
+    void typingKeepsItsOrderInAWindowThatIsNotActive()
+    {
+        QWidget window;
+        auto* column = new QVBoxLayout(&window);
+        Field* field = Field::line(u"Password"_s, {}, &window);
+        auto* other = new QPushButton(u"Other"_s, &window);
+        column->addWidget(field);
+        column->addWidget(other);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QWidget front;
+        front.show();
+        front.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&front));
+        QLineEdit* edit = field->lineEdit();
+        edit->setFocus();
+        QVERIFY(!edit->hasFocus());
+        QTest::keyClicks(edit, u"garden lamp"_s);
+        QCOMPARE(edit->text(), u"garden lamp"_s);
+        // Left alone, it still shows its beginning.
+        other->setFocus();
+        edit->setText(u"seven boats"_s);
+        QCOMPARE(edit->cursorPosition(), 0);
+    }
+
+    // A sheet whose Cancel is hidden has the keyboard too, so Esc closes it (2026-12-25: Almirah's
+    // "1 file is in Almirah" did not hear Esc).
+    void escClosesASheetWithOneAnswer()
+    {
+        QWidget window;
+        window.resize(640, 480);
+        auto* behind = new QPushButton(u"Behind"_s, &window);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        behind->setFocus();
+        auto* sheet = new Sheet(u"Done"_s, &window);
+        sheet->setFoot(u"Done"_s).cancel->hide();
+        sheet->open(&window);
+        QTRY_VERIFY(sheet->isOpen());
+        QVERIFY(sheet->isAncestorOf(QApplication::focusWidget()));
+        bool closed = false;
+        QObject::connect(sheet, &Sheet::closed, &window, [&closed] { closed = true; });
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        QTRY_VERIFY(closed);
+    }
+
     // Esc closes only what is on top: an open sheet, or the text in a search field, before a
     // window-wide Esc shortcut (a page's Back) is used (2026-12-21: Esc on What's
     // new also left Now playing behind it).

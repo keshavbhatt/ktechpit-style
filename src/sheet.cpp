@@ -699,7 +699,9 @@ void Sheet::open(QWidget* window)
         }
     }
     if (first == nullptr) {
-        first = m_cancel != nullptr ? static_cast<QWidget*>(m_cancel) : m_close;
+        // A sheet with one answer hides its Cancel, and a hidden button takes no focus: the keyboard
+        // would stay behind the sheet and Esc would not reach it.
+        first = m_cancel != nullptr && !m_cancel->isHidden() ? static_cast<QWidget*>(m_cancel) : m_close;
     }
     // Opened from the keyboard, its first part shows the ring, as a Tab to it would.
     first->setFocus(internal::keyboardWasLast() ? Qt::ShortcutFocusReason : Qt::OtherFocusReason);

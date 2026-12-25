@@ -153,7 +153,7 @@ public:
 
     void settle()
     {
-        if (m_edit->hasFocus() && !m_edit->isReadOnly()) {
+        if (isTypedIn() && !m_edit->isReadOnly()) {
             return;
         }
         m_edit->setCursorPosition(0);
@@ -178,6 +178,18 @@ protected:
     }
 
 private:
+    // The one its window sends the keys to, also while the window does not count as the active one
+    // (no window manager, some on-screen keyboards): hasFocus() says no there, and each letter
+    // would go in front of the one before.
+    [[nodiscard]] bool isTypedIn() const
+    {
+        const QWidget* target = m_edit;
+        while (target->focusProxy() != nullptr) {
+            target = target->focusProxy();
+        }
+        return m_edit->window()->focusWidget() == target;
+    }
+
     QLineEdit* m_edit;
 };
 

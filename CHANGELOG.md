@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- Esc closes a sheet whose Cancel button is hidden.
+- A field keeps the letters in the order they are typed also while its window is not the active one.
 - New `Config::seeThroughPages`: pages and the rail leave their background to the window behind
   them, for one picture under the whole window. New `Config::railWidth`. `Rail::setCurrent(-1)`
   marks no place, for a page that is not one of them (search results). In a window too short for
