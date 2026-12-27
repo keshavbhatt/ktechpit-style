@@ -875,6 +875,16 @@ private Q_SLOTS:
         QVERIFY2(testing::overlaps(&window).isEmpty(), qPrintable(listed(testing::overlaps(&window))));
     }
 
+    void aButtonWithAnIconAndAnArrowHasRoomForBoth()
+    {
+        QWidget window;
+        QPushButton* plain = button({}, Kind::Flat, Size::Default, u"layout-grid"_s, &window);
+        QCOMPARE(plain->sizeHint().width(), plain->sizeHint().height());
+        QPushButton* opens = button({}, Kind::Flat, Size::Default, u"layout-grid"_s, &window);
+        setOpensMenu(opens);
+        QVERIFY(opens->sizeHint().width() >= opens->sizeHint().height() + size::icon());
+    }
+
     void aButtonsIconTakesItsOwnColour()
     {
         const auto has = [](QWidget* widget, const QColor& wanted) {

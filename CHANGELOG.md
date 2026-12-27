@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A button with an icon and an arrow but no words is wide enough for both.
 - Esc closes a sheet whose Cancel button is hidden.
 - A field keeps the letters in the order they are typed also while its window is not the active one.
 - New `Config::seeThroughPages`: pages and the rail leave their background to the window behind

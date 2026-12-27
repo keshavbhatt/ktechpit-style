@@ -50,7 +50,7 @@ struct Spec
 
     [[nodiscard]] bool link() const { return kind == u"link"; }
     [[nodiscard]] bool segment() const { return kind == u"segment"; }
-    [[nodiscard]] bool iconOnly() const { return text.isEmpty() && (!glyph.isEmpty() || busy); }
+    [[nodiscard]] bool iconOnly() const { return text.isEmpty() && trail.isEmpty() && (!glyph.isEmpty() || busy); }
     [[nodiscard]] bool hasLead() const { return busy || !glyph.isEmpty(); }
 
     [[nodiscard]] int contentWidth() const
