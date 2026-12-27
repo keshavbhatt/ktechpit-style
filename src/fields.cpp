@@ -16,6 +16,7 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
+#include <QResizeEvent>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPlainTextEdit>
@@ -28,6 +29,8 @@
 #include <algorithm>
 
 using namespace Qt::StringLiterals;
+
+#include <functional>
 
 namespace tk::ui {
 
@@ -370,6 +373,8 @@ void addSearchIcon(QLineEdit* field)
 
 QLineEdit* searchField(const QString& placeholder, const QKeySequence& key, QWidget* parent)
 {
+    // In a narrower field the words need the room of the key.
+    constexpr int kSearchKeyRoom = 170;
     auto* edit = new QLineEdit(parent);
     edit->setObjectName(u"searchField"_s);
     edit->setPlaceholderText(placeholder);
@@ -390,7 +395,7 @@ QLineEdit* searchField(const QString& placeholder, const QKeySequence& key, QWid
                 edit->setFocus();
             });
             setTrailingWidget(edit, clear);
-        } else if (!key.isEmpty()) {
+        } else if (!key.isEmpty() && edit->width() >= scaled(kSearchKeyRoom)) {
             setTrailingWidget(edit, keyCaps(key.toString(QKeySequence::NativeText)));
         } else {
             setTrailingWidget(edit, nullptr);
@@ -402,12 +407,24 @@ QLineEdit* searchField(const QString& placeholder, const QKeySequence& key, QWid
     class EscClears : public QObject
     {
     public:
-        using QObject::QObject;
+        EscClears(QObject* parent, std::function<void()> dressIt)
+            : QObject(parent)
+            , dress(std::move(dressIt))
+        {
+        }
 
     protected:
         bool eventFilter(QObject* watched, QEvent* event) override
         {
             auto* field = static_cast<QLineEdit*>(watched);
+            if (event->type() == QEvent::Resize && field->text().isEmpty()) {
+                const auto isRoomy = [](const QSize& size) { return size.width() >= scaled(kSearchKeyRoom); };
+                const auto* resize = static_cast<QResizeEvent*>(event);
+                if (isRoomy(resize->size()) != isRoomy(resize->oldSize())) {
+                    dress();
+                }
+                return false;
+            }
             const bool esc = (event->type() == QEvent::KeyPress || event->type() == QEvent::ShortcutOverride) &&
                              static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && !field->text().isEmpty();
             if (!esc) {
@@ -422,8 +439,11 @@ QLineEdit* searchField(const QString& placeholder, const QKeySequence& key, QWid
             field->clear();
             return true;
         }
+
+    private:
+        std::function<void()> dress;
     };
-    edit->installEventFilter(new EscClears(edit));
+    edit->installEventFilter(new EscClears(edit, dress));
     return edit;
 }
 

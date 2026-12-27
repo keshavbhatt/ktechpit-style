@@ -885,6 +885,19 @@ private Q_SLOTS:
         QVERIFY(opens->sizeHint().width() >= opens->sizeHint().height() + size::icon());
     }
 
+    void aNarrowSearchFieldLeavesItsKeyOut()
+    {
+        QWidget window;
+        QLineEdit* search = searchField(u"Search"_s, QKeySequence(Qt::CTRL | Qt::Key_K), &window);
+        window.show();
+        search->resize(scaled(300), size::control());
+        const int roomy = search->textMargins().right();
+        search->resize(scaled(120), size::control());
+        QVERIFY(search->textMargins().right() < roomy);
+        search->resize(scaled(300), size::control());
+        QCOMPARE(search->textMargins().right(), roomy);
+    }
+
     void aButtonsIconTakesItsOwnColour()
     {
         const auto has = [](QWidget* widget, const QColor& wanted) {

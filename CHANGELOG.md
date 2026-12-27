@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- A narrow search field leaves its key out, so that its words can be read.
 - A button with an icon and an arrow but no words is wide enough for both.
 - Esc closes a sheet whose Cancel button is hidden.
 - A field keeps the letters in the order they are typed also while its window is not the active one.
