@@ -342,7 +342,8 @@ void EmptyState::setLoading(const QString& words)
     m_actions->setVisible(!loading && m_actionRow->count() > 0);
     if (loading) {
         m_loading = busyLine(words, true, this);
-        static_cast<QVBoxLayout*>(layout())->insertWidget(1, m_loading, 0, Qt::AlignHCenter);
+        // As wide as the area: held to the width of its hint, words on two lines got the height of one.
+        static_cast<QVBoxLayout*>(layout())->insertWidget(1, m_loading);
     }
 }
 

@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- The ring of an empty area that waits is whole, and so are its words, when they take two lines.
 - The rail folds and unfolds when the text size changes, not only when the window does.
 - Return in a field that closes its sheet itself no longer presses the sheet's button as well.
 - A narrow search field leaves its key out, so that its words can be read.

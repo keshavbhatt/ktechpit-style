@@ -96,6 +96,26 @@ private Q_SLOTS:
         QCOMPARE(words->height() < 2 * words->fontMetrics().height(), true);
     }
 
+    void aRingOverLongWordsIsWhole()
+    {
+        for (const QString& words : {u"Searching for “sintel”..."_s, u"Searching for “big buck bunny 1080p”..."_s,
+                                     u"Searching for “a name so long that it takes more than one line in a narrow window”..."_s}) {
+            for (const int width : {300, 700}) {
+                EmptyState empty(u"search"_s, words, {});
+                empty.setLoading(words);
+                empty.addAction(button(u"Cancel"_s));
+                empty.resize(scaled(width), scaled(400));
+                empty.show();
+                QCoreApplication::processEvents();
+                const auto* ring = empty.findChild<BusyRing*>();
+                QVERIFY(ring != nullptr);
+                QCOMPARE(ring->size(), ring->sizeHint());
+                const auto* said = empty.findChild<QLabel*>(u"busyWords"_s);
+                QVERIFY(said->height() >= said->heightForWidth(said->width()));
+            }
+        }
+    }
+
     void signsOfLifeAreOffUnlessAsked()
     {
         ProgressLine line;
