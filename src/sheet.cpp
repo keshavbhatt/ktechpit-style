@@ -839,6 +839,10 @@ bool Sheet::eventFilter(QObject* watched, QEvent* event)
 
 void Sheet::keyPressEvent(QKeyEvent* event)
 {
+    if (!isOpen()) {
+        // The field that had the key has answered the sheet with it.
+        return;
+    }
     if (event->key() == Qt::Key_Escape) {
         requestClose();
         return;

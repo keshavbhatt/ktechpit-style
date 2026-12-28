@@ -221,6 +221,11 @@ Rail::Rail(const QString& appName, const QString& markIcon, QWidget* parent)
         }
     });
     connect(m_places, &QButtonGroup::idClicked, this, &Rail::placeClicked);
+    // The room it needs changed, not the window.
+    connect(notifier(), &StyleNotifier::scaleChanged, this, [this] {
+        fitWindow();
+        applyFold();
+    });
     applyFold();
 }
 
@@ -358,7 +363,12 @@ void Rail::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
     window()->installEventFilter(this);
-    if (m_autoFold) {
+    fitWindow();
+}
+
+void Rail::fitWindow()
+{
+    if (m_autoFold && isVisible()) {
         setFolded(window()->width() < qRound(kFoldBelow * textScale()));
     }
 }
@@ -379,8 +389,8 @@ void Rail::fitBrand()
 
 bool Rail::eventFilter(QObject* watched, QEvent* event)
 {
-    if (m_autoFold && event->type() == QEvent::Resize && watched == window()) {
-        setFolded(window()->width() < qRound(kFoldBelow * textScale()));
+    if (event->type() == QEvent::Resize && watched == window()) {
+        fitWindow();
     }
     return QWidget::eventFilter(watched, event);
 }

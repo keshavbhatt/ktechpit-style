@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- The rail folds and unfolds when the text size changes, not only when the window does.
+- Return in a field that closes its sheet itself no longer presses the sheet's button as well.
 - A narrow search field leaves its key out, so that its words can be read.
 - A button with an icon and an arrow but no words is wide enough for both.
 - Esc closes a sheet whose Cancel button is hidden.

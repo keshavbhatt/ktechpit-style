@@ -337,6 +337,53 @@ private Q_SLOTS:
         QCOMPARE(quit.size(), 1);
     }
 
+    // A field may answer its sheet itself on Return: that is one answer, not two.
+    void returnAnswersASheetOnce()
+    {
+        QWidget window;
+        window.resize(1024, 640);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* sheet = new Sheet(u"Add a field"_s);
+        auto* field = new QLineEdit(sheet);
+        sheet->body()->addWidget(field);
+        const FootButtons foot = sheet->setFoot(u"Add"_s);
+        int added = 0;
+        const auto add = [&] {
+            ++added;
+            sheet->finish(true);
+        };
+        connect(field, &QLineEdit::returnPressed, sheet, add);
+        connect(foot.primary, &QPushButton::clicked, sheet, add);
+        sheet->open(&window);
+        field->setFocus();
+        QTest::keyClick(field, Qt::Key_Return);
+        QCOMPARE(added, 1);
+    }
+
+    // The rail needs more room in larger text: it folds and unfolds with the text size too.
+    void theRailFollowsTheTextSize()
+    {
+        const auto back = qScopeGuard([] { setTextSize(1.0); });
+        setTextSize(1.0);
+        QWidget window;
+        auto* row = new QHBoxLayout(&window);
+        auto* rail = new Rail(u"App"_s, u"radio"_s, &window);
+        row->addWidget(rail);
+        row->addStretch(1);
+        // Room for it at this size, and not at half as much again.
+        window.resize(qRound(1250 * textScale()), 800);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        QVERIFY2(!rail->isFolded(), qPrintable(u"%1 at %2"_s.arg(window.width()).arg(textScale())));
+        const int open = rail->width();
+        setTextSize(1.5);
+        QTRY_VERIFY(rail->isFolded());
+        setTextSize(1.0);
+        QTRY_VERIFY(!rail->isFolded());
+        QTRY_COMPARE(rail->width(), open);
+    }
+
     // A sheet widens for a foot of long button names rather than cutting them; a number box
     // is named once, not once more for its text part.
     void aSheetFitsItsFootAndANumberBoxIsNamedOnce()

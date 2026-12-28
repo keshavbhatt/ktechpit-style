@@ -319,6 +319,7 @@ protected:
 private:
     void fitBrand();
     void applyFold();
+    void fitWindow();
 
     QVBoxLayout* m_column;
     QButtonGroup* m_places;
