@@ -20,6 +20,7 @@
 #include <QSpinBox>
 #include <QTest>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVBoxLayout>
 #include <QWindow>
 
@@ -92,6 +93,24 @@ private Q_SLOTS:
         }
         QApplication::setFont(before);
         QCoreApplication::processEvents();
+    }
+
+    void aTipIsReadWhateverTheDesktopSays()
+    {
+        setTheme(Theme::Dark);
+        QPalette desktop;
+        desktop.setColor(QPalette::ToolTipText, Qt::black);
+        QToolTip::setPalette(desktop);
+        QWidget window;
+        window.show();
+        QToolTip::showText(window.mapToGlobal(QPoint(5, 5)), u"Kind"_s, &window);
+        const QWidget* tip = nullptr;
+        for (const QWidget* each : QApplication::topLevelWidgets()) {
+            tip = each->inherits("QTipLabel") ? each : tip;
+        }
+        QVERIFY(tip != nullptr);
+        QCOMPARE(tip->palette().color(QPalette::ToolTipText), tokens().text);
+        QToolTip::hideText();
     }
 
     void aToastStandsAboveTheBarAtTheFoot()

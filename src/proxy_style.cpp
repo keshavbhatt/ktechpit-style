@@ -325,6 +325,11 @@ public:
         } else if (widget->inherits("QTipLabel")) {
             // The pointer may be over a tip's shadow: it must not take the mouse from what is under it.
             widget->setAttribute(Qt::WA_TransparentForMouseEvents);
+            // News of the desktop's theme gives tips its colours again, for words in a box drawn in ours.
+            QPalette colours = widget->palette();
+            colours.setColor(QPalette::ToolTipBase, tokens().elevated);
+            colours.setColor(QPalette::ToolTipText, tokens().text);
+            widget->setPalette(colours);
             liftPopup(widget);
             const QMargins shadow = popupMargins(widget, paint::Lift::Tip);
             const int side = scaled(10) - scaled(5);

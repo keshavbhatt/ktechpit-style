@@ -2,6 +2,7 @@
 
 ## 0.2.0 (unreleased)
 
+- Tooltips keep the words in the app's colours after the desktop announces its own theme.
 - The ring of an empty area that waits is whole, and so are its words, when they take two lines.
 - The rail folds and unfolds when the text size changes, not only when the window does.
 - Return in a field that closes its sheet itself no longer presses the sheet's button as well.
