@@ -444,7 +444,19 @@ void Tabs::setCurrent(int index)
 
 void Tabs::setTabText(int index, const QString& text)
 {
+    const auto names = [this] {
+        QStringList all;
+        for (const auto& tab : std::as_const(m_tabs)) {
+            all.append(tab.text);
+        }
+        return all.join(u", "_s);
+    };
+    // A name the app gave stays.
+    const bool isOwnName = accessibleName() == names();
     m_tabs[index].text = text;
+    if (isOwnName) {
+        setAccessibleName(names());
+    }
     updateGeometry();
     update();
 }

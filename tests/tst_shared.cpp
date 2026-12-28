@@ -655,6 +655,18 @@ private Q_SLOTS:
         sheet->finish(false);
     }
 
+    void tabsTellTheirNewWords()
+    {
+        Tabs tabs({u"Episodes"_s, u"All files"_s});
+        QCOMPARE(tabs.accessibleName(), u"Episodes, All files"_s);
+        tabs.setTabText(0, u"Copies"_s);
+        QCOMPARE(tabs.accessibleName(), u"Copies, All files"_s);
+        // A name the app gave stays.
+        tabs.setAccessibleName(u"Parts of the page"_s);
+        tabs.setTabText(0, u"Songs"_s);
+        QCOMPARE(tabs.accessibleName(), u"Parts of the page"_s);
+    }
+
     // The Appearance page changes the size at once, in the open sheet, and hands the choice
     // to the app to store.
     void appearanceSetsTheSizeOfTextAndControlsAtOnce()
