@@ -8,6 +8,7 @@
 #include "tk/ui/testing.h"
 
 #include <QApplication>
+#include <QFontDatabase>
 #include <QImage>
 #include <QLabel>
 #include <QSignalSpy>
@@ -481,6 +482,50 @@ private Q_SLOTS:
         QVERIFY(QFontMetrics(line->words()->font()).height() + 4 < size::icon());
         const QStringList faults = testing::iconsOffTheFirstLine(&window);
         QVERIFY2(faults.isEmpty(), qPrintable(faults.join(u'\n')));
+    }
+
+    // Built at one text size, hidden, and shown at another, a line in a font with low lines keeps
+    // its mark on the middle of its first line, with the words where a fresh line puts them.
+    void aStatusLineKeepsItsMarkOnTheLineWhenTheTextSizeChanges()
+    {
+        if (!QFontDatabase::hasFamily(u"Liberation Sans"_s)) {
+            QSKIP("needs a font with low lines");
+        }
+        const QFont before = QApplication::font();
+        QFont desktop = before;
+        desktop.setFamily(u"Liberation Sans"_s);
+        bool lifted = false;
+        for (qreal points = 8; points <= 20; points += .5) {
+            desktop.setPointSizeF(10);
+            QApplication::setFont(desktop);
+            QCoreApplication::processEvents();
+            QWidget window;
+            auto* column = new QVBoxLayout(&window);
+            auto* hidden = new QWidget(&window);
+            auto* inside = new QVBoxLayout(hidden);
+            auto* line = new StatusLine(State::Note, u"No microphone found. Plug one in, or pick another source."_s, {}, hidden);
+            inside->addWidget(line);
+            column->addWidget(hidden);
+            column->addStretch();
+            hidden->hide();
+            window.resize(260, 200);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            desktop.setPointSizeF(points);
+            QApplication::setFont(desktop);
+            QTest::qWait(20);
+            hidden->show();
+            QTest::qWait(20);
+            const StatusLine fresh(State::Note, u"No microphone found."_s);
+            const int lift = line->words()->contentsMargins().top();
+            lifted = lifted || lift > 0;
+            QCOMPARE(lift, fresh.words()->contentsMargins().top());
+            const QStringList faults = testing::iconsOffTheFirstLine(&window);
+            QVERIFY2(faults.isEmpty(), qPrintable(u"%1 pt: "_s.arg(points) + faults.join(u'\n')));
+        }
+        QVERIFY(lifted);
+        QApplication::setFont(before);
+        QCoreApplication::processEvents();
     }
 
     void aStatusLineCanCarryAnIconOfItsOwn()

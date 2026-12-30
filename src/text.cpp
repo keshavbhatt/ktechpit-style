@@ -573,6 +573,9 @@ StatusLine::StatusLine(State state, const QString& text, const QString& action, 
     row->addWidget(m_words, 1, Qt::AlignTop);
     connect(m_words, &QLabel::linkActivated, this, &StatusLine::actionTriggered);
     m_words->installEventFilter(this);
+    // The lift is worked out from the font and the icon, never scaled as a length of its own.
+    m_words->setProperty("kFixed", true);
+    connect(notifier(), &StyleNotifier::scaleChanged, this, &StatusLine::alignWords);
     refresh();
 }
 
@@ -615,7 +618,7 @@ void StatusLine::setMarkShown(bool shown)
 
 bool StatusLine::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_words && event->type() == QEvent::FontChange) {
+    if (watched == m_words && (event->type() == QEvent::FontChange || event->type() == QEvent::Show)) {
         alignWords();
     }
     return QWidget::eventFilter(watched, event);
@@ -625,9 +628,11 @@ bool StatusLine::eventFilter(QObject* watched, QEvent* event)
 // which then start lower, so that the mark stays on the middle of their first line.
 void StatusLine::alignWords()
 {
-    const int spare = m_markShown ? size::icon() - QFontMetrics(m_words->font()).height() : 0;
+    const int spare = m_markShown ? mark()->sizeHint().width() - QFontMetrics(m_words->font()).height() : 0;
     const int lift = std::max(spare, 0) / 2;
-    m_words->setContentsMargins(0, lift, 0, 0);
+    if (m_words->contentsMargins() != QMargins(0, lift, 0, 0)) {
+        m_words->setContentsMargins(0, lift, 0, 0);
+    }
 }
 
 void StatusLine::refresh()

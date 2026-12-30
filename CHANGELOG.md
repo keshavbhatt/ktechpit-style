@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- The mark of a status line stays on the middle of its first line after the text size changes, also
+  in a font with low lines and while the line was hidden.
 - New `SettingsSection::addSearchWords`: words, never shown, that the Settings search finds a whole
   section by, such as "gpu" or "font" for settings whose names do not say so.
 - Tabs whose words change tell a screen reader the new ones.
