@@ -771,6 +771,24 @@ private Q_SLOTS:
         sheet->finish(false);
     }
 
+    // A section's other names, never shown, find it whole: "boot" for Start.
+    void settingsSearchFindsASectionByItsOtherNames()
+    {
+        SettingsSheet* sheet = settings();
+        sheet->findChildren<SettingsSection*>().constFirst()->addSearchWords(u"boot login"_s);
+        sheet->open(m_window);
+        sheet->searchField()->setText(u"BOOT"_s);
+        QCOMPARE(sheet->currentPage(), 0);
+        int shown = 0;
+        for (const Switch* toggle : sheet->findChildren<Switch*>()) {
+            shown += toggle->isVisibleTo(sheet) ? 1 : 0;
+        }
+        QCOMPARE(shown, 2);
+        sheet->searchField()->setText(u"zebra boot"_s);
+        QVERIFY(sheet->findChild<EmptyState*>()->isVisibleTo(sheet));
+        sheet->finish(false);
+    }
+
     void whatsNewShowsThePickedVersion()
     {
         auto* sheet = new WhatsNewSheet({{u"2.4"_s, {{u"search"_s, u"Search finds amounts"_s, u"Type 1350."_s}}},

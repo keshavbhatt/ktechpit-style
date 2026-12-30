@@ -2,6 +2,8 @@
 
 ## 0.2.0 (unreleased)
 
+- New `SettingsSection::addSearchWords`: words, never shown, that the Settings search finds a whole
+  section by, such as "gpu" or "font" for settings whose names do not say so.
 - Tabs whose words change tell a screen reader the new ones.
 - Tooltips keep the words in the app's colours after the desktop announces its own theme.
 - The ring of an empty area that waits is whole, and so are its words, when they take two lines.

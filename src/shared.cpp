@@ -260,10 +260,15 @@ void SettingsSection::addRow(QWidget* row, const QString& words)
     m_rows.append({holder, words});
 }
 
+void SettingsSection::addSearchWords(const QString& words)
+{
+    m_searchWords += u' ' + words;
+}
+
 int SettingsSection::filter(const QString& needle)
 {
     int shown = 0;
-    const bool whole = holds(accessibleName(), needle);
+    const bool whole = holds(accessibleName(), needle) || holds(m_searchWords, needle);
     for (const Row& row : std::as_const(m_rows)) {
         const bool show = whole || holds(row.words, needle);
         row.widget->setVisible(show);

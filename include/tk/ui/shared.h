@@ -45,6 +45,9 @@ public:
     void addChoice(const QString& text, const QString& note, QWidget* control);
     /// Any other row. `words` is what the search finds it by.
     void addRow(QWidget* row, const QString& words);
+    /// More words the search finds the whole section by, never shown: the names people give its
+    /// settings ("gpu" for a choice of graphics card, "font" for the text size).
+    void addSearchWords(const QString& words);
     /// Shows the rows that hold `needle` and hides the others; returns how many show.
     int filter(const QString& needle);
 
@@ -56,6 +59,7 @@ private:
     };
     QVBoxLayout* m_column;
     QList<Row> m_rows;
+    QString m_searchWords;
 };
 
 /// One page of Settings: sections, top to bottom.
