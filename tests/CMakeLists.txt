@@ -29,6 +29,12 @@ kstyle_add_test(tst_shared tst_shared.cpp)
 kstyle_add_test(tst_popups tst_popups.cpp)
 kstyle_add_test(tst_progress tst_progress.cpp)
 
+if(KSTYLE_ANIMATIONS)
+    kstyle_add_test(tst_drawing tst_drawing.cpp)
+    qt_add_resources(tst_drawing drawing_drawings PREFIX /gallery BASE ${CMAKE_SOURCE_DIR}/gallery
+        FILES ${CMAKE_SOURCE_DIR}/gallery/drawings/letter.json)
+endif()
+
 if(KSTYLE_BUILD_GALLERY)
     kstyle_add_test(tst_guards
         tst_guards.cpp
@@ -39,6 +45,10 @@ if(KSTYLE_BUILD_GALLERY)
         ${CMAKE_SOURCE_DIR}/gallery/sections.h
     )
     target_include_directories(tst_guards PRIVATE ${CMAKE_SOURCE_DIR}/gallery)
+    if(KSTYLE_ANIMATIONS)
+        qt_add_resources(tst_guards guards_drawings PREFIX /gallery BASE ${CMAKE_SOURCE_DIR}/gallery
+            FILES ${CMAKE_SOURCE_DIR}/gallery/drawings/letter.json)
+    endif()
 endif()
 
 if(Python3_FOUND)

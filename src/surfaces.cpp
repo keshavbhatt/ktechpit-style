@@ -331,6 +331,16 @@ void EmptyState::addAction(QPushButton* action)
     m_actions->show();
 }
 
+void EmptyState::setDrawing(QWidget* drawing)
+{
+    auto* column = static_cast<QVBoxLayout*>(layout());
+    const int place = column->indexOf(m_disc);
+    delete m_disc;
+    m_disc = drawing;
+    column->insertWidget(place, m_disc, 0, Qt::AlignHCenter);
+    m_disc->setVisible(m_loading == nullptr);
+}
+
 void EmptyState::setLoading(const QString& words)
 {
     delete m_loading;

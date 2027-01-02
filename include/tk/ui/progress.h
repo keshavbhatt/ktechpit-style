@@ -13,8 +13,8 @@ class QTimer;
 
 namespace tk::ui {
 
-/// The turning ring that says work is under way. Always shown with words. It stands still when
-/// the desktop has animations turned off: the words carry the state.
+/// The turning ring that says work is under way. Always shown with words. It turns whatever the
+/// desktop says about animations: standing still it would look like a hang.
 class BusyRing : public QWidget
 {
     Q_OBJECT

@@ -146,6 +146,8 @@ public:
 
     /// One primary button at most, then default buttons.
     void addAction(QPushButton* action);
+    /// Puts `drawing` (a MovingDrawing) where the icon is.
+    void setDrawing(QWidget* drawing);
     /// Shows the ring with `words` in place of the message; empty brings the message back.
     void setLoading(const QString& words);
     [[nodiscard]] QLabel* titleLabel() const { return m_title; }

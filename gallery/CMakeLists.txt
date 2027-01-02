@@ -10,3 +10,6 @@ set_target_properties(ktechpit-style-gallery PROPERTIES AUTOMOC ON CXX_STANDARD 
 target_compile_definitions(ktechpit-style-gallery PRIVATE ${KSTYLE_DEFINITIONS})
 target_link_libraries(ktechpit-style-gallery PRIVATE ktechpit_style ktechpit_style_testing)
 kstyle_set_warnings(ktechpit-style-gallery)
+if(KSTYLE_ANIMATIONS)
+    qt_add_resources(ktechpit-style-gallery gallery_drawings PREFIX /gallery FILES drawings/letter.json)
+endif()

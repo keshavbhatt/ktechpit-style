@@ -2,6 +2,9 @@
 
 ## 0.2.0 (unreleased)
 
+- New `MovingDrawing`: a Lottie drawing built into the app that moves once in the colours of the theme
+  and then rests, and `EmptyState::setDrawing` to put one in place of the icon. Only with the CMake
+  option `KSTYLE_ANIMATIONS`, which is off in apps: it builds ThorVG 1.1.4 in, about 0.6 MB.
 - New `popUpChoices`: a button that adds one of many choices ("Add a language...") opens them as a
   drop-down's list, 14 rows at most and then it scrolls, instead of a menu as tall as the screen.
 - The mark of a status line stays on the middle of its first line after the text size changes, also

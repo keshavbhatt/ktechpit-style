@@ -202,6 +202,31 @@ bar (not shown when animations are off). `setRate()` adds a rate after the count
 ("3.2 of 574 MB · 26 kB/s"), and `aboutDuration(seconds)` turns a time into words such as
 "about 6 hours". None of these is on by default.
 
+## Drawings that move
+
+`MovingDrawing` plays a short Lottie drawing once and then rests on its last picture: for an empty
+area, a first start, or work that is done. It is off unless the app asks for it, before the module
+is added:
+
+```cmake
+set(KSTYLE_ANIMATIONS ON CACHE BOOL "" FORCE)
+add_subdirectory(src/modules/ktechpit-style)
+```
+
+```cpp
+auto* empty = new EmptyState({}, tr("Drop files here"), tr("As many as you like."));
+empty->setDrawing(new MovingDrawing(u":/drawings/drop.json"_s, 128));
+```
+
+- The file is a resource of the app. Files from outside are refused: the engine is not meant for them.
+- Name a fill or a stroke in the file after a colour role (`accent`, `accentSoft`, `panel`,
+  `elevated`, `outline`, `track`, `muted`, `success`...) and it is drawn in that colour of the theme.
+- Scripting ("expressions") in a file is ignored. Draw without it, and look at every file in the app.
+- It moves whatever the desktop says about animations; `setAnimationsOff` holds it at rest for grabs.
+- The engine is [ThorVG](https://github.com/thorvg/thorvg) 1.1.4 in `third_party/thorvg`, built by
+  `cmake/ThorVG.cmake` with the app's own compiler. An app that turns this on names ThorVG and
+  RapidJSON (both MIT) in its credits.
+
 ## Using the parts
 
 ```cpp

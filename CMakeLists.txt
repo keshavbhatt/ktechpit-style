@@ -16,6 +16,7 @@ endif()
 
 option(KSTYLE_BUILD_GALLERY "Build the gallery of every part in every state" ${KSTYLE_TOP_LEVEL})
 option(KSTYLE_BUILD_TESTS "Build the tests" ${KSTYLE_TOP_LEVEL})
+option(KSTYLE_ANIMATIONS "Build MovingDrawing, which plays Lottie files with ThorVG (adds about 0.6 MB)" ${KSTYLE_TOP_LEVEL})
 option(KSTYLE_WERROR "Treat warnings as errors" OFF)
 set(KSTYLE_QT_MIN_VERSION "6.11" CACHE STRING "Minimum required Qt6 version")
 
@@ -104,6 +105,13 @@ target_include_directories(ktechpit_style PUBLIC include PRIVATE src)
 target_compile_definitions(ktechpit_style PRIVATE ${KSTYLE_DEFINITIONS})
 target_link_libraries(ktechpit_style PUBLIC Qt6::Widgets PRIVATE Qt6::Svg Qt6::GuiPrivate)
 kstyle_set_warnings(ktechpit_style)
+
+if(KSTYLE_ANIMATIONS)
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ThorVG.cmake)
+    target_sources(ktechpit_style PRIVATE include/tk/ui/drawing.h src/drawing.cpp)
+    target_compile_definitions(ktechpit_style PUBLIC KSTYLE_ANIMATIONS)
+    target_link_libraries(ktechpit_style PRIVATE ktechpit_style_thorvg)
+endif()
 
 # On X11 a window can only have see-through parts while a compositor runs; asking needs libxcb.
 if(UNIX AND NOT APPLE)

@@ -959,6 +959,23 @@ QWidget* emptyStates()
     });
 }
 
+#ifdef KSTYLE_ANIMATIONS
+QWidget* movingDrawings()
+{
+    const QString file = u":/gallery/drawings/letter.json"_s;
+    auto* sent = new EmptyState({}, u"The invoice is on its way"_s, u"A copy is in Sent."_s);
+    auto* small = new MovingDrawing(file, 128);
+    sent->setDrawing(small);
+    QPushButton* again = btn(u"Play again"_s);
+    QObject::connect(again, &QPushButton::clicked, small, &MovingDrawing::play);
+    sent->addAction(again);
+    return specs({
+        {u"In place of the icon of an empty area"_s, sent, true},
+        {u"On its own, larger"_s, new MovingDrawing(file, 240), false},
+    });
+}
+#endif
+
 QWidget* searchAndPath()
 {
     QLineEdit* typing = searchField(u"Search invoices"_s);
@@ -1613,6 +1630,11 @@ QList<Section> buildSections(QWidget* /*parent*/)
          u"An empty area says why it is empty and offers the next step. While it is still loading it shows a ring, not "
          "the empty message."_s,
          emptyStates()},
+#ifdef KSTYLE_ANIMATIONS
+        {u"drawings"_s, u"Drawings that move once"_s,
+         u"For an empty area, a first start, or work that is done. A second or two, then at rest; never for work that goes on."_s,
+         movingDrawings()},
+#endif
         {u"search"_s, u"Search and path line"_s,
          u"The search field says what it searches. Once there is text, a clear button appears. A path is cut in the "
          "middle so the end stays readable, with a copy button and Show in folder."_s,

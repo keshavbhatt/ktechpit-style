@@ -4,6 +4,9 @@
 // Everything in the module, in one include.
 #include "tk/ui/buttons.h"
 #include "tk/ui/choices.h"
+#ifdef KSTYLE_ANIMATIONS
+#include "tk/ui/drawing.h"
+#endif
 #include "tk/ui/fields.h"
 #include "tk/ui/icons.h"
 #include "tk/ui/lists.h"
